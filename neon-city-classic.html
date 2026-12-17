@@ -7,7 +7,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Turf Racer - Join me!">
 <meta property="og:description" content="Join the race. Challenge your friends.">
-<meta property="og:image" content="https://martenwallgren.github.io/game-demo-development/turf-invite.png">
+<meta property="og:image" content="https://martenwallgren.github.io/Turf-Racer/turf-invite.png">
 <meta property="og:image:width" content="600">
 <meta property="og:image:height" content="315">
 <meta property="og:image:type" content="image/png">
@@ -1094,7 +1094,7 @@ try{feedbackText.value=localStorage.getItem('aiFeedbackDraft')||''}catch(e){}
 feedbackText.addEventListener('input',function(){try{localStorage.setItem('aiFeedbackDraft',feedbackText.value)}catch(e){}});
 feedbackToggle.onclick=function(){feedbackPanel.hidden=false;feedbackToggle.hidden=true;feedbackStatus.textContent='';};
 document.getElementById('aiFeedbackClose').onclick=function(){feedbackPanel.hidden=true;feedbackToggle.hidden=false;feedbackText.blur();};
-function feedbackPayload(){return 'Turf Racer · v1 · GitHub martenwallgren/game-demo-development · branch feel-faster\nBana: '+(new URLSearchParams(location.search).get('customTrack')||'Neon City')+'\nLäge: '+(weaponLab?'Vapenlabb / '+labWeapon:state)+'\nÖnskad ändring: '+feedbackText.value.trim()+'\nInställningar: '+JSON.stringify(exportSettings());}
+function feedbackPayload(){return 'Turf Racer · v1 · GitHub martenwallgren/Turf-Racer · branch feel-faster\nBana: '+(new URLSearchParams(location.search).get('customTrack')||'Neon City')+'\nLäge: '+(weaponLab?'Vapenlabb / '+labWeapon:state)+'\nÖnskad ändring: '+feedbackText.value.trim()+'\nInställningar: '+JSON.stringify(exportSettings());}
 async function copyFeedback(){if(!feedbackText.value.trim()){feedbackStatus.textContent='Skriv en ändring först.';return false}try{await navigator.clipboard.writeText(feedbackPayload());feedbackStatus.textContent='Kopierat. Klistra in i din befintliga spelchatt.';return true}catch(e){feedbackStatus.textContent='Kopiering misslyckades. Markera texten och kopiera manuellt.';feedbackText.value=feedbackPayload();feedbackText.select();return false}}
 document.getElementById('aiFeedbackCopy').onclick=copyFeedback;
 document.getElementById('aiFeedbackOpen').onclick=function(){if(!feedbackText.value.trim()){feedbackStatus.textContent='Skriv en ändring först.';return}var payload=feedbackPayload();try{localStorage.setItem('aiFeedbackPending',payload)}catch(e){}var url='https://chatgpt.com/?q='+encodeURIComponent(payload);var link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();feedbackStatus.textContent='Om ChatGPT inte öppnas: använd Kopiera och öppna appen manuellt.';};
