@@ -29,6 +29,10 @@
 - Behåll spelets befintliga visuella bakgrund och UI-stil. Koppla valen till verkliga spellägen, inte bara knappar. Saknad nätverksfunktion får inte beskrivas som färdig.
 - Gemensamt flöde för lag, gubbe, bil och bana där möjligt.
 
+## Senaste genomförda release
+
+2026-12-18: **v670**, commit `7bb2dceed084279f413d67c57e7ee4384ea3637e`. `nc-2.html` och `neon-city-classic.html` är synkroniserade till identiskt innehåll på `feel-faster`. Menyn har Single Player / Multiplayer → Racing / Co-op. Multiplayer Co-op med mänsklig Gunner saknar ännu nätverksimplementation och är markerat som ej tillgängligt. Verifiera alltid på nytt vid nästa chatt.
+
 ## Versionsläge vid dokumentation
 
 2026-12-18: `feel-faster/nc-2.html` innehöll **v669**. `neon-city-classic.html` visade senast en äldre synkronisering (**v663** enligt GitHub-commit). Detta är **inte** ett påstående om vilken version som är senaste vid framtida läsning — kontrollera alltid GitHub på nytt.
