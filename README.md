@@ -20,7 +20,7 @@
 5. Ange i svaret exakt vilka filer som uppdaterades, commit och vilken version som faktiskt publicerades. Påstå inte att något är testat eller publicerat utan verifiering.
 6. Spellänkar ska alltid ha texten **Turf Racer – vNNN**, där NNN är verifierat. Inga gissade versionsnummer.
 
-## Beslutad menynavigering (väntar på implementation)
+## Menyidé (inte implementerad; tidigare försök v670–v671 återställda)
 
 **Huvudmeny:** `SINGLE PLAYER` och `MULTIPLAYER`.
 
@@ -31,7 +31,7 @@
 
 ## Senaste genomförda release
 
-2026-12-18: **v670**, commit `7bb2dceed084279f413d67c57e7ee4384ea3637e`. `nc-2.html` och `neon-city-classic.html` är synkroniserade till identiskt innehåll på `feel-faster`. Menyn har Single Player / Multiplayer → Racing / Co-op. Multiplayer Co-op med mänsklig Gunner saknar ännu nätverksimplementation och är markerat som ej tillgängligt. Verifiera alltid på nytt vid nästa chatt.
+2026-12-18: **v669 återställd** efter att menyändringarna i v670 och v671 återkallats. `nc-2.html` och `neon-city-classic.html` är synkroniserade till exakt samma innehåll från commit före v670. Ingen av de nya menyändringarna är aktiv. Kontrollera alltid senaste commit vid ny chatt.
 
 ## Versionsläge vid dokumentation
 
