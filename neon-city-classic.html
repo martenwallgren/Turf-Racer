@@ -212,6 +212,7 @@ function poseOnRoad(m,c,dt){
   if(m.userData.poseCar!==c){m.quaternion.copy(targetQ);m.userData.poseCar=c;} else m.quaternion.slerp(targetQ,1-Math.exp(-11*dt));
   m.position.set(x,y+(c.hop||0)+0.22,z);
   var shadow=m.userData.shadow;
+  shadow.visible=!(customId==='islands-773'&&window.terrain769?.[c.idx]?.gap);
   shadow.position.set(0,0.07,0);
   shadow.position.add(new THREE.Vector3(0,-((c.hop||0)+0.22),0).applyQuaternion(m.quaternion.clone().invert()));
   shadow.quaternion.copy(m.quaternion).invert().multiply(targetQ).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2));
