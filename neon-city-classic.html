@@ -1059,7 +1059,23 @@ var tvCode=new URLSearchParams(location.search).get('tv'),tvHost=/^[a-f0-9]{16}$
   var grade=(P[(pl.idx+5)%N].y-P[(pl.idx+N-5)%N].y)/(10*SEG); var pitchGrade=clamp(grade,-0.85,0.85); cam.position.set(pl.x-Math.sin(camH)*dist, pl.y+(portrait?11:cameraTune.height)-pitchGrade*dist, pl.z-Math.cos(camH)*dist);
   if(customId==='vertigo-749'){var near750=pl.idx, best750=Infinity;for(var off750=-30;off750<=15;off750++){var j750=(pl.idx+off750+N)%N,d750=Math.hypot(cam.position.x-P[j750].x,cam.position.z-P[j750].z);if(d750<best750){best750=d750;near750=j750}}var lat750=(cam.position.x-P[near750].x)*NR[near750].x+(cam.position.z-P[near750].z)*NR[near750].z;cam.position.y=Math.max(cam.position.y,roadY(near750,clamp(lat750,-HW,HW))+7);}cam.lookAt(pl.x+Math.sin(camH)*18, pl.y+(portrait?1.5:4.0)+pitchGrade*18-Math.tan(cameraTune.pitch*Math.PI/180)*(dist+18), pl.z+Math.cos(camH)*18);
   cam.userData.bankRoll=(cam.userData.bankRoll||0)+(Math.atan(BANK[pl.idx])*1.15-(cam.userData.bankRoll||0))*(1-Math.exp(-4*dt));
-  cam.rotateZ(cam.userData.bankRoll);if(customId==='islands-773'&&state==='race'){let air=!!window.terrain769?.[pl.idx]?.gap;let f=cam.userData.rustAir793||0;f+=(Number(air)-f)*(1-Math.exp(-9*dt));cam.userData.rustAir793=f;let d=dist*(1+.15*f),h=Math.max(8,cameraTune.height)+5*f;let slope=clamp(grade,-.9,.9)*(1-f);d*=1-.28*Math.abs(slope);cam.position.set(pl.x-Math.sin(camH)*d,pl.y+h-slope*d,pl.z-Math.cos(camH)*d);for(let j=-35;j<=8;j++){let k=(pl.idx+j+N)%N;if(!window.terrain769?.[k]?.gap&&Math.hypot(cam.position.x-P[k].x,cam.position.z-P[k].z)<HW+5)cam.position.y=Math.max(cam.position.y,P[k].y+7)}let cy=cam.position.y,prev=cam.userData.rustY832;cam.position.y=prev===undefined?cy:Math.max(cy,prev+(cy-prev)*(1-Math.exp(-12*dt)));cam.userData.rustY832=cam.position.y;cam.lookAt(pl.x+Math.sin(camH)*5,pl.y+2.5+slope*5,pl.z+Math.cos(camH)*5);}
+  cam.rotateZ(cam.userData.bankRoll);if(customId==='islands-773'&&state==='race'){
+    const u=cam.userData, a=1-Math.exp(-5*Math.min(dt,.05)), b=1-Math.exp(-8*Math.min(dt,.05));
+    const air=!!window.terrain769?.[pl.idx]?.gap;
+    let q=u.rust835;
+    if(!q||Math.hypot(pl.x-q.x,pl.y-q.y,pl.z-q.z)>60) q=u.rust835={x:pl.x,y:pl.y,z:pl.z,h:camH,air:Number(air),grade:clamp(grade,-.45,.45),lift:0};
+    q.air+=(Number(air)-q.air)*a;
+    q.grade+=(clamp(grade,-.45,.45)*(1-q.air)-q.grade)*a;
+    q.h+=wrapA(camH-q.h)*b;
+    q.x=pl.x;q.y=pl.y;q.z=pl.z;
+    const d=dist*(1-.12*q.air), h=Math.max(8,cameraTune.height)+2*q.air;
+    const cx=pl.x-Math.sin(q.h)*d, cz=pl.z-Math.cos(q.h)*d, baseY=pl.y+h-q.grade*d;
+    let lift=0;
+    for(let j=-35;j<=8;j++){const k=(pl.idx+j+N)%N;if(window.terrain769?.[k]?.gap)continue;const r=Math.hypot(cx-P[k].x,cz-P[k].z);const w=clamp(1-r/(HW+5),0,1);lift=Math.max(lift,Math.max(0,P[k].y+5-baseY)*w);}
+    q.lift+=(Math.min(8,lift)*(1-q.air)-q.lift)*b;
+    cam.position.set(cx,baseY+q.lift,cz);
+    cam.lookAt(pl.x+Math.sin(q.h)*9,pl.y+2.5+q.grade*7,pl.z+Math.cos(q.h)*9);
+  }else{cam.userData.rust835=null;}
   if(state==='intro'){cam.userData.introEndPos594=cam.position.clone();cam.userData.introEndQ594=cam.quaternion.clone();}
   if(state==='finishRide'||state==='done'){var u=clamp((finishElapsed-.9)/2.4,0,1),ease=u*u*(3-2*u),angle=camH+Math.PI*ease,d=dist+(6.5-dist)*ease;var target=new THREE.Vector3(pl.x-Math.sin(angle)*d,pl.y+cameraTune.height+(3.1-cameraTune.height)*ease,pl.z-Math.cos(angle)*d);cam.position.lerp(target,ease);var look=new THREE.Vector3(pl.x+Math.sin(camH)*18*(1-ease),pl.y+4*(1-ease)+1.8*ease,pl.z+Math.cos(camH)*18*(1-ease));if(ease>0)cam.lookAt(look); }
   if(state==='intro'){var smooth=function(x){x=clamp(x,0,1);return x*x*(3-2*x);};var t=clamp(introElapsed/3.7,0,1),sk=(FINISH+Math.ceil(30/SEG))%N,centerY=2.45;var start=new THREE.Vector3(P[sk].x,P[sk].y+85,P[sk].z),front=new THREE.Vector3(pl.x+Math.sin(camH)*7.8,pl.y+3.2,pl.z+Math.cos(camH)*7.8);var raw=clamp((introElapsed-3.7)/2.8,0,1),u=smooth(raw),ang=camH+Math.PI*(1-u),rad=7.8+(dist-7.8)*u,hy=3.2+(cameraTune.height-pitchGrade*dist-3.2)*u;var orbitPos=new THREE.Vector3(pl.x-Math.sin(ang)*rad,pl.y+hy,pl.z-Math.cos(ang)*rad);cam.position.copy(introElapsed<3.7?start.lerp(front,t):orbitPos);var settle=smooth((raw-.90)/.10),ahead=18*settle;var closeLook=new THREE.Vector3(pl.x+Math.sin(camH)*ahead,pl.y+centerY+(4+pitchGrade*18-Math.tan(cameraTune.pitch*Math.PI/180)*(dist+18)-centerY)*settle,pl.z+Math.cos(camH)*ahead);var lk=(sk-Math.ceil(32/SEG)+N)%N;var startLook=new THREE.Vector3(P[lk].x,P[lk].y+1.5,P[lk].z);cam.lookAt(introElapsed<3.7?startLook.lerp(closeLook,t):closeLook);cam.rotateZ(cam.userData.bankRoll*settle);var handoff=smooth((introElapsed-5.95)/.45);cam.position.lerp(cam.userData.introEndPos594,handoff);cam.quaternion.slerp(cam.userData.introEndQ594,handoff);}
