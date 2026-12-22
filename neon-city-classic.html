@@ -227,7 +227,7 @@ function makeCar(k, isBot){
   var idx = customId==='powder-928'?Math.max(1,FINISH-2-Math.floor(k/2)*2):(N+FINISH-(customId==='downhill-768'?4:24)-Math.floor(k/2)*(customId==='downhill-768'?1:4))%N, lat = (k%2?4:-4);
   return { x:P[idx].x+NR[idx].x*lat, z:P[idx].z+NR[idx].z*lat, y:roadY(idx,lat), h:Math.atan2(TN[idx].x,TN[idx].z),
     v:0, idx:idx, lap:-1, prog:(idx-FINISH+N)%N-N, drift:0, charge:0, driftSteerDir:0, driftSwitches:0, hop:0, hopV:0, boost:0, spin:0, item:null, reserve:null, isBot:isBot, teamColor:isBot?(k%2===0?0xff2020:0xffd323):0x16f5e5,
-    off:(rnd()*10-5), skill:(customId==='nurburgring-941'&&isBot?.97:.92)+rnd()*.10, fireT:0, done:false };
+    off:(rnd()*10-5), skill:(customId==='nurburgring-941'&&isBot?.93:.92)+rnd()*.10, fireT:0, done:false };
 }
 function stepCar(c, inp, dt, world){let prev810={x:c.x,y:c.y,z:c.z,idx:c.idx,lap:c.lap,prog:c.prog,lift:c.lift775||0};let air793=customId==='islands-773'&&window.terrain769?.[c.idx]?.gap;if(air793){inp={...inp,drift:false,brake:false};c.drift=0;c.charge=0;c.exitDrift=0;c.hop=0;c.hopV=0;}c.jetTime=Math.max(0,(c.jetTime||0)-dt);
   c.visualSteer=c.spin>0?0:clamp(inp.steer||0,-1,1);if(c.shotFlip>0)c.shotFlip=Math.max(0,c.shotFlip-dt);if(c.mineFlip>0)c.mineFlip=Math.max(0,c.mineFlip-dt);
@@ -239,7 +239,7 @@ function stepCar(c, inp, dt, world){let prev810={x:c.x,y:c.y,z:c.z,idx:c.idx,lap
     c.boostBlend=clamp((c.boostBlend||0)+(boostTarget?dt/0.65:-dt/0.45),0,1);
     var boostEase=c.boostBlend*c.boostBlend*(3-2*c.boostBlend);
     c.driftSpeedBlend=(c.driftSpeedBlend||0)+(driftSpeed-(c.driftSpeedBlend||0))*(1-Math.exp(-5*dt));
-    var top = (MAXV*(c.isBot?c.skill:1)*(1+(c.catchup||0)) + Math.max(c.driftSpeedBlend,18*boostEase,22*slipEase))*speedPercent/100*(customId==='nurburgring-941'?(c.isBot?1.15:1.07):1);
+    var top = (MAXV*(c.isBot?c.skill:1)*(1+(c.catchup||0)) + Math.max(c.driftSpeedBlend,18*boostEase,22*slipEase))*speedPercent/100*(customId==='nurburgring-941'?(c.isBot?1.10:1.07):1);
     if(c.shield521>0)top*=1.10;if(c.shockTime>0)top*=1.5;
     var target = weaponLab ? (c.jetTime>0?top*1.35:0) : inp.brake ? 10 : top*(c.jetTime>0?1.35:1);
     if(c.isBot&&customId==='islands-773'&&Number.isFinite(inp.rustCap876))target=Math.min(target*(air793?1.18:1.12),inp.rustCap876*(1+.35*boostEase+.25*slipEase));if(c.isBot&&customId==='nurburgring-941'&&Number.isFinite(inp.rustCap876))target=Math.min(target,inp.rustCap876*(1+.30*boostEase+.25*slipEase+(c.jetTime>0?.30:0)));if(c.isBot&&easyActive927())target*=.78;c.v += (target-c.v)*(inp.brake?1.35:3.4+2.1*boostEase)*dt;
