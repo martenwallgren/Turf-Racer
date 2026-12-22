@@ -227,7 +227,7 @@ function makeCar(k, isBot){
   var idx = customId==='powder-928'?Math.max(1,FINISH-2-Math.floor(k/2)*2):(N+FINISH-(customId==='downhill-768'?4:24)-Math.floor(k/2)*(customId==='downhill-768'?1:4))%N, lat = (k%2?4:-4);
   return { x:P[idx].x+NR[idx].x*lat, z:P[idx].z+NR[idx].z*lat, y:roadY(idx,lat), h:Math.atan2(TN[idx].x,TN[idx].z),
     v:0, idx:idx, lap:-1, prog:(idx-FINISH+N)%N-N, drift:0, charge:0, driftSteerDir:0, driftSwitches:0, hop:0, hopV:0, boost:0, spin:0, item:null, reserve:null, isBot:isBot, teamColor:isBot?(k%2===0?0xff2020:0xffd323):0x16f5e5,
-    off:(rnd()*10-5), skill:(customId==='nurburgring-941'&&isBot?1.02:.92)+rnd()*.10, fireT:0, done:false };
+    off:(rnd()*10-5), skill:(customId==='nurburgring-941'&&isBot?.97:.92)+rnd()*.10, fireT:0, done:false };
 }
 function stepCar(c, inp, dt, world){let prev810={x:c.x,y:c.y,z:c.z,idx:c.idx,lap:c.lap,prog:c.prog,lift:c.lift775||0};let air793=customId==='islands-773'&&window.terrain769?.[c.idx]?.gap;if(air793){inp={...inp,drift:false,brake:false};c.drift=0;c.charge=0;c.exitDrift=0;c.hop=0;c.hopV=0;}c.jetTime=Math.max(0,(c.jetTime||0)-dt);
   c.visualSteer=c.spin>0?0:clamp(inp.steer||0,-1,1);if(c.shotFlip>0)c.shotFlip=Math.max(0,c.shotFlip-dt);if(c.mineFlip>0)c.mineFlip=Math.max(0,c.mineFlip-dt);
@@ -343,7 +343,7 @@ function botInput(c, world){
     let look=Math.max(3,Math.min(11,Math.round((18+c.v*.40)/Math.max(1,SEG)))),k=(c.idx+look)%N;
     let p=P[k],n=NR[k];diff=wrapA(Math.atan2(p.x+n.x*c.nurbOffset953-c.x,p.z+n.z*c.nurbOffset953-c.z)-c.h);
     let far=(c.idx+look+4)%N,bend=Math.abs(wrapA(Math.atan2(TN[far].x,TN[far].z)-Math.atan2(TN[c.idx].x,TN[c.idx].z)));
-    rustCap876=Math.max(57,Math.min(102,102/(1+.40*bend+.22*Math.abs(diff))));
+    rustCap876=Math.max(52,Math.min(94,94/(1+.50*bend+.25*Math.abs(diff))));
   }
   var fire=null;
   if (c.item){ c.fireT-=1/60; if (c.fireT<=0){
