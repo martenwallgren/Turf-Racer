@@ -818,14 +818,14 @@ function emitDriftFX(m,c,dt){
   m.updateMatrixWorld(true);
   for(var side=-1;side<=1;side+=2){
     if(Math.random()>Math.min(1,dt*(nurb?(boosted?22:c.drift?32+20*charge:12):(boosted?42:30+65*charge))))continue;
-    for(var kind=0;kind<(nurb?(boosted?2:c.drift?2:1):(boosted?2:2+Math.floor(charge*4)));kind++){
-      var p=fxPool[fxCursor++%fxPool.length],spark=kind===1;
-      if(nurb&&!boosted){let wheel=m.userData.wheels.find(w=>w.baseZ<0&&Math.sign(w.baseX)===side);fxPos.set(wheel?.pivot.position.x??side*1.55,.13,wheel?.pivot.position.z??-1.9);}else fxPos.set(side*1.55,0.45,boosted?-1.4-kind*.8:kind%2?-1.9:2.0);m.userData.tilt.localToWorld(fxPos);
-      p.m.position.copy(fxPos);p.life=p.max=spark?0.25:boosted?1.35:0.65+charge*.55;p.charge=boosted?0:charge;
+    for(var kind=0;kind<(nurb?(boosted?2:c.drift?(c===world.player&&charge>.18?3:2):1):(boosted?2:2+Math.floor(charge*4)));kind++){
+      var p=fxPool[fxCursor++%fxPool.length],spark=kind===1,charged=nurb&&!boosted&&!!c.drift&&kind===2;
+      if(charged){fxPos.set(side*1.45,.65,Math.random()*3.5-1.75);}else if(nurb&&!boosted){let wheel=m.userData.wheels.find(w=>w.baseZ<0&&Math.sign(w.baseX)===side);fxPos.set(wheel?.pivot.position.x??side*1.55,.13,wheel?.pivot.position.z??-1.9);}else fxPos.set(side*1.55,0.45,boosted?-1.4-kind*.8:kind%2?-1.9:2.0);m.userData.tilt.localToWorld(fxPos);
+      p.m.position.copy(fxPos);p.life=p.max=spark?0.25:charged?.55+charge*.45:boosted?1.35:0.65+charge*.55;p.charge=boosted?0:charge;
       p.spark=spark;p.boosted=boosted;
       p.vx=(Math.random()-0.5)*3-Math.sin(c.h)*(boosted?10:3);
       p.vz=(Math.random()-0.5)*3-Math.cos(c.h)*(boosted?10:3);p.vy=spark?2+Math.random()*4:boosted?0.8:1.6;
-      p.m.material.color.setHex(color);if(nurb&&!boosted&&!spark)p.m.material.color.lerp(new THREE.Color(0xc9c9c4),.68);p.m.material.opacity=spark?1:0.85;p.m.visible=true;p.m.scale.setScalar(spark?0.55:boosted?2.3:1.5);
+      p.m.material.color.setHex(color);if(nurb&&!boosted&&!spark&&!charged)p.m.material.color.lerp(new THREE.Color(0xc9c9c4),c.drift?.68*(1-charge):.68);p.m.material.opacity=spark?1:0.85;p.m.visible=true;p.m.scale.setScalar(spark?0.55:boosted?2.3:1.5);
     }
   }
 }
