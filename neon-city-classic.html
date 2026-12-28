@@ -666,7 +666,7 @@ if(neonFlightTrack1055)(function neonTemple1148(T){
  add(red,box,0,35,0,3.5,8,3.9);
  for(let side of [-1,1]){add(gold,box,0,35.6,side*2.67,4.2,7.6,.42);add(black,box,0,35.6,side*2.93,3.55,6.95,.36);for(let k=0;k<4;k++)add(gold,box,0,37.5-k*1.2,side*3.16,1.25-(k%2)*.28,.25,.12);}
  // Three long stacked solid curved beams, no pagoda roof: ends flare upward.
- function sweep(mat,half,bottom,height,depth,curve){let v=[],ix=[],N=48;for(let j=0;j<=N;j++){let u=j/N*2-1,x=u*half,y=bottom+curve*(.34*u*u+.66*Math.pow(Math.abs(u),6)),h=height*(1-.18*Math.pow(Math.abs(u),6));for(let [z,dy] of [[-depth*.43,0],[depth*.43,0],[depth*.5,h],[ -depth*.5,h]])v.push(x,y+dy,z);if(j){let q=(j-1)*4;for(let k=0;k<4;k++){let l=(k+1)%4;ix.push(q+k,q+4+k,q+l,q+l,q+4+k,q+4+l);}}}ix.push(0,1,2,0,2,3,N*4,N*4+2,N*4+1,N*4,N*4+3,N*4+2);let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);geo=geo.toNonIndexed();geo.computeVertexNormals();g.add(new T.Mesh(geo,mat));}
+ function sweep(mat,half,bottom,height,depth,curve,parent=g){let v=[],ix=[],N=48;for(let j=0;j<=N;j++){let u=j/N*2-1,x=u*half,y=bottom+curve*(.34*u*u+.66*Math.pow(Math.abs(u),6)),h=height*(1-.18*Math.pow(Math.abs(u),6));for(let [z,dy] of [[-depth*.43,0],[depth*.43,0],[depth*.5,h],[ -depth*.5,h]])v.push(x,y+dy,z);if(j){let q=(j-1)*4;for(let k=0;k<4;k++){let l=(k+1)%4;ix.push(q+k,q+4+k,q+l,q+l,q+4+k,q+4+l);}}}ix.push(0,1,2,0,2,3,N*4,N*4+2,N*4+1,N*4,N*4+3,N*4+2);let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);geo=geo.toNonIndexed();geo.computeVertexNormals();if(parent)parent.add(new T.Mesh(geo,mat));return geo;}
  sweep(red,span*.88,37.8,4.0,6.2,2.6);sweep(black,span*.97,41.45,1.45,8.0,3.2);sweep(black,span,42.85,.85,9.0,3.5);
  // Localized theatrical amber-white uplighting on the gate only; no global shadow pass.
  for(let mat of [red,black,gold]){mat.onBeforeCompile=shader=>{shader.uniforms.toriiPost1154={value:post};shader.vertexShader='varying vec3 tp1154; varying vec3 tn1154;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec4 q=vec4(position,1.);vec3 nn=normal;\n#ifdef USE_INSTANCING\n q=instanceMatrix*q;mat3 im=mat3(instanceMatrix);nn=im*(normal/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2])));\n#endif\n tp1154=q.xyz;tn1154=normalize(nn);');shader.fragmentShader='uniform float toriiPost1154;varying vec3 tp1154;varying vec3 tn1154;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -674,7 +674,23 @@ if(neonFlightTrack1055)(function neonTemple1148(T){
  totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.79,.57)*lit*1.15;
  `);};mat.customProgramCacheKey=()=> 'NC2ToriiUplight1154';}
  for(let {mat,geo,ms} of batches.values()){let m=new T.InstancedMesh(geo,mat,ms.length);ms.forEach((v,j)=>m.setMatrixAt(j,v));m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}
- window.nc2Temple1148={accent:warm};
+ // Ten slimmer vermilion torii between the main gate and the player's rear grid slot.
+ let path1162=[{i:FINISH,d:0}],total1162=0;
+ for(let k=1;k<=40;k++){let a=(FINISH-k+N)%N,b=(a+1)%N;total1162+=Math.hypot(P[a].x-P[b].x,P[a].z-P[b].z);path1162.push({i:a,d:total1162});}
+ let r1162=new T.MeshPhongMaterial({color:0xb72d1e,shininess:62,emissive:0x491009,emissiveIntensity:.42}),b1162=new T.MeshPhongMaterial({color:0x202126,shininess:85,specular:0x797b80}),p1162=HW+3.4,h1162=29,half1162=p1162+5.2;
+ let roof1162=sweep(r1162,half1162*.92,h1162,2.25,2.65,1.6,null),cap1162=sweep(b1162,half1162,h1162+2.10,.85,3.35,1.95,null);
+ let gate1162=new T.Object3D(),part1162=new T.Object3D(),sets1162=new Map();
+ function add1162(mat,geo,x,y,z,w,h,d,rz=0){part1162.position.set(x,y,z);part1162.rotation.set(0,0,rz);part1162.scale.set(w,h,d);part1162.updateMatrix();let key=mat.uuid+geo.uuid;if(!sets1162.has(key))sets1162.set(key,{mat,geo,ms:[]});sets1162.get(key).ms.push(gate1162.matrix.clone().multiply(part1162.matrix));}
+ for(let k=1;k<=10;k++){let distance=total1162*(k/10)*.94,j=1;while(j<path1162.length-1&&path1162[j].d<distance)j++;let a=path1162[j-1],b=path1162[j],u=(distance-a.d)/Math.max(.001,b.d-a.d),center=P[a.i].clone().lerp(P[b.i],u),tx=TN[a.i].x*(1-u)+TN[b.i].x*u,tz=TN[a.i].z*(1-u)+TN[b.i].z*u;
+ let left=roadY(a.i,-p1162)*(1-u)+roadY(b.i,-p1162)*u,right=roadY(a.i,p1162)*(1-u)+roadY(b.i,p1162)*u,base=Math.max(left,right);
+ gate1162.position.set(center.x,base,center.z);gate1162.rotation.set(0,Math.atan2(-tx,-tz),0);gate1162.updateMatrix();
+ for(let side of [-1,1]){let foot=(side<0?left:right)-base,hh=h1162-foot;add1162(r1162,cyl,side*(p1162-.32),foot+hh/2,0,2.15,hh,2.15,side*.018);add1162(b1162,cyl,side*p1162,foot+1,0,2.65,2,2.65);add1162(r1162,cyl,side*(p1162-.54),h1162-.65,0,3.0,1.5,2.8);}
+ add1162(r1162,box,0,h1162-5.8,0,(p1162+1.6)*2,1.55,1.85);add1162(b1162,box,0,h1162-4.94,0,(p1162+1.8)*2,.20,2.05);
+ add1162(r1162,box,0,h1162-2.9,0,1.7,4.6,1.65);add1162(black,box,0,h1162-2.9,1,1.2,3.3,.22);
+ add1162(r1162,roof1162,0,0,0,1,1,1);add1162(b1162,cap1162,0,0,0,1,1,1);
+ }
+ for(let {mat,geo,ms} of sets1162.values()){let m=new T.InstancedMesh(geo,mat,ms.length);ms.forEach((v,j)=>m.setMatrixAt(j,v));m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;m.name='NC2 ten slim start torii';scene.add(m);}
+ window.nc2Temple1148={accent:warm,additionalGates:10};
 })(THREE);
 
 // NC2: monumental white guardian spanning the start/finish highway.
