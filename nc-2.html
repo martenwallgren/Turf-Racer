@@ -191,7 +191,7 @@ body.cameraPreview #settingsScreen{background:transparent!important}
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">← Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button hidden style="display:none!important" id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button><button id="garageFlight1051" type="button" aria-pressed="false">CAR / FLIGHT</button></div></div>
 <script src="three.min.js"></script>
-<script src="weapon-crates.js?v=1198"></script>
+<script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
 (function(){
@@ -908,6 +908,7 @@ function updateDriftFX(dt){
   }
 }
 var boxGeo=new THREE.BoxGeometry(2.2,2.2,2.2), boxMat=new THREE.MeshPhongMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0.35,shininess:120,specular:0xffffff}), boxMeshes=[];
+const {initWeaponCrateGlow1198,addBoxMesh1193,renderWeaponCrates1198,initWeaponRoulette1198,queueWeapon1191,stepWeaponRoulette1191,clearWeaponRoulette1191,weaponRouletteActive1198}=createWeaponCrates1198({scene,boxGeo,boxMat,boxMeshes,renderer,cam,weaponIcon972,ib:document.getElementById('item'),ib2:document.getElementById('item2')});
 initWeaponCrateGlow1198();
 for(let k=0;k<30;k++)addBoxMesh1193();
 var mineGeo=new THREE.SphereGeometry(1.1,12,10), mineMat=new THREE.MeshPhongMaterial({color:0x1d1a17,shininess:120,specular:0xffffff}), mineTopGeo=new THREE.SphereGeometry(0.4,8,6), mineTopMat=new THREE.MeshBasicMaterial({color:0xff2a2a}), mineMeshes=[];
@@ -1108,7 +1109,7 @@ var NONE={steer:0,brake:true,drift:false,fire:null};
 
 var tvCode=new URLSearchParams(location.search).get('tv'),tvHost=/^[a-f0-9]{16}$/.test(tvCode||''),tvInput=null,tvSeen=0,tvCounters=null,tvFire=0,tvFire2=0;if(tvHost){var tvStyle=document.createElement('style');tvStyle.textContent='#joyBase,#joyKnob,#drift,#item,#item2{visibility:hidden!important}';document.head.appendChild(tvStyle);if(window.mqtt){var tvBase='tornstaderna-tv/'+tvCode+'/',tvClient=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clean:true,reconnectPeriod:1500});tvClient.on('connect',function(){tvClient.subscribe(tvBase+'input')});tvClient.on('message',function(topic,payload){if(payload.length>500)return;var q;try{q=JSON.parse(payload.toString())}catch(e){return}if(!q||typeof q.steer!=='number'||!isFinite(q.steer))return;tvInput=q;tvSeen=Date.now();if(tvCounters){if(q.start!==tvCounters.start&&state==='menu')startRace(false,0);if(q.pause!==tvCounters.pause){if(state==='paused')resumeRace.click();else document.getElementById('quit').click()}if(q.fire!==tvCounters.fire)tvFire=1;if(q.fire2!==tvCounters.fire2)tvFire2=1}tvCounters=q;});setInterval(function(){if(tvClient.connected)tvClient.publish(tvBase+'status','ready',{qos:0})},500);msg.textContent='TV-läge · starta loppet från mobilen';}else msg.textContent='TV-läge: nätverksbibliotek saknas';}function applyTVInput(){if(!tvHost)return;var q=Date.now()-tvSeen<500?tvInput:null;inp.steer=q?clamp(q.steer,-1,1):0;inp.brake=!!(q&&q.brake);inp.drift=!!(q&&q.drift);inp.holdMine=false;if(q&&tvFire2&&world.player.reserve){var tmp=world.player.item;world.player.item=world.player.reserve;world.player.reserve=tmp;inp.fire=0}if(q&&tvFire)inp.fire=0;tvFire=tvFire2=0;}function frame(t){
   requestAnimationFrame(frame);
-  if(rouletteOwner1191&&(state!=='race'||weaponLab||window.matchMedia('(orientation: portrait)').matches))clearWeaponRoulette1191();
+  if(weaponRouletteActive1198()&&(state!=='race'||weaponLab||window.matchMedia('(orientation: portrait)').matches))clearWeaponRoulette1191();
   var dt=Math.min(0.05,(t-last)/1000||0); last=t;
   if(state==='menu'||state==='finish')document.body.classList.remove('racing'); if(window.matchMedia('(orientation: portrait)').matches){ acc=0; last=0; return; }
   if(charPanel&&charPanel.style.display==='grid'){if(!frame.studioTime||t-frame.studioTime>=32){frame.studioTime=t;charDraw();}return;}
