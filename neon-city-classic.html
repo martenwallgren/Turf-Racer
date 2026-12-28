@@ -1647,35 +1647,41 @@ function dend(e){if(e.pointerId!==did)return;did=null;driftOff();}
 window.addEventListener('pointerup',dend,true);window.addEventListener('pointercancel',dend,true);db.addEventListener('lostpointercapture',dend);
 window.addEventListener('blur',function(){did=null;driftOff();});
 var ib=document.getElementById('item'),ib2=document.getElementById('item2'), ix0=0, iy0=0, iid=null;
-var rouletteEl1191=null,rouletteOwner1191=null,rouletteStyle1191=document.createElement('style');
-rouletteStyle1191.textContent='#weaponRoulette1191{position:fixed;left:50%;top:max(34px,calc(env(safe-area-inset-top) + 22px));width:66px;height:66px;box-sizing:border-box;display:grid;place-items:center;transform:translateX(-50%);transform-origin:center;border:2px solid white;border-radius:50%;background:#050d16e8;color:white;z-index:110;pointer-events:none;will-change:transform;box-shadow:0 0 14px var(--team1191,#16f5e5)}#weaponRoulette1191[hidden]{display:none!important}#weaponRoulette1191 svg{width:44px;height:44px;pointer-events:none}#item.roulettePending1191,#item2.roulettePending1191{opacity:0!important;pointer-events:none!important}';
+// NC2 weapon roulette runs in the real inventory button, with one brief confirmation pulse.
+var rouletteOwner1191=null,rouletteStyle1191=document.createElement('style');
+rouletteStyle1191.textContent='#item.roulettePending1191,#item2.roulettePending1191{opacity:1!important;pointer-events:none!important;border-color:var(--team1191,#16f5e5)!important;box-shadow:0 0 12px var(--team1191,#16f5e5)!important}#item.rouletteReveal1192,#item2.rouletteReveal1192{animation:weaponReveal1192 280ms ease-out both;pointer-events:none!important} @keyframes weaponReveal1192{0%{border-color:white;box-shadow:0 0 22px 4px var(--team1191,#16f5e5),inset 0 0 16px 3px var(--team1191,#16f5e5);background:rgba(255,255,255,.55)}100%{border-color:white;box-shadow:none;background:rgba(0,0,0,.65)}}#item.rouletteReveal1192 svg,#item2.rouletteReveal1192 svg{animation:weaponIconReveal1192 280ms ease-out both}@keyframes weaponIconReveal1192{0%{transform:scale(1.18);filter:drop-shadow(0 0 7px white)}100%{transform:scale(1);filter:none}}';
 document.head.appendChild(rouletteStyle1191);
-function queueWeapon1191(w,item,slot,pool){let q=w.weaponRoulette1191||(w.weaponRoulette1191=[]);q.push({item,slot,pool:[...new Set([...pool,item])],start:null,lastIcon:null,flight:null});}
-function clearWeaponRoulette1191(){if(rouletteEl1191)rouletteEl1191.hidden=true;ib.classList.remove('roulettePending1191');ib2.classList.remove('roulettePending1191');if(rouletteOwner1191)rouletteOwner1191.weaponRoulette1191=[];rouletteOwner1191=null;}
+function queueWeapon1191(w,item,slot,pool){let q=w.weaponRoulette1191||(w.weaponRoulette1191=[]);q.push({item,slot,pool:[...new Set([...pool,item])],start:null,lastIcon:null,button:null,revealed:false});}
+function resetRouletteButton1192(button,w){button.classList.remove('roulettePending1191','rouletteReveal1192');button.style.removeProperty('--team1191');let item=button===ib2?w?.player?.reserve:w?.player?.item;button.dataset.item=item||'';button.classList.toggle('has',!!item);button.classList.toggle('loaded',!!item);button.innerHTML=weaponIcon972(item);}
+function clearWeaponRoulette1191(){if(rouletteOwner1191){let owner=rouletteOwner1191;owner.weaponRoulette1191=[];resetRouletteButton1192(ib,owner);resetRouletteButton1192(ib2,owner);}rouletteOwner1191=null;}
 function stepWeaponRoulette1191(w,now){
  let q=w.weaponRoulette1191;if(!q?.length&&!rouletteOwner1191)return;
  if(rouletteOwner1191&&rouletteOwner1191!==w)clearWeaponRoulette1191();rouletteOwner1191=w;
  if(!q?.length){clearWeaponRoulette1191();return;}
- // If the first weapon was used while the reserve was rolling, follow the reserve to its new slot.
- for(let a of q){if(a.slot===1&&w.player.reserve!==a.item&&w.player.item===a.item){a.slot=0;a.flight=null;}}
+ // Reserve moves to the main slot if the already-loaded main weapon is used.
+ for(let a of q){if(a.slot===1&&w.player.reserve!==a.item&&w.player.item===a.item){a.slot=0;a.lastIcon=null;a.revealed=false;}}
  w.weaponRoulette1191=q=q.filter(a=>(a.slot?w.player.reserve:w.player.item)===a.item);
  if(!q.length){clearWeaponRoulette1191();return;}
- if(!rouletteEl1191){rouletteEl1191=document.createElement('div');rouletteEl1191.id='weaponRoulette1191';rouletteEl1191.setAttribute('aria-hidden','true');rouletteEl1191.hidden=true;document.body.appendChild(rouletteEl1191);}
- let a=q[0],el=rouletteEl1191;if(a.start===null){a.start=now;el.style.transform='translateX(-50%)';el.style.setProperty('--team1191','#'+(w.player.teamColor||0x16f5e5).toString(16).padStart(6,'0'));el.hidden=false;}
- let age=now-a.start,rolling=690,hold=140,fly=220,total=rolling+hold+fly;
- let icon=age<rolling?a.pool[Math.floor(age/65)%a.pool.length]:a.item;if(icon!==a.lastIcon){el.innerHTML=weaponIcon972(icon);a.lastIcon=icon;}
- if(age>=rolling+hold){
- if(!a.flight){el.style.transform='translateX(-50%)';let from=el.getBoundingClientRect(),to=(a.slot?ib2:ib).getBoundingClientRect();a.flight={dx:to.left+to.width/2-from.left-from.width/2,dy:to.top+to.height/2-from.top-from.height/2,scale:to.width/from.width};}
- let p=clamp((age-rolling-hold)/fly,0,1),e=p*p*(3-2*p),d=a.flight;
- el.style.transform='translateX(-50%) translate3d('+(d.dx*e)+'px,'+(d.dy*e)+'px,0) scale('+(1+(d.scale-1)*e)+')';
+ let activeButtons=new Set(),rolling=740,reveal=280;
+ for(let a of q){
+ let button=a.slot?ib2:ib;if(activeButtons.has(button))continue;
+ if(a.button&&a.button!==button){resetRouletteButton1192(a.button,w);a.lastIcon=null;a.revealed=false;}a.button=button;
+ if(a.start===null)a.start=now;let age=now-a.start;
+ if(age>=rolling+reveal){a.done=true;continue;}
+ activeButtons.add(button);button.style.setProperty('--team1191','#'+(w.player.teamColor||0x16f5e5).toString(16).padStart(6,'0'));
+ let icon=age<rolling?a.pool[Math.floor(age/65)%a.pool.length]:a.item;
+ if(icon!==a.lastIcon){button.innerHTML=weaponIcon972(icon);a.lastIcon=icon;}
+ if(age<rolling){button.classList.add('roulettePending1191');button.classList.remove('rouletteReveal1192');}
+ else if(!a.revealed){a.revealed=true;button.classList.remove('roulettePending1191');button.classList.add('rouletteReveal1192');}
  }
- if(age>=total){q.shift();el.hidden=true;el.style.transform='translateX(-50%)';if(!q.length){clearWeaponRoulette1191();return;}}
- ib.classList.toggle('roulettePending1191',q.some(x=>x.slot===0));ib2.classList.toggle('roulettePending1191',q.some(x=>x.slot===1));
+ w.weaponRoulette1191=q.filter(a=>!a.done);
+ for(let button of [ib,ib2])if(!activeButtons.has(button)&&(button.classList.contains('roulettePending1191')||button.classList.contains('rouletteReveal1192')))resetRouletteButton1192(button,w);
+ if(!w.weaponRoulette1191.length)clearWeaponRoulette1191();
 }
 
 var aimTarget=0,grenadeDrag=null,grenadeShown=null,grenadeMoved=false;
 var shockPress=false;
-[ib,ib2].forEach(function(button){button.addEventListener('pointerdown',function(e){ if(iid!==null||inp.fire!==null||button.classList.contains('roulettePending1191'))return;if(button===ib2&&ib.classList.contains('roulettePending1191'))return;if(button===ib2){var p=world.player;if(!p.reserve)return;var tmp=p.item;p.item=p.reserve;p.reserve=tmp;}if(!world.player.item)return;iid=e.pointerId;shockPress=world.player.item==='SHOCKWAVE'||world.player.item==='BOXNING'||world.player.item==='BOXNING2';if(shockPress){inp.fire=0;inp.holdShock=true;} ix0=e.clientX; iy0=e.clientY;if(world.player.item==='SCREEN HACK'){glitchHold600={w:world,c:world.player,start:performance.now(),yaw:0,targetYaw:0,used:false};aimAng=null;aimTarget=0;try{button.setPointerCapture(iid)}catch(_){}e.preventDefault();return;} wallDrag681=['TEAM WALL','TEAM JUMP'].includes(world.player.item)?{x:0,y:0}:null;grenadeDrag=world.player.item==='GRANAT'?{x:0,y:0}:null;grenadeShown=null;grenadeMoved=false;aimAng=world.player.item!=='SKOTT'?null:0; aimTarget=0; try{button.setPointerCapture(iid);}catch(_){} e.preventDefault(); });
+[ib,ib2].forEach(function(button){button.addEventListener('pointerdown',function(e){ if(iid!==null||inp.fire!==null||button.classList.contains('roulettePending1191')||button.classList.contains('rouletteReveal1192'))return;if(button===ib2&&(ib.classList.contains('roulettePending1191')||ib.classList.contains('rouletteReveal1192')))return;if(button===ib2){var p=world.player;if(!p.reserve)return;var tmp=p.item;p.item=p.reserve;p.reserve=tmp;}if(!world.player.item)return;iid=e.pointerId;shockPress=world.player.item==='SHOCKWAVE'||world.player.item==='BOXNING'||world.player.item==='BOXNING2';if(shockPress){inp.fire=0;inp.holdShock=true;} ix0=e.clientX; iy0=e.clientY;if(world.player.item==='SCREEN HACK'){glitchHold600={w:world,c:world.player,start:performance.now(),yaw:0,targetYaw:0,used:false};aimAng=null;aimTarget=0;try{button.setPointerCapture(iid)}catch(_){}e.preventDefault();return;} wallDrag681=['TEAM WALL','TEAM JUMP'].includes(world.player.item)?{x:0,y:0}:null;grenadeDrag=world.player.item==='GRANAT'?{x:0,y:0}:null;grenadeShown=null;grenadeMoved=false;aimAng=world.player.item!=='SKOTT'?null:0; aimTarget=0; try{button.setPointerCapture(iid);}catch(_){} e.preventDefault(); });
 button.addEventListener('pointermove',function(e){ if(e.pointerId!==iid)return;if(glitchHold600){var gx=e.clientX-ix0,gy=e.clientY-iy0;glitchHold600.targetYaw=Math.hypot(gx,gy)<5?0:Math.atan2(gx,-gy);return;}if(shockPress){var p=world.player;if(p.boxing===2||p.item==='BOXNING2'){var dx=e.clientX-ix0,dy=e.clientY-iy0,len=Math.max(42,Math.hypot(dx,dy));p.shockPunchX=dx/len;p.shockPunchZ=-dy/len;if(Math.hypot(dx,dy)<5){p.shockPunchX=0;p.shockPunchZ=0;}}return;}if(wallDrag681){wallDrag681={x:e.clientX-ix0,y:e.clientY-iy0};return;}if(world.player.item!=='SKOTT'&&!grenadeDrag)return; var dx=e.clientX-ix0, dy=e.clientY-iy0; if(grenadeDrag){if(dx*dx+dy*dy>144)grenadeMoved=true;if(grenadeMoved)grenadeDrag={x:dx,y:dy};return;}if(Math.hypot(dx,dy)>3){var ax=dx,az=-dy;if(Math.abs(dy)<12){az=Math.max(az,18-Math.abs(dy));}aimTarget=Math.atan2(ax,az);}else aimTarget=0; });
 button.addEventListener('pointerup',function(e){ if(e.pointerId!==iid) return; iid=null;if(glitchHold600){glitchStop600(true);return;}if(shockPress){shockPress=false;inp.holdShock=false;world.player.shockPunchX=0;world.player.shockPunchZ=0;aimAng=null;return;} if(wallDrag681){inp.wallTarget=world.player.item==='TEAM JUMP'?rampTarget525(world.player,wallDrag681.x,wallDrag681.y):singleWallTarget681(world.player,wallDrag681.x,wallDrag681.y);wallDrag681=null;clearWallPreview681();}else inp.wallTarget=null;inp.grenadeTarget=grenadeDrag?(grenadeMoved?(grenadeTarget(world.player,grenadeDrag.x,grenadeDrag.y)):quickGrenadeTarget(world.player)):null;grenadeShown=null;grenadeDrag=null; inp.fire=aimAng===null?0:assistShot(world.player,aimTarget); inp.mine=false; aimAng=null; });
 button.addEventListener('pointercancel',function(){ if(glitchHold600)glitchStop600(false);wallDrag681=null;clearWallPreview681();inp.wallTarget=null;iid=null; shockPress=false;inp.holdShock=false;world.player.shockPunchX=0;world.player.shockPunchZ=0;grenadeDrag=null; aimAng=null; });});
