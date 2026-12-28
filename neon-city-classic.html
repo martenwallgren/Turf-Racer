@@ -877,7 +877,7 @@ if(neonFlightTrack1055)(function tokyoRoad1071(T){
  return !boostPads.some(([p])=>{let d=(k-p+N)%N;return d<=19||d>=N-12;});}
  for(let target of warn1081){for(let distance=0;distance<=55;distance++){let candidates=distance?[target-distance,target+distance]:[target],k=candidates.find(clearWarning1100);if(k!==undefined){warnings1081.push(k);break;}}}
  for(let i=0;i<N;i++){let j=(i+1)%N;if(neonGap1055(i,j)){run=0;continue;}run+=P[i].distanceTo(P[j]);
-  for(let side of [-1,1]){let edge=side*(HW-.55);band(i,j,edge-.12,edge+.12,.065,white);let l=side*(HW+1.05);for(let k=0;k<profile.length-1;k++){let a=profile[k],b=profile[k+1];quad(railV,railI,railC,[pt(i,l+side*a[0],a[1]),pt(i,l+side*b[0],b[1]),pt(j,l+side*a[0],a[1]),pt(j,l+side*b[0],b[1])],color.setHex(metalShades[k]));}beam(pole,pt(i,l,.03),pt(i,l,1.18),.25,.25);if(i%3===0)beam(reflectors,pt(i,l-side*.16,1.06),pt(i,l-side*.16,1.23),.16,.17);if(i%2===0){beam(railPost1169,pt(i,l,1.14),pt(i,l,2.03),.30,.30);beam(railCap1169,pt(i,l,2.03),pt(i,l,2.52),.52,.52);}}
+  for(let side of [-1,1]){let edge=side*(HW-.55);band(i,j,edge-.12,edge+.12,.065,white);let l=side*(HW+1.05);for(let k=0;k<profile.length-1;k++){let a=profile[k],b=profile[k+1];quad(railV,railI,railC,[pt(i,l+side*a[0],a[1]),pt(i,l+side*b[0],b[1]),pt(j,l+side*a[0],a[1]),pt(j,l+side*b[0],b[1])],color.setHex(metalShades[k]));}beam(pole,pt(i,l,.03),pt(i,l,1.18),.25,.25);if(i%3===0)beam(reflectors,pt(i,l-side*.16,1.06),pt(i,l-side*.16,1.23),.16,.17);if(i%2===0){beam(railPost1169,pt(i,l,1.14),pt(i,l,2.03),.30,.30);beam(railCap1169,pt(i,l,2.03),pt(i,l,3.01),.34,.34);}}
   {
    // Two broad lanes, solid amber divider and closely spaced optical speed bars.
    band(i,j,-.15,.15,.067,yellow);
