@@ -1247,20 +1247,24 @@ if(neonFlightTrack1055)try{(function flightGuardian1174(T){
  let direction=target.clone().sub(pivot);direction.y=Math.max(-9,direction.y);
  let stretch=Math.max(1,Math.min(1.40,direction.length()/oldAxis.length())),rot=new T.Quaternion().setFromUnitVectors(oldAxis.clone().normalize(),direction.clone().normalize());
  let pose=new T.Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z).multiply(new T.Matrix4().makeRotationFromQuaternion(rot)).multiply(new T.Matrix4().makeScale(stretch,stretch,stretch)).multiply(new T.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z)),tmp=new T.Matrix4();
- // Flight guardian only: separate matte graphite materials, with a single batched team-color edge overlay.
- let darkMats1184=new Map(),edges1184=new Map(),edgeVerts1184=[],point1184=new T.Vector3(),size1184=new T.Vector3(),bounds1184=new T.Box3();
+ // Match both guardians in matte graphite, with one batched brighter neon edge mesh per robot.
+ let darkMats1184=new Map(),edges1184=new Map(),flightEdges1185=[],roadEdges1185=[],point1184=new T.Vector3(),size1184=new T.Vector3(),bounds1184=new T.Box3(),roadMatrix1185=new T.Matrix4();
  function flightMat1184(src){if(src===original.teamAccent1173)return src;if(darkMats1184.has(src))return darkMats1184.get(src);let mat=src.clone();if(!mat.map&&mat.color){let lum=src.color.r*.2126+src.color.g*.7152+src.color.b*.0722;mat.color.setHex(lum>.50?0x4b5057:lum>.25?0x34383e:0x25282d);if(mat.emissive){mat.emissive.setHex(0x121418);mat.emissiveIntensity=.08;}if(mat.specular){mat.specular.setHex(0x17191c);mat.shininess=9;}}darkMats1184.set(src,mat);return mat;}
- for(let child of original.group.children){if(!child.isInstancedMesh)continue;let geo=child.geometry,src=child.material,m=new T.InstancedMesh(geo,flightMat1184(src),child.count);if(!geo.boundingBox)geo.computeBoundingBox();
- for(let j=0;j<child.count;j++){child.getMatrixAt(j,tmp);if(child.userData.armSides1182?.[j]===side)tmp.premultiply(pose);m.setMatrixAt(j,tmp);
- // Only substantial light armor plates receive thin edge accents; avoid bolts, grilles and decals.
- if(!src.isMeshPhongMaterial||src.map||src.color.r<.36||!geo.boundingBox)continue;
- bounds1184.copy(geo.boundingBox).applyMatrix4(tmp);bounds1184.getSize(size1184);
- let dims=[size1184.x,size1184.y,size1184.z].sort((a,b)=>a-b);if(dims[2]<8||dims[1]<4.5||dims[0]<1.4)continue;
+ function appendEdges1185(geo,src,matrix,verts){
+ if(!src.isMeshPhongMaterial||src.map||src.color.r<.36||!geo.boundingBox)return;
+ bounds1184.copy(geo.boundingBox).applyMatrix4(matrix);bounds1184.getSize(size1184);
+ let dims=[size1184.x,size1184.y,size1184.z].sort((a,b)=>a-b);if(dims[2]<8||dims[1]<4.5||dims[0]<1.4)return;
  if(!edges1184.has(geo))edges1184.set(geo,new T.EdgesGeometry(geo,35));let pos=edges1184.get(geo).attributes.position;
- for(let k=0;k<pos.count;k++){point1184.fromBufferAttribute(pos,k).applyMatrix4(tmp);edgeVerts1184.push(point1184.x,point1184.y,point1184.z);}
- }m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}
+ for(let k=0;k<pos.count;k++){point1184.fromBufferAttribute(pos,k).applyMatrix4(matrix);verts.push(point1184.x,point1184.y,point1184.z);}
+ }
+ for(let child of original.group.children){if(!child.isInstancedMesh)continue;let geo=child.geometry,src=child.material,graphite=flightMat1184(src),m=new T.InstancedMesh(geo,graphite,child.count);if(!geo.boundingBox)geo.computeBoundingBox();
+ for(let j=0;j<child.count;j++){child.getMatrixAt(j,roadMatrix1185);tmp.copy(roadMatrix1185);if(child.userData.armSides1182?.[j]===side)tmp.premultiply(pose);m.setMatrixAt(j,tmp);appendEdges1185(geo,src,roadMatrix1185,roadEdges1185);appendEdges1185(geo,src,tmp,flightEdges1185);}
+ child.material=graphite;m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}
  for(let geo of edges1184.values())geo.dispose();
- if(edgeVerts1184.length){let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(edgeVerts1184,3));let mat=new T.LineBasicMaterial({color:0x16f5e5,transparent:true,opacity:.95,depthWrite:false,depthTest:true});mat.color=original.teamAccent1173.color;let lines=new T.LineSegments(geo,mat);lines.name='Flight guardian neon armor edges';lines.renderOrder=3;g.add(lines);}
+ let edgeMat1185=new T.LineBasicMaterial({color:0x16f5e5,transparent:true,opacity:1,depthWrite:false,depthTest:true,toneMapped:false});
+ original.neonEdgeMat1185=edgeMat1185;
+ function addEdges1185(host,verts,name){if(!verts.length)return;let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));let lines=new T.LineSegments(geo,edgeMat1185);lines.name=name;lines.renderOrder=3;host.add(lines);}
+ addEdges1185(original.group,roadEdges1185,'Takeoff guardian neon armor edges');addEdges1185(g,flightEdges1185,'Flight guardian neon armor edges');
  g.visible=false;scene.add(g);original.flightCopy=g;
 })(THREE);}catch(e){console.warn('Optional flight guardian:',e);}
 if(neonFlightTrack1055){buildSakura1066(THREE,scene);let mistPts1157=P.slice();mistPts1157.push(P[0]);buildToxicMist1106(THREE,scene,mistPts1157,true);}
@@ -1815,7 +1819,7 @@ function frame(t){
   if(customId==='nurburgring-941'&&window.nurbSpectators962){let n=window.nurbSpectators962,lead=world.cars.reduce((a,b)=>b.prog>a.prog?b:a),c=leaderTarget.setHex(state==='race'||state==='finishRide'||state==='done'?(lead.teamColor||0xffffff):0xffffff);n.time.value+=dt;n.accent.color.lerp(c,1-Math.exp(-4*dt));n.flagMat.color.lerp(c,1-Math.exp(-8*dt));}
   if(leaderRoad&&leaderGrid&&leaderRail){
     var leading=world.cars.reduce(function(a,b){return b.prog>a.prog?b:a;});leaderTarget.setHex(state==='race'||state==='finishRide'||state==='done'?(leading.teamColor||0xffffff):(customId==='islands-773'?0x39ff14:0xffffff));
-    leaderTint.lerp(leaderTarget,1-Math.exp(-4*dt));if(neonFlightTrack1055&&window.nc2Guardian1143?.teamAccent1173){let c=window.nc2Guardian1143.teamAccent1173.color;if(state==='race'||state==='finishRide'||state==='done')c.lerp(leaderTarget,1-Math.exp(-5*dt));else c.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2RailCap1169){let capColor1169=window.nc2RailCap1169.color;if(state==='race'||state==='finishRide'||state==='done')capColor1169.lerp(leaderTarget,1-Math.exp(-5*dt));else capColor1169.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2Holograms1149)for(let m of window.nc2Holograms1149){m.uniforms.time.value=performance.now()*.001;m.uniforms.teamTint.value.copy(leaderTint);}if(neonFlightTrack1055&&window.nc2GoldRingLights1140){let a=window.nc2GoldRingLights1140;a.core.color.copy(leaderTint);a.halo.color.copy(leaderTint);}if(neonFlightTrack1055&&nc2BoostLight1092)nc2BoostLight1092.color.setHex(0xffffff);
+    leaderTint.lerp(leaderTarget,1-Math.exp(-4*dt));if(neonFlightTrack1055&&window.nc2Guardian1143?.teamAccent1173){let c=window.nc2Guardian1143.teamAccent1173.color;if(state==='race'||state==='finishRide'||state==='done')c.lerp(leaderTarget,1-Math.exp(-5*dt));else c.setHex(world.player.teamColor||0x16f5e5);let edge=window.nc2Guardian1143.neonEdgeMat1185;if(edge){edge.color.copy(c);edge.color.r=Math.min(1,c.r*1.35+.045);edge.color.g=Math.min(1,c.g*1.35+.045);edge.color.b=Math.min(1,c.b*1.35+.045);}}if(neonFlightTrack1055&&window.nc2RailCap1169){let capColor1169=window.nc2RailCap1169.color;if(state==='race'||state==='finishRide'||state==='done')capColor1169.lerp(leaderTarget,1-Math.exp(-5*dt));else capColor1169.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2Holograms1149)for(let m of window.nc2Holograms1149){m.uniforms.time.value=performance.now()*.001;m.uniforms.teamTint.value.copy(leaderTint);}if(neonFlightTrack1055&&window.nc2GoldRingLights1140){let a=window.nc2GoldRingLights1140;a.core.color.copy(leaderTint);a.halo.color.copy(leaderTint);}if(neonFlightTrack1055&&nc2BoostLight1092)nc2BoostLight1092.color.setHex(0xffffff);
     if(!neonFlightTrack1055){for(var q=0;q<leaderRoad.count;q++){var f=q%4===0||q%4===3?1:.095;leaderRoad.setXYZ(q,leaderTint.r*f+.035,leaderTint.g*f+.035,leaderTint.b*f+.045);}
     leaderRoad.needsUpdate=true;
     for(var q=0;q<leaderGrid.count;q++)leaderGrid.setXYZ(q,leaderTint.r,leaderTint.g,leaderTint.b);
