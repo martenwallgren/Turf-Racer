@@ -1,3 +1,4 @@
+function createWeaponCrates1198({scene,boxGeo,boxMat,boxMeshes,renderer,cam,weaponIcon972,ib,ib2}){
 // Turf Racer shared weapon crate presentation. All tracks use this module; keep track-specific spawn and reward rules in their engines.
 // Shared Turf Racer weapon crates: one soft aura texture, no dynamic lights.
 var boxAura1193=null,boxCore1193=null;
@@ -59,3 +60,6 @@ function stepWeaponRoulette1191(w,now){
  if(!w.weaponRoulette1191.length)clearWeaponRoulette1191();
 }
 
+
+return {initWeaponCrateGlow1198,addBoxMesh1193,renderWeaponCrates1198,initWeaponRoulette1198,queueWeapon1191,stepWeaponRoulette1191,clearWeaponRoulette1191,weaponRouletteActive1198:()=>!!rouletteOwner1191};
+}
