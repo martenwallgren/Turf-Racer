@@ -933,7 +933,7 @@ if(neonFlightTrack1055)(function tokyoRoad1071(T){
    band(i,j,-.15,.15,.067,yellow);
    // Longer motorway-style broken longitudinal markings, with clear gaps.
    let dashPhase=(i-FINISH+N)%N%7;if(dashPhase<4)for(let l of [-HW+1.65,-1.15,1.15,HW-1.65])sectionPaint(i,0,1,l-.34,l+.34,white);
-   if(warnings1081.some(k=>i>=k-9&&i<k+9)&&i%2===0){for(let lane of [-1,1])sectionPaint(i,.61,.90,lane<0?-HW+2.35:2.35,lane<0?-2.35:HW-2.35,redBand,.052);}
+   // Transverse red warning stripes removed; retain longitudinal lane markings.
   }
   if(run>=34&&Array.from({length:11},(_,k)=>!window.terrain769[(i+k+N-5)%N]?.gap).every(Boolean)){run=0;let side=lightIndex++%2?1:-1,l=side*(HW+2.6),A=pt(i,l,0),B=pt(i,l,9.3),C=pt(i,side*(HW-2.6),10);beam(arms,A,B,.23,.23);beam(arms,B,C,.17,.17);beam(heads,C.clone().add(new T.Vector3(0,-.17,0)),C.clone().add(new T.Vector3(0,.1,0)),1.0,1.5);lampPositions1088.push({index:i,pos:C.clone().add(new T.Vector3(0,-.4,0))});
    // Baked light falloff follows the banked road; no expensive per-lamp dynamic shadows.
@@ -1266,9 +1266,9 @@ var passageNeon=new THREE.MeshBasicMaterial({color:neonFlightTrack1055?0xffc88b:
 })();
 // Tokyo expressway overpasses: visual scenery only, never modify the racing surface.
 if(neonFlightTrack1055)(function tokyoOverpasses1072(T){
- let batches={deck:[],girder:[],pillar:[],barrier:[],lamp:[]},dummy=new T.Object3D(),up=new T.Vector3(0,1,0),geo=new T.BoxGeometry(1,1,1);
+ let batches={deck:[],girder:[],pillar:[],barrier:[]},dummy=new T.Object3D(),up=new T.Vector3(0,1,0),geo=new T.BoxGeometry(1,1,1);
  function box(kind,x,y,z,w,h,d,yaw=0){dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches[kind].push(dummy.matrix.clone());}
- let made=[],beamMatrices=[],poolV=[],poolUV=[],poolI=[];let lampMat=new T.MeshBasicMaterial({color:0xffffff}),beamMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{tint:{value:new T.Color(0xffffff)}},vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 tint;varying vec2 vUV;void main(){float a=pow(clamp(vUV.y,0.,1.),1.6)*.075;gl_FragColor=vec4(tint,a);}'});
+ let made=[];
  for(let [target,levels] of [[83,2],[155,1],[222,2],[283,1],[348,2],[424,1]]){
   let best=null,width=19;
   for(let original=target-12;original<=target+12;original+=3)for(let angle of [-.32,0,.32])for(let span of [100,120,140]){
@@ -1289,7 +1289,7 @@ if(neonFlightTrack1055)(function tokyoOverpasses1072(T){
    // Plain continuous concrete fascia and parapets; no sci-fi overlays.
    for(let side of [-1,1])local('barrier',0,side*(width/2-.42),floor+3.75,.84,1.1,span);
    for(let b of [-5.7,0,5.7])local('girder',0,b,floor-.60,1.65,1.20,span);
-   if(level===0)for(let a=-span/2+5;a<span/2;a+=10)for(let b of [-3.8,3.8]){local('lamp',a,b,floor-.24,1.4,.48,3.0);let x=p.x+dx*a+px*b,z=p.z+dz*a+pz*b,ground=null,near=Infinity;for(let k=0;k<N;k++){if(window.terrain769[k]?.gap)continue;let lat=(x-P[k].x)*NR[k].x+(z-P[k].z)*NR[k].z,dd=Math.hypot(x-P[k].x,z-P[k].z);if(Math.abs(lat)>HW+2||dd>=near)continue;near=dd;ground=roadY(k,Math.max(-HW,Math.min(HW,lat)));}if(ground!==null&&floor-ground>3&&floor-ground<38){let h=floor-ground-.5;dummy.position.set(x,floor-.5-h/2,z);dummy.rotation.set(0,0,0);dummy.scale.set(4.6,h,4.6);dummy.updateMatrix();beamMatrices.push(dummy.matrix.clone());}}
+
   }
   for(let a of [-span/2+8,-span/2+31,span/2-31,span/2-8]){
    let x=p.x+dx*a,z=p.z+dz*a;
@@ -1297,16 +1297,16 @@ if(neonFlightTrack1055)(function tokyoOverpasses1072(T){
    if(P.some((q,k)=>window.terrain769[k]?.gap&&Math.hypot(q.x-x,q.z-z)<HW+8))continue;
    let top=y+(levels-1)*12-.8,base=-180,h=top-base;local('pillar',a,0,base+h/2,4.6,h,5.4);local('girder',a,0,y-2.4,width+1,2.0,5.6);if(levels>1)local('girder',a,0,y+9.6,width+1,2.0,5.6);
   }
-  // Road-conforming light pools, clipped to this bridge's footprint and actual driving segments.
- for(let k=0;k<N;k++){let j=(k+1)%N;if(window.terrain769[k]?.gap||window.terrain769[j]?.gap)continue;let al=along(P[k]),ac=across(P[k]);if(Math.abs(al)>span/2+HW+8||Math.abs(ac)>width/2+HW+8||P[k].y>y-3||P[k].y<y-38)continue;for(let lane=0;lane<12;lane++){let n=poolV.length/3;for(let m of [k,j])for(let q of [lane,lane+1]){let l=-HW+2*HW*q/12,x=P[m].x+NR[m].x*l,z=P[m].z+NR[m].z*l;poolV.push(x,roadY(m,l)+.041,z);poolUV.push(((x-p.x)*dx+(z-p.z)*dz+span/2-5)/10,((x-p.x)*px+(z-p.z)*pz));}poolI.push(n,n+1,n+2,n+1,n+3,n+2);}}
+
+
  made.push({original,y,levels,clearance:y-p.y});
  }
- let mats={deck:new T.MeshPhongMaterial({color:0x85827b,shininess:5,specular:0x161616}),girder:new T.MeshPhongMaterial({color:0x575650,shininess:4,specular:0x121212}),pillar:new T.MeshPhongMaterial({color:0x85827b,shininess:5,specular:0x161616}),barrier:new T.MeshPhongMaterial({color:0x96928a,shininess:5,specular:0x161616}),lamp:lampMat};
+ let mats={deck:new T.MeshPhongMaterial({color:0x85827b,shininess:5,specular:0x161616}),girder:new T.MeshPhongMaterial({color:0x575650,shininess:4,specular:0x121212}),pillar:new T.MeshPhongMaterial({color:0x85827b,shininess:5,specular:0x161616}),barrier:new T.MeshPhongMaterial({color:0x96928a,shininess:5,specular:0x161616})};
  for(let kind in batches){let a=batches[kind];if(!a.length)continue;let mesh=new T.InstancedMesh(geo,mats[kind],a.length);a.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.name='tokyo-overpass-'+kind;scene.add(mesh);}
- if(beamMatrices.length){let g=new T.CylinderGeometry(.13,1,1,12,1,true),m=new T.InstancedMesh(g,beamMat,beamMatrices.length);beamMatrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.name='NC2 downward bridge light cones';scene.add(m);}
- let poolMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{tint:{value:new T.Color(0xffffff)}},vertexShader:'varying vec2 vUV;varying vec3 wp;void main(){vUV=uv;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'uniform vec3 tint;varying vec2 vUV;varying vec3 wp;void main(){float along=abs(fract(vUV.x+.5)-.5)*10.;float cross=min(abs(vUV.y-3.8),abs(vUV.y+3.8));float glow=exp(-along*along*.13-cross*cross*.085)*(1.-smoothstep(8.,11.,abs(vUV.y)));float wet=.75+.25*sin(wp.x*3.1+wp.z*4.3);float fog=1.-smoothstep(90.,250.,distance(cameraPosition,wp));gl_FragColor=vec4(tint,glow*wet*fog*.24);}'});
- if(poolI.length){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(poolV,3));g.setAttribute('uv',new T.Float32BufferAttribute(poolUV,2));g.setIndex(poolI);let m=new T.Mesh(g,poolMat);m.name='NC2 subtle bridge light reflections';m.renderOrder=1;scene.add(m);}
- window.nc2BridgeLights1134={lampMat,beamMat,poolMat};window.tokyoOverpasses1072=made;
+
+
+
+ window.tokyoOverpasses1072=made;
 })(THREE);
 
 
@@ -1801,7 +1801,7 @@ function frame(t){
   if(customId==='nurburgring-941'&&window.nurbSpectators962){let n=window.nurbSpectators962,lead=world.cars.reduce((a,b)=>b.prog>a.prog?b:a),c=leaderTarget.setHex(state==='race'||state==='finishRide'||state==='done'?(lead.teamColor||0xffffff):0xffffff);n.time.value+=dt;n.accent.color.lerp(c,1-Math.exp(-4*dt));n.flagMat.color.lerp(c,1-Math.exp(-8*dt));}
   if(leaderRoad&&leaderGrid&&leaderRail){
     var leading=world.cars.reduce(function(a,b){return b.prog>a.prog?b:a;});leaderTarget.setHex(state==='race'||state==='finishRide'||state==='done'?(leading.teamColor||0xffffff):(customId==='islands-773'?0x39ff14:0xffffff));
-    leaderTint.lerp(leaderTarget,1-Math.exp(-4*dt));if(neonFlightTrack1055&&window.nc2Guardian1143?.teamAccent1173){let c=window.nc2Guardian1143.teamAccent1173.color;if(state==='race'||state==='finishRide'||state==='done')c.lerp(leaderTarget,1-Math.exp(-5*dt));else c.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2RailCap1169){let capColor1169=window.nc2RailCap1169.color;if(state==='race'||state==='finishRide'||state==='done')capColor1169.lerp(leaderTarget,1-Math.exp(-5*dt));else capColor1169.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2Holograms1149)for(let m of window.nc2Holograms1149){m.uniforms.time.value=performance.now()*.001;m.uniforms.teamTint.value.copy(leaderTint);}if(neonFlightTrack1055&&window.nc2GoldRingLights1140){let a=window.nc2GoldRingLights1140;a.core.color.copy(leaderTint);a.halo.color.copy(leaderTint);}if(neonFlightTrack1055&&window.nc2BridgeLights1134){let b=window.nc2BridgeLights1134;b.lampMat.color.copy(leaderTint);b.beamMat.uniforms.tint.value.copy(leaderTint);b.poolMat.uniforms.tint.value.copy(leaderTint);}if(neonFlightTrack1055&&nc2BoostLight1092)nc2BoostLight1092.color.setHex(0xffffff);
+    leaderTint.lerp(leaderTarget,1-Math.exp(-4*dt));if(neonFlightTrack1055&&window.nc2Guardian1143?.teamAccent1173){let c=window.nc2Guardian1143.teamAccent1173.color;if(state==='race'||state==='finishRide'||state==='done')c.lerp(leaderTarget,1-Math.exp(-5*dt));else c.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2RailCap1169){let capColor1169=window.nc2RailCap1169.color;if(state==='race'||state==='finishRide'||state==='done')capColor1169.lerp(leaderTarget,1-Math.exp(-5*dt));else capColor1169.setHex(world.player.teamColor||0x16f5e5);}if(neonFlightTrack1055&&window.nc2Holograms1149)for(let m of window.nc2Holograms1149){m.uniforms.time.value=performance.now()*.001;m.uniforms.teamTint.value.copy(leaderTint);}if(neonFlightTrack1055&&window.nc2GoldRingLights1140){let a=window.nc2GoldRingLights1140;a.core.color.copy(leaderTint);a.halo.color.copy(leaderTint);}if(neonFlightTrack1055&&nc2BoostLight1092)nc2BoostLight1092.color.setHex(0xffffff);
     if(!neonFlightTrack1055){for(var q=0;q<leaderRoad.count;q++){var f=q%4===0||q%4===3?1:.095;leaderRoad.setXYZ(q,leaderTint.r*f+.035,leaderTint.g*f+.035,leaderTint.b*f+.045);}
     leaderRoad.needsUpdate=true;
     for(var q=0;q<leaderGrid.count;q++)leaderGrid.setXYZ(q,leaderTint.r,leaderTint.g,leaderTint.b);
