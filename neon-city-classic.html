@@ -732,8 +732,9 @@ if(neonFlightTrack1055)(function neonGuardian1143(T){
  let white=new T.MeshPhongMaterial({color:0xbfc6ce,shininess:65,specular:0xc2cbd2,emissive:0x3f4955,emissiveIntensity:.20}),gray=new T.MeshPhongMaterial({color:0x9ca6b1,shininess:55,emissive:0x47535f,emissiveIntensity:.42}),dark=new T.MeshPhongMaterial({color:0x141e2b,shininess:80,specular:0x657785}),blue=new T.MeshPhongMaterial({color:0xaab4bf,shininess:85,emissive:0x424c57,emissiveIntensity:.20}),red=new T.MeshPhongMaterial({color:0x929ba5,shininess:70,emissive:0x20242a,emissiveIntensity:.12}),gold=new T.MeshPhongMaterial({color:0xb9c2ca,shininess:75}),glow=new T.MeshBasicMaterial({color:0xaeb4bb}),box=new T.BoxGeometry(1,1,1),joint=new T.CylinderGeometry(.5,.5,1,12),o=new T.Object3D(),sets=new Map();
  // Reusable beveled armor plate, with actual chamfered corners and planar facets.
  let sh=new T.Shape();sh.moveTo(-.37,-.5);sh.lineTo(.37,-.5);sh.lineTo(.5,-.35);sh.lineTo(.5,.35);sh.lineTo(.37,.5);sh.lineTo(-.37,.5);sh.lineTo(-.5,.35);sh.lineTo(-.5,-.35);sh.closePath();let armor=new T.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.065,bevelThickness:.10});armor.translate(0,0,-.4);armor.computeVertexNormals();
- function part(mat,x,y,z,w,h,d,rx=0,ry=0,rz=0,geo=armor){o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,h,d);o.updateMatrix();let key=mat.uuid+geo.uuid;if(!sets.has(key))sets.set(key,{mat,geo,ms:[]});sets.get(key).ms.push(o.matrix.clone());}
- function strut(mat,A,B,w,d,geo=armor){let a=new T.Vector3(...A),b=new T.Vector3(...B),v=b.clone().sub(a);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());o.scale.set(w,v.length(),d);o.updateMatrix();let key=mat.uuid+geo.uuid;if(!sets.has(key))sets.set(key,{mat,geo,ms:[]});sets.get(key).ms.push(o.matrix.clone());}
+ let armSide1182=0,armMatrices1182=new Map();
+ function part(mat,x,y,z,w,h,d,rx=0,ry=0,rz=0,geo=armor){o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,h,d);o.updateMatrix();let key=mat.uuid+geo.uuid;if(!sets.has(key))sets.set(key,{mat,geo,ms:[]});let matrix=o.matrix.clone();sets.get(key).ms.push(matrix);if(armSide1182)armMatrices1182.set(matrix,armSide1182);}
+ function strut(mat,A,B,w,d,geo=armor){let a=new T.Vector3(...A),b=new T.Vector3(...B),v=b.clone().sub(a);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());o.scale.set(w,v.length(),d);o.updateMatrix();let key=mat.uuid+geo.uuid;if(!sets.has(key))sets.set(key,{mat,geo,ms:[]});let matrix=o.matrix.clone();sets.get(key).ms.push(matrix);if(armSide1182)armMatrices1182.set(matrix,armSide1182);}
  // Custom octagonal cross-sections build shaped mechanical limbs rather than straight box beams.
  function shell(profile){let verts=[],idx=[];for(let [x,y,z,w,d] of profile){for(let [u,v] of [[-.36,-.5],[.36,-.5],[.5,-.32],[.5,.32],[.36,.5],[-.36,.5],[-.5,.32],[-.5,-.32]])verts.push(x+u*w,y,z+v*d);}
  for(let j=0;j<profile.length-1;j++)for(let k=0;k<8;k++){let a=j*8+k,b=j*8+(k+1)%8,c=a+8,d=b+8;idx.push(a,c,b,b,c,d);}let end=(profile.length-1)*8;for(let k=1;k<7;k++){idx.push(0,k,k+1,end,end+k+1,end+k);}let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo=geo.toNonIndexed();geo.computeVertexNormals();return geo;}
@@ -773,10 +774,11 @@ if(neonFlightTrack1055)(function neonGuardian1143(T){
   let shoulder=side*26,elbow=side*38,hand=side*43;
   part(dark,side*20,111,0,13,15,15,0,0,Math.PI/2,joint);
   part(white,shoulder,115,0,23,15,20,0,0,side*.18);part(white,side*34,122,-1,16,5,18,0,0,side*.30);part(red,side*34,124,3,11,1.3,9,0,0,side*.30);part(gray,side*27,115,10.2,15,8,1.0,0,0,side*.18);part(white,side*27,116,11.0,13,5,1.1,0,0,side*.18);for(let z=0;z<3;z++)part(dark,side*(23+z*2.7),117,11.7,1.4,.45,.3,0,0,side*.18);
-  strut(dark,[side*29,109,0],[elbow,94,0],8,9);strut(white,[side*30,108,2],[elbow,95,2],10,11);
+  armSide1182=side;strut(dark,[side*29,109,0],[elbow,94,0],8,9);strut(white,[side*30,108,2],[elbow,95,2],10,11);
   part(dark,elbow,92,0,9,9,10,0,0,Math.PI/2,joint);part(gray,elbow,92,5,6,5,2);part(red,elbow,92,6.2,3,1.5,.6);
   strut(white,[elbow,87,1],[hand,69,2],13,11);strut(gray,[elbow+side*4,85,5],[hand+side*4,70,6],3,4);part(white,hand,68,2,12,5,11);strut(gray,[elbow+side*2,85,7],[hand+side*2,71,7],.5,.7);part(white,hand,72,8,6,6,2);part(dark,hand,63,2,9,8,8);
   for(let f=0;f<4;f++){let xx=hand+(f-1.5)*2;part(dark,xx,57.5,4,1.7,7,3,0,0,side*.06);part(gray,xx,54.2,5,1.55,3,2, -.22);}
+  armSide1182=0;
   // Long mechanical backpack fins behind the shoulders.
   strut(dark,[side*35,18,-13],[side*28,124,-13],8,9);strut(blue,[side*36,18,-17],[side*30,124,-17],6,5);strut(white,[side*39,20,-20],[side*33,127,-20],4,3);
   part(white,side*11,103,7,11,10,5,0,0,-side*.15);part(gray,side*11,103,10,9.6,7,2.2);part(dark,side*11,103,11.4,8.0,5.5,1.3);for(let f=0;f<3;f++)part(gray,side*11,101+f*2,11.3,7,.55,.65);
@@ -807,7 +809,7 @@ if(neonFlightTrack1055)(function neonGuardian1143(T){
  hatch1172(side*27,115,11.8,12,6,side*.18);
  part(stencil1172,side*27,115,12.42,9,4.5,0.12,0,0,side*.18,decal1172);
  grille1172(side*11,103,12.5,7.8,5.6);
- hatch1172(side*40,79,8.7,5.8,9,side*.12);
+ armSide1182=side;hatch1172(side*40,79,8.7,5.8,9,side*.12);armSide1182=0;
  strut(seam1172,[axis(26),26,9.3],[axis(38),38,13.7],.52,.46,box);
  strut(edge1172,[axis(26)+side*.8,26,9.3],[axis(38)+side*.8,38,13.7],.28,.34,box);
  hatch1172(axis(33),33,13.8,5.8,7.6,side*.20);
@@ -822,7 +824,7 @@ if(neonFlightTrack1055)(function neonGuardian1143(T){
  part(seam1172,0,132,9.25,12.7,3.25,.25);
  for(let side of [-1,1])part(edge1172,side*5.6,134.25,9.8,5.2,.35,.28,0,0,side*.14,box);
  let accent1173=new T.MeshBasicMaterial({color:0x16f5e5});
- for(let side of [-1,1]){part(accent1173,side*27,118.2,12.55,7.8,.46,.25,0,0,side*.18,box);part(accent1173,side*11,106.8,13.1,5.6,.38,.22,0,0,0,box);let x=side*(foot+(hip-foot)*(35-12)/70);part(accent1173,x,35,14.55,2.7,.45,.28,0,0,side*.20,box);part(accent1173,side*40,75,9.55,3.8,.4,.22,0,0,side*.12,box);}
+ for(let side of [-1,1]){part(accent1173,side*27,118.2,12.55,7.8,.46,.25,0,0,side*.18,box);part(accent1173,side*11,106.8,13.1,5.6,.38,.22,0,0,0,box);let x=side*(foot+(hip-foot)*(35-12)/70);part(accent1173,x,35,14.55,2.7,.45,.28,0,0,side*.20,box);armSide1182=side;part(accent1173,side*40,75,9.55,3.8,.4,.22,0,0,side*.12,box);armSide1182=0;}
  let litMaterials=[white,gray,dark,blue,red,gold,seam1172,edge1172,panel1172,riv1172];
  for(let mat of litMaterials){mat.onBeforeCompile=function(shader){
  shader.uniforms.guardianFoot1145={value:foot};
@@ -834,7 +836,7 @@ if(neonFlightTrack1055)(function neonGuardian1143(T){
  for(int k=0;k<2;k++){float side=float(k)*2.-1.;vec3 src=vec3(side*(guardianFoot1145+2.)*.82,1.5,19.55);vec3 ray=gp-src;float dist=length(ray);vec3 aim=normalize(vec3(-side*guardianFoot1145*.75,90.,-20.));float cone=smoothstep(.70,.96,dot(normalize(ray),aim));float facing=max(0.,dot(gn,-normalize(ray)));float atten=1./(1.+dist*dist*.00019);illum+=cone*atten*(.035+.50*facing);}
  float upper=smoothstep(50.,75.,gp.y)*(.06+.16*max(0.,dot(gn,normalize(vec3(0.,-.76,.65)))));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.)*(illum+upper)*.55;
  `);};mat.customProgramCacheKey=()=> 'NC2GuardianUplight1145';mat.needsUpdate=true;}
- for(let {mat,geo,ms} of sets.values()){let m=new T.InstancedMesh(geo,mat,ms.length);ms.forEach((v,j)=>m.setMatrixAt(j,v));m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}
+ for(let {mat,geo,ms} of sets.values()){let m=new T.InstancedMesh(geo,mat,ms.length);m.userData.armSides1182=ms.map(v=>armMatrices1182.get(v)||0);ms.forEach((v,j)=>m.setMatrixAt(j,v));m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}
  // Support both feet on narrow towers rising from the city, without bridging the flight lane.
  if(first>0){let worldFoot=foot*.82,top=g.position.y,low=-180,ht=Math.max(2,top-low),supportMat=new T.MeshPhongMaterial({color:0x263443,shininess:65});for(let side of [-1,1]){let sx=p.x+n.x*side*worldFoot,sz=p.z+n.z*side*worldFoot,m=new T.Mesh(new T.BoxGeometry(23,ht,29.75),supportMat);m.position.set(sx,top-ht*.5,sz);m.rotation.y=g.rotation.y;scene.add(m);let collar=new T.Mesh(new T.BoxGeometry(25,3,33),supportMat);collar.position.set(sx,top-1.5,sz);collar.rotation.y=g.rotation.y;scene.add(collar);}}
  for(let [mat,hex] of [[white,0xd0d0d0],[gray,0x959595],[dark,0x4c4c4c],[blue,0xb2b2b2],[red,0x7d7d7d],[gold,0xc6c6c6],[fixture,0x727272],[glow,0xa7a7a7],[bulb,0xd1d1d1]]){mat.color.setHex(hex);if(mat.emissive){mat.emissive.setHex(0x181818);mat.emissiveIntensity=.07;}if(mat.specular){mat.specular.setHex(0x080808);mat.shininess=5;}}
@@ -1236,7 +1238,16 @@ if(neonFlightTrack1055)try{(function flightGuardian1174(T){
  let space=Infinity;for(let b of buildings)space=Math.min(space,Math.hypot(x-b[0],z-b[2])-Math.hypot(b[3],b[5])*.5);for(let b of roadTowers)if(Number.isFinite(b.x)&&Number.isFinite(b.z))space=Math.min(space,Math.hypot(x-b.x,z-b.z)-(b.w||25)*.72);
  if(space<24)continue;let score=Math.min(space,65)*.75-off*.28-Math.abs(j/ids.length-.5)*18;if(!best||score>best.score)best={i,x,z,score};}}
  if(!best)return;let p=P[best.i],approach=P[(best.i-12+N)%N],g=new T.Group();g.name='NC2 flight guardian shared model';g.position.set(best.x,p.y-88*.72*2.025,best.z);g.rotation.y=Math.atan2(approach.x-best.x,approach.z-best.z);g.scale.copy(original.group.scale).multiplyScalar(2.025);
- for(let child of original.group.children){if(!child.isInstancedMesh)continue;let m=new T.InstancedMesh(child.geometry,child.material,child.count);m.instanceMatrix.array.set(child.instanceMatrix.array);m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}g.visible=false;scene.add(g);original.flightCopy=g;
+ // Pose only the flight copy: rotate the existing arm armor, joints and markings as one assembly.
+ g.updateMatrixWorld(true);
+ let localLane=g.worldToLocal(new T.Vector3(p.x,p.y+35,p.z)),side=localLane.x>=0?1:-1;
+ let pivot=new T.Vector3(side*29,109,0),oldAxis=new T.Vector3(side*14,-55,5);
+ let target=new T.Vector3(p.x,p.y+36,p.z),across=new T.Vector3(p.x-best.x,0,p.z-best.z).normalize();
+ target.addScaledVector(across,16);g.worldToLocal(target);
+ let direction=target.clone().sub(pivot);direction.y=Math.max(0,direction.y);
+ let stretch=Math.max(1,Math.min(1.40,direction.length()/oldAxis.length())),rot=new T.Quaternion().setFromUnitVectors(oldAxis.clone().normalize(),direction.clone().normalize());
+ let pose=new T.Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z).multiply(new T.Matrix4().makeRotationFromQuaternion(rot)).multiply(new T.Matrix4().makeScale(stretch,stretch,stretch)).multiply(new T.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z)),tmp=new T.Matrix4();
+ for(let child of original.group.children){if(!child.isInstancedMesh)continue;let m=new T.InstancedMesh(child.geometry,child.material,child.count);for(let j=0;j<child.count;j++){child.getMatrixAt(j,tmp);if(child.userData.armSides1182?.[j]===side)tmp.premultiply(pose);m.setMatrixAt(j,tmp);}m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;g.add(m);}g.visible=false;scene.add(g);original.flightCopy=g;
 })(THREE);}catch(e){console.warn('Optional flight guardian:',e);}
 if(neonFlightTrack1055){buildSakura1066(THREE,scene);let mistPts1157=P.slice();mistPts1157.push(P[0]);buildToxicMist1106(THREE,scene,mistPts1157,true);}
 
