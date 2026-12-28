@@ -139,7 +139,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
 <script src="three.min.js"></script>
-<script src="weapon-crates.js?v=1198"></script>
+<script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
 (function(){
@@ -1613,6 +1613,7 @@ function updateDriftFX(dt){
   }
 }
 var boxGeo=new THREE.BoxGeometry(2.2,2.2,2.2), boxMat=new THREE.MeshPhongMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0.35,shininess:120,specular:0xffffff}), boxMeshes=[];
+const {initWeaponCrateGlow1198,addBoxMesh1193,renderWeaponCrates1198,initWeaponRoulette1198,queueWeapon1191,stepWeaponRoulette1191,clearWeaponRoulette1191,weaponRouletteActive1198}=createWeaponCrates1198({scene,boxGeo,boxMat,boxMeshes,renderer,cam,weaponIcon972,ib:document.getElementById('item'),ib2:document.getElementById('item2')});
 initWeaponCrateGlow1198();
 for(let k=0;k<30;k++)addBoxMesh1193();
 var mineGeo=new THREE.SphereGeometry(1.1,12,10), mineMat=new THREE.MeshPhongMaterial({color:0x1d1a17,shininess:120,specular:0xffffff}), mineTopGeo=new THREE.SphereGeometry(0.4,8,6), mineTopMat=new THREE.MeshBasicMaterial({color:0xff2a2a}), mineMeshes=[];
@@ -1818,7 +1819,7 @@ var tvCode=new URLSearchParams(location.search).get('tv'),tvHost=/^[a-f0-9]{16}$
 function stepCityCull1174(cam){let x=cam.position.x,z=cam.position.z;for(let q of window.nc2Cull1174||[]){let dx=Math.max(q.minX-x,0,x-q.maxX),dz=Math.max(q.minZ-z,0,z-q.maxZ);q.m.visible=dx*dx+dz*dz<q.far*q.far;}let r=window.nc2Guardian1143;if(r){for(let g of [r.group,r.flightCopy])if(g)g.visible=(g.position.x-x)**2+(g.position.z-z)**2<560*560;}}
 function frame(t){
   requestAnimationFrame(frame);
-  if(rouletteOwner1191&&(state!=='race'||weaponLab||window.matchMedia('(orientation: portrait)').matches))clearWeaponRoulette1191();
+  if(weaponRouletteActive1198()&&(state!=='race'||weaponLab||window.matchMedia('(orientation: portrait)').matches))clearWeaponRoulette1191();
   if(new URLSearchParams(location.search).get('embedded')==='1'&&(state==='paused'||state==='done'||state==='menu')&&window.parent!==window&&window.__classicStarted){window.parent.postMessage({type:'turf-classic-state',state:state},location.origin);}if(state==='intro'||state==='race'||state==='count')window.__classicStarted=true;
   var raw1174=last?(t-last)/1000:0,dt=Math.min(0.05,raw1174||0); last=t;if(neonFlightTrack1055&&state==='race'&&!tvPerformance&&raw1174>0&&raw1174<.25)stepQuality1174(raw1174);
   if(state==='menu'||state==='finish')document.body.classList.remove('racing'); if(window.matchMedia('(orientation: portrait)').matches){ acc=0; last=0; return; }
