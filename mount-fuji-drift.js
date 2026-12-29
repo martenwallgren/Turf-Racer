@@ -14,7 +14,7 @@ function route(T){
  // Compact the existing layout without deleting its approved corners, start or tunnel.
  for(let p of points){p.x*=.91;p.z*=.91;p.y=56+(p.y-56)*1.12;}
  Object.assign(points[0],{fuji1216:true,fuji1219:true,fuji1220:true,fuji1221:true,finish782:25,fujiEnd1200:bottom,fujiUphill1216:bottom,fujiCut1216:cut,gravity1207:[-20,-19],jump1207:[-20,-19],tunnels1207:[],forest1207:meta.forest1207.slice()});for(let p of points)p.fujiTunnel1207=false;points[600]={...points[0]};
- return {...base,points,fuji1216:true,fuji1219:true,fuji1220:true,fuji1221:true};
+ return widenDescent1232({...base,points,fuji1216:true,fuji1219:true,fuji1220:true,fuji1221:true});
 }
 // Shared boost rows. Old summit placements are left intact; new ones are short exit zones
 // distributed by distance, with at least two lanes, and no pads across a tight corner.
@@ -120,6 +120,23 @@ function torii1220(T,scene,pts,FINISH,matchNC2=true){let N=pts.length,HW=18,P=pt
  }
  for(let {mat,geo,ms,frames} of sets1162.values()){let localGeo=geo.clone();localGeo.setAttribute('gateFrame1168',new T.InstancedBufferAttribute(new Float32Array(frames),4));let m=new T.InstancedMesh(localGeo,mat,ms.length);ms.forEach((v,j)=>m.setMatrixAt(j,v));m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;m.name='NC2 twenty slender start torii';scene.add(m);}
  if(foundations1231.length){let geo=new T.CylinderGeometry(.50,.54,1,12),mat=new T.MeshLambertMaterial({color:0x39383a}),m=new T.InstancedMesh(geo,mat,foundations1231.length);let q=new T.Object3D();foundations1231.forEach((p,i)=>{q.position.set(p[0],p[1],p[2]);q.scale.set(p[3],p[4],p[3]);q.updateMatrix();m.setMatrixAt(i,q.matrix);});m.instanceMatrix.needsUpdate=true;m.name='Fuji grounded torii stone foundations';scene.add(m);}return {accent:warm,additionalGates:count1165,spacing:step1164,foundations:foundations1231.length};
+}
+// One-time migration: widen the descent of the actual saved track, never replace its geometry.
+function widenDescent1232(track){
+ if(!track?.points?.length||track.points[0]?.fujiWidth1232)return track;
+ let points=track.points.map(p=>({...p})),n=points.length,closed=n>3&&Math.hypot(points[0].x-points[n-1].x,points[0].z-points[n-1].z)<.01;
+ if(closed)n--;let start=Math.max(0,Math.min(n-1,Math.round((points[0].finish782??25)*n/600))),bottom=Math.max(start,Math.min(n-1,Math.round((points[0].fujiEnd1200??339)*n/600)));
+ if(bottom<=start+5)return track;
+ const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},width=points.map(p=>Number(p.w)||14),dist=[0],radius=[];
+ for(let i=0;i<n;i++){let a=points[(i+n-1)%n],b=points[i],c=points[(i+1)%n],A=Math.hypot(b.x-a.x,b.z-a.z),B=Math.hypot(c.x-b.x,c.z-b.z),C=Math.hypot(c.x-a.x,c.z-a.z),cross=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x));radius[i]=cross>1e-6?A*B*C/(2*cross):1e6;if(i)dist[i]=dist[i-1]+A;}
+ let target=width.slice();
+ for(let i=start;i<=bottom;i++){let d=dist[i]-dist[start],end=dist[bottom]-dist[i],f=ease((d-55)/105)*ease(end/130),bend=ease((120-radius[i])/80),desired=width[i]*(1+(.28+.14*bend)*f),cap=radius[i]*.72;
+ // Guard against overlapping adjacent bends, including custom user edits.
+ for(let j=0;j<n;j++){let sep=Math.min(Math.abs(i-j),n-Math.abs(i-j));if(sep<7)continue;let d=Math.hypot(points[i].x-points[j].x,points[i].z-points[j].z);if(d<100)cap=Math.min(cap,d*.45);}
+ target[i]=Math.max(width[i],Math.min(desired,cap,23));}
+ // Constrain the extra width to change gradually over physical distance.
+ for(let i=start;i<=bottom;i++){let extra=target[i]-width[i];for(let j=Math.max(start,i-8);j<=Math.min(bottom,i+8);j++)extra=Math.min(extra,target[j]-width[j]+Math.abs(dist[i]-dist[j])*.075);points[i].w=width[i]+Math.max(0,extra);}
+ points[0].fujiWidth1232=true;if(closed)points[n]={...points[0]};return {...track,points};
 }
 function withoutTunnel1227(track){let points=track.points.map((p,i)=>{let q={...p};if(q.fujiTunnel1207){q.fujiTunnel1207=false;if(q.terrain769==='Tunnel')q.terrain769='Cut';}if(Array.isArray(q.tunnels1207)&&q.tunnels1207.length)q.tunnels1207=[];return q;});return {...track,points};}
 function environment(T,host,input){let pts=withoutTunnel1227({points:input}).points,last=pts.at(-1),first=pts[0];if(Math.hypot(last.x-first.x,last.z-first.z)<.01)pts.pop();let n=pts.length,seed=1200,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},cl=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=[0],normal=[];for(let i=0;i<n;i++){let a=pts[(i+n-1)%n],b=pts[(i+1)%n],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;normal.push([-dz/L,dx/L]);if(i)dist[i]=dist[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);}
@@ -284,5 +301,5 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 return shadow;
 }
-G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220};
+G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232};
 })(window);
