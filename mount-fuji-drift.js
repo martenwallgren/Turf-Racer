@@ -154,18 +154,26 @@ function waterPlan1234(T,input){
  if(!best||score<best.score)best={i,j,score};
  }}
  if(!best)return null;
- let {i,j}=best,a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4,z0=front+100,reach=Math.max(150,Math.min(235,span*1.12)),startX=a.x+sign*20,endX=c.x-sign*20;
+ let crash=Math.round((best.i+best.j)/2),i=best.i,j=best.j;
+ // Begin peeling away before the obstruction and rejoin well after it.
+ while(i>2&&dist[best.i]-dist[i]<65&&pts[i-1].y<low+40&&pts[i-1].z>front-210)i--;
+ while(j<n-3&&dist[j]-dist[best.j]<65&&pts[j+1].y<low+40&&pts[j+1].z>front-210)j++;
+ let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4,z0=front+130,reach=Math.max(155,Math.min(240,span*.78));
  let tangent=k=>{let p=pts[k-1],q=pts[k+1],d=Math.hypot(q.x-p.x,q.z-p.z)||1;return{x:(q.x-p.x)/d,z:(q.z-p.z)/d};},ta=tangent(i),tc=tangent(j),V=(x,z)=>new T.Vector3(x,0,z);
- let curve=(knots)=>{let q=new T.CatmullRomCurve3(knots,false,'centripetal');q.arcLengthDivisions=1200;q.updateArcLengths();return q;};
- let A=V(startX,z0),B=V(endX,z0);
- let first=curve([V(a.x,a.z),V(a.x+ta.x*12,a.z+ta.z*12+3),V(startX,z0-38),A]),last=curve([B,V(endX,z0-38),V(c.x-tc.x*12,c.z-tc.z*12+3),V(c.x,c.z)]);
- let flight=curve([A,V(startX-sign*14,z0+50),V(startX+sign*span*.08,z0+reach*.78),V(startX+sign*span*.46,z0+reach),V(endX+sign*span*.24,z0+reach*.72),V(endX+sign*17,z0+48),B]);
+ let startX=a.x+sign*Math.min(95,span*.34),endX=c.x-sign*Math.min(78,span*.28),A=V(startX,z0),B=V(endX,z0),handle=62;
+ function bez(a,b,c,d){let q=new T.CubicBezierCurve3(a,b,c,d);q.arcLengthDivisions=1200;q.updateArcLengths();return q;}
+ let first=bez(V(a.x,a.z),V(a.x+ta.x*handle,a.z+ta.z*handle),V(startX,z0-78),A);
+ let last=bez(B,V(endX,z0-78),V(c.x-tc.x*handle,c.z-tc.z*handle),V(c.x,c.z));
+ // Broad lake loop, tangent-continuous at both pier ends.
+ let midX=(startX+endX)/2,mid=V(midX,z0+reach),flight=new T.CurvePath();
+ flight.add(bez(A,V(startX,z0+reach*.67),V(midX-sign*Math.max(55,Math.abs(endX-startX)*.53),z0+reach),mid));
+ flight.add(bez(mid,V(midX+sign*Math.max(55,Math.abs(endX-startX)*.53),z0+reach),V(endX,z0+reach*.67),B));
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
- for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?a.y+(waterY+1.6-a.y)*ease(u):phase===2?waterY+1.6+(c.y-waterY-1.6)*ease(u):waterY+1.6+2.25*ease(u/.08)*ease((1-u)/.08);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?22:Math.max(18,Math.min(24,(phase===0?a.w:c.w)||18))});}}
- let launch=samples.find(p=>p.phase===1).d,land=samples.find(p=>p.phase===2).d;
+ for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?a.y+(waterY+2.6-a.y)*ease(u):phase===2?waterY+2.6+(c.y-waterY-2.6)*ease(u):waterY+2.6+2.9*ease(u/.12)*ease((1-u)/.12);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?22:Math.max(18,Math.min(24,(phase===0?a.w:c.w)||18))});}}
+ let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
  let gates=[];for(let d=launch+42;d<land-30;d+=82){let p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:gates.length%2===0?-3:3});}
- return {start:i,end:j,crash:Math.round((i+j)/2),samples,length,launch,land,waterY,gates};
+ return {start:i,end:j,crash,samples,length,launch,land,waterY,gates};
 }
 function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min(plan.length,d));let lo=0,hi=s.length-1;while(hi-lo>1){let k=(lo+hi)>>1;if(s[k].d<d)lo=k;else hi=k;}let a=s[lo],b=s[hi],f=(d-a.d)/Math.max(.00001,b.d-a.d),tx=a.tx+(b.tx-a.tx)*f,tz=a.tz+(b.tz-a.tz)*f,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;return {x:a.x+(b.x-a.x)*f-tz*lane,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f+tx*lane,tx,tz,heading:Math.atan2(tx,tz),w:a.w+(b.w-a.w)*f,phase:f<.5?a.phase:b.phase};}
 function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){

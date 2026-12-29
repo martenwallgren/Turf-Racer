@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1234"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1235"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -388,18 +388,18 @@ function suspension973(m,c,dt){let u=m.userData,prev=u.susp973||0,hop=Math.max(0
 function undoSuspension973(m){let u=m.userData,prev=u.susp973||0;if(!prev)return;for(let p of [u.design?.chassis,u.design?.driver,u.design?.rear,u.tilt.getObjectByName('playable208')]){if(!p)continue;let q=p.parent,nested=false;while(q){if(q===u.design?.chassis||q===u.design?.driver){nested=true;break;}q=q.parent;}if(!nested)p.position.y-=prev;}}
 function poseOnRoad(m,c,dt){
   var i=c.idx, x=c.x,z=c.z,h=c.h;
-  var ground1197=fujiTrailSurface1217(c,x,z),inFlight1197=!!window.terrain769?.[i]?.gap,landing1197=neonFlightTrack1055&&!inFlight1197&&window.terrain769?.[i]?.touchdown851!==undefined;var fujiFly1214=customId==='mount-fuji-drift-1200'&&!!c.fujiLift1205;var y=c.fujiTrail1217||fujiFly1214||((customId==='islands-773'||neonFlightTrack1055)&&inFlight1197)||landing1197?c.y:ground1197;
+  var ground1197=fujiTrailSurface1217(c,x,z),inFlight1197=!!window.terrain769?.[i]?.gap,landing1197=neonFlightTrack1055&&!inFlight1197&&window.terrain769?.[i]?.touchdown851!==undefined;var fujiFly1214=customId==='mount-fuji-drift-1200'&&!!c.fujiLift1205;var waterPose1235=!!c.waterRun1234;var y=waterPose1235||c.fujiTrail1217||fujiFly1214||((customId==='islands-773'||neonFlightTrack1055)&&inFlight1197)||landing1197?c.y:ground1197;
   var a=(fujiTrailSurface1217(c,x+0.5,z)-fujiTrailSurface1217(c,x-0.5,z));
   var b=(fujiTrailSurface1217(c,x,z+0.5)-fujiTrailSurface1217(c,x,z-0.5));
-  var up=fujiFly1214?new THREE.Vector3(0,1,0):new THREE.Vector3(c.fujiTrail1217?clamp(-a,-.55,.55):-a,1,c.fujiTrail1217?clamp(-b,-.55,.55):-b).normalize();
+  var up=waterPose1235?(()=>{let plan=scene.userData.fujiWater1234,run=c.waterRun1234,p=FujiDrift1200.sampleWater(plan,Math.max(0,run.d-2)),q=FujiDrift1200.sampleWater(plan,Math.min(plan.length,run.d+2)),grade=clamp((q.y-p.y)/Math.max(.1,Math.hypot(q.x-p.x,q.z-p.z)),-.5,.5);return new THREE.Vector3(-Math.sin(h)*grade,1,-Math.cos(h)*grade).normalize();})():fujiFly1214?new THREE.Vector3(0,1,0):new THREE.Vector3(c.fujiTrail1217?clamp(-a,-.55,.55):-a,1,c.fujiTrail1217?clamp(-b,-.55,.55):-b).normalize();
   var forward=new THREE.Vector3(Math.sin(h),0,Math.cos(h));
   forward.addScaledVector(up,-forward.dot(up)).normalize();
   var right=new THREE.Vector3().crossVectors(up,forward).normalize();
   var targetQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,forward));
   if(m.userData.poseCar!==c){m.quaternion.copy(targetQ);m.userData.poseCar=c;} else m.quaternion.slerp(targetQ,1-Math.exp(-11*dt));
-  m.position.set(x,y+(c.hop||0)+0.22,z);
+  m.position.set(x,y+(c.hop||0)+(waterPose1235?.48:.22),z);
   var shadow=m.userData.shadow;
-  shadow.visible=!fujiFly1214&&!((customId==='islands-773'||neonFlightTrack1055)&&window.terrain769?.[c.idx]?.gap);
+  shadow.visible=!c.fujiWaterHover1234&&!fujiFly1214&&!((customId==='islands-773'||neonFlightTrack1055)&&window.terrain769?.[c.idx]?.gap);
   shadow.position.set(0,0.07,0);
   shadow.position.add(new THREE.Vector3(0,-((c.hop||0)+0.22+(landing1197?Math.max(0,y-ground1197):0)),0).applyQuaternion(m.quaternion.clone().invert()));
   shadow.quaternion.copy(m.quaternion).invert().multiply(targetQ).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2));
@@ -452,7 +452,7 @@ function waterStep1234(c,inp,dt,world){
  let old=run.d,hover=old>=plan.launch&&old<plan.land,stick=clamp(inp?.steer||0,-1,1),q=FujiDrift1200.sampleWater(plan,old,run.lane);
  c.jetTime=Math.max(0,(c.jetTime||0)-dt);c.boost=Math.max(0,(c.boost||0)-dt);airDrift1060(c,inp,dt,hover);
  if(c.isBot){let target=hover?(plan.gates.find(g=>g.d>old)?.offset??0):0;stick=clamp((run.lane-target)*.10,-1,1);}
- let brake=!!inp?.brake&&!hover,boost=c.boost>0?18:0,goal=(MAXV*(c.isBot?(c.skill||1):1)*(1+(c.catchup||0))+boost)*speedPercent/100*(c.jetTime>0?1.35:1);if(c.isBot&&easyActive927())goal*=.78;if(brake)goal=10;
+ let brake=!!inp?.brake&&!hover,boost=c.boost>0?18:0,goal=(MAXV*(c.isBot?(c.skill||1):1)*(1+(c.catchup||0))+boost)*speedPercent/100*(c.jetTime>0?1.35:1);if(c.isBot&&easyActive927())goal*=.78;if(!hover){let edge=Math.min(old,plan.length-old),fade=clamp(edge/35,0,1);goal=Math.min(goal,68-17*fade);}if(brake)goal=10;
  run.speed+=(goal-run.speed)*(1-Math.exp(-3.4*dt));let maxLane=q.w-3,landing=clamp((plan.length-old)/45,0,1),entry=clamp(old/20,0,1),control=landing*entry;
  run.lane=clamp(run.lane-stick*run.speed*.42*dt*control,-maxLane,maxLane);run.lane+=(0-run.lane)*(1-Math.exp(-5*(1-landing)*dt));run.d=Math.min(plan.length,old+Math.max(5,run.speed)*dt);
  for(let k=run.gate;k<plan.gates.length;k++){let g=plan.gates[k];if(run.d<g.d)break;run.gate=k+1;if(Math.abs(run.lane-g.offset)<10.5){c.gateCombo1062=Math.min(5,(c.gateCombo1062||0)+1);c.boost=Math.max(c.boost,c.isBot?.8+.16*c.gateCombo1062:1.5+.32*c.gateCombo1062);if(c===world.player){let model=plan.portalModels[k];if(model)model.flash=1;c.localGateFlash1100=performance.now();c.gatePulse851=performance.now();c.gateMsg1062='PORTAL COMBO ×'+c.gateCombo1062;c.gateMsgUntil1062=performance.now()+1200;}}else{c.gateCombo1062=0;}}
@@ -1921,7 +1921,7 @@ function frame(t){
   
   var startZoomTarget=state==='count'?1:state==='intro'?clamp((introElapsed-3.5)/1.5,0,1):0;var startZoom=cam.userData.startZoom||0;if(state==='count'||state==='intro'||state==='race')startZoom+=(startZoomTarget-startZoom)*(1-Math.exp(-2.8*dt));else if(state!=='paused')startZoom=0;if(startZoom<.001)startZoom=0;cam.userData.startZoom=startZoom;fov*=1-.22*startZoom;
   if (cam.fov!==fov){ cam.fov=fov; cam.updateProjectionMatrix(); }
-  var grade=pl.waterRun1234?0:pl.fujiTrail1217?clamp((fujiTrailSurface1217(pl,pl.x+Math.sin(pl.h)*5,pl.z+Math.cos(pl.h)*5)-fujiTrailSurface1217(pl,pl.x-Math.sin(pl.h)*5,pl.z-Math.cos(pl.h)*5))/10,-.38,.38):(P[(pl.idx+5)%N].y-P[(pl.idx+N-5)%N].y)/(10*SEG); var pitchGrade=clamp(grade,-0.85,0.85); cam.position.set(pl.x-Math.sin(camH)*dist, pl.y+(portrait?11:cameraTune.height)-pitchGrade*dist, pl.z-Math.cos(camH)*dist);
+  var grade=pl.waterRun1234?(()=>{let plan=scene.userData.fujiWater1234,d=pl.waterRun1234.d,a=FujiDrift1200.sampleWater(plan,d-5),b=FujiDrift1200.sampleWater(plan,d+5);return clamp((b.y-a.y)/Math.max(1,Math.hypot(b.x-a.x,b.z-a.z)),-.45,.45);})():pl.fujiTrail1217?clamp((fujiTrailSurface1217(pl,pl.x+Math.sin(pl.h)*5,pl.z+Math.cos(pl.h)*5)-fujiTrailSurface1217(pl,pl.x-Math.sin(pl.h)*5,pl.z-Math.cos(pl.h)*5))/10,-.38,.38):(P[(pl.idx+5)%N].y-P[(pl.idx+N-5)%N].y)/(10*SEG); var pitchGrade=clamp(grade,-0.85,0.85); cam.position.set(pl.x-Math.sin(camH)*dist, pl.y+(portrait?11:cameraTune.height)-pitchGrade*dist, pl.z-Math.cos(camH)*dist);
   if(customId==='vertigo-749'){var near750=pl.idx, best750=Infinity;for(var off750=-30;off750<=15;off750++){var j750=(pl.idx+off750+N)%N,d750=Math.hypot(cam.position.x-P[j750].x,cam.position.z-P[j750].z);if(d750<best750){best750=d750;near750=j750}}var lat750=(cam.position.x-P[near750].x)*NR[near750].x+(cam.position.z-P[near750].z)*NR[near750].z;cam.position.y=Math.max(cam.position.y,roadY(near750,clamp(lat750,-HW,HW))+7);}cam.lookAt(pl.x+Math.sin(camH)*18, pl.y+(portrait?1.5:4.0)+pitchGrade*18-Math.tan(cameraTune.pitch*Math.PI/180)*(dist+18), pl.z+Math.cos(camH)*18);
   cam.userData.bankRoll=(cam.userData.bankRoll||0)+(Math.atan(BANK[pl.idx])*1.15-(cam.userData.bankRoll||0))*(1-Math.exp(-4*dt));
   cam.rotateZ(cam.userData.bankRoll);if((customId==='islands-773'||(neonFlightTrack1055&&window.terrain769?.[pl.idx]?.gap))&&(state==='race'||watch969)){
