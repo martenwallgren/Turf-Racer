@@ -178,9 +178,9 @@ function waterPlan1234(T,input,originalMarina=false){
  flight.add(new T.LineCurve3(C,D));
  flight.add(bez(D,V(D.x+sign*radius*k,D.z),V(R.x,R.z+radius*k),R));
  flight.add(new T.LineCurve3(R,B));
- let crash=Math.min(j-3,originalMarina?Math.max(oldEntry+3,best.i+1):i+4);
+ let crash=Math.min(j-3,originalMarina?Math.max(oldEntry+3,best.i+1):i+3);
  // The truck sits after the branch has separated, not across the wooden deck.
- for(let k=crash;k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
+ for(let k=crash;originalMarina&&k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
  let flightWidth=Math.min(53,radius*.68,gap*.22);
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
  // Keep the launch deck high, but make the return pier a continuous submerged slipway.
@@ -290,7 +290,7 @@ function buildWater1234(T,host,pts,plan){
  // Visible illuminated timber edges and a bright portal-like launch lip, no direction signs.
  for(let d=0;d<plan.launch;d+=4){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w-1.6));if(roadEdge1237(pts,q.x,q.z).signed<2)continue;part(0x71442b,box,q.x,p.y+.36,q.z,.65,.65,4.2,p.heading);part(0xffdca0,box,q.x,p.y+.75,q.z,.48,.12,3.8,p.heading,0,true);}}
  let lip=sampleWater1234(plan,plan.launch-2);for(let l=-lip.w+1;l<lip.w;l+=2) {let q=sampleWater1234(plan,plan.launch-2,l);part(0xffd69a,box,q.x,q.y+.12,q.z,1.9,.13,1.1,q.heading,0,true);}
- let barricade=pts[Math.max(plan.start+2,plan.crash-1)],bt=pts[Math.min(pts.length-1,plan.crash)],ba=Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
+ let barricade=pts[Math.min(pts.length-2,plan.crash+1)],bt=pts[Math.min(pts.length-1,plan.crash+2)],ba=Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
  for(let l=-bw+1;l<bw;l+=3.8){let x=barricade.x+Math.cos(ba)*l,z=barricade.z-Math.sin(ba)*l;part(0x323236,box,x,barricade.y+.45,z,3.8,.9,1.7,ba);part(Math.round((l+bw)/3.8)%2?0xff542b:0xffe6c6,box,x,barricade.y+1.6,z,3.8,1.4,.65,ba);part(0xff9f22,box,x,barricade.y+2.55,z,.55,.5,.55,0,0,true);}
  for(let [key,g] of batches){let m=new T.InstancedMesh(g.geo,g.mat,g.rows.length);g.rows.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;group.add(m);}
  if(activePlan.flightClimb){let marks=[],geo=new T.SphereGeometry(1,8,6),mat=new T.MeshBasicMaterial({color:0x75eeff,transparent:true,opacity:.88});for(let d=activePlan.climbStart+10;d<activePlan.land-8;d+=18){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*p.w);marks.push(q);}}let m=new T.InstancedMesh(geo,mat,marks.length);for(let i=0;i<marks.length;i++){let p=marks[i];dummy.position.set(p.x,p.y+1,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1.7,1.7,1.7);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);}m.instanceMatrix.needsUpdate=true;m.name='Wide climbing air corridor boundaries';group.add(m);}
