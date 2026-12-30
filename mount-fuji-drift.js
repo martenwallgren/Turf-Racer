@@ -194,7 +194,7 @@ function waterPlan1234(T,input,originalMarina=false){
  if(!originalMarina){
   let deck=samples.filter(q=>q.phase===0),mouth=deck.find(q=>roadEdge1237(pts,q.x,q.z).signed>=0)||deck.at(-1),lip=deck.at(-1);
   let edgeX=Math.max(...deck.filter(q=>q.d>=mouth.d).map(q=>sign*q.x));
-  let targetX=edgeX+lip.w+22;
+  let targetX=edgeX+lip.w+4;
   function poseAt(d){
    let k=i;while(k<j-1&&dist[k+1]<d)k++;
    let a=pts[k],b=pts[k+1],f=fcl1214((d-dist[k])/Math.max(.001,dist[k+1]-dist[k])),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
@@ -202,13 +202,13 @@ function waterPlan1234(T,input,originalMarina=false){
   }
   let bestScore=Infinity;
   for(let d=dist[i];d<=Math.min(dist[j]-20,dist[i]+240);d+=1){
-   let p=poseAt(d);if(sign*p.x<edgeX+lip.w+6)continue;
+   let p=poseAt(d);if(sign*p.x<edgeX+lip.w-6)continue;
    let half=Math.max(43,2*p.w+13)*.5,clear=Infinity;
    for(let l=-half;l<=half;l+=3)for(let f of [-5.5,0,5.5]){
     let x=p.x-p.tz*l+p.tx*f,z=p.z+p.tx*l+p.tz*f;
     for(let q of deck)clear=Math.min(clear,Math.hypot(x-q.x,z-q.z)-q.w);
    }
-   if(clear<8)continue;
+   if(clear<5)continue;
    let score=Math.abs(sign*p.x-targetX)+Math.abs(p.z-mouth.z)*.18;
    if(score<bestScore){bestScore=score;closure1257={...p,clear,barrier:poseAt(Math.min(dist[j]-1,d+14))};}
   }
