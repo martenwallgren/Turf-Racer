@@ -204,6 +204,30 @@ function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
  let ringGeo=new T.TorusGeometry(13,.85,6,6),outerGeo=new T.TorusGeometry(13,1.35,6,6),core=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0xffffff,fog:false})),halo=new T.Mesh(outerGeo,new T.MeshBasicMaterial({color:0x00dfff,transparent:true,opacity:.65,depthWrite:false,fog:false})),pulse=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0x00dfff,transparent:true,opacity:0,depthWrite:false,fog:false}));pulse.visible=false;let lines855=[];
  for(let j=0;j<5;j++){let v=[];for(let k=0;k<6;k++){let a=k*Math.PI/3;v.push(new T.Vector3(13*Math.cos(a),13*Math.sin(a),0));}let l=new T.LineLoop(new T.BufferGeometry().setFromPoints(v),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}));l.visible=false;g.add(l);lines855.push(l);}g.add(core,halo,pulse);host.add(g);return {x,y,z,nx,nz,index,alt,core,halo,pulse,lines855,flash:0,tint:new T.Color(0x00dfff)};
 }
+
+ // Marina sits INSIDE the U-shaped water detour, never in the driving corridor.
+ function harborLayout1243(plan,shore){
+  if(!plan)return {docks:[],boats:[],quay:[]};
+  const A=sampleWater1234(plan,plan.launch),B=sampleWater1234(plan,plan.land),left=Math.min(A.x,B.x),right=Math.max(A.x,B.x),deep=Math.max(...plan.samples.filter(p=>p.phase===1).map(p=>p.z)),docks=[],boats=[],quay=[];
+  function clear(x,z,pad=0){return plan.samples.every(p=>Math.hypot(x-p.x,z-p.z)>p.w+pad+5);}
+  function safe(x,z,rx,rz){for(let dx of [-rx,0,rx])for(let dz of [-rz,0,rz])if(!clear(x+dx,z+dz,2))return false;return true;}
+  for(let f of [.20,.40,.60,.80]){
+   let x=left+(right-left)*f,s=shore(x);if(s===null||!Number.isFinite(s))continue;
+   let start=s+6,end=start;for(let z=start;z<Math.min(start+120,deep-15);z+=2){if(!safe(x,z,5,1))break;end=z;}
+   if(end-start>=34)docks.push({x,start,end,w:7.6});
+  }
+  for(let j=0;j<docks.length;j++){
+   let p=docks[j];for(let side of [-1,1]){
+    let types=[['motor','sail'],['fishing','motor'],['sail','fishing'],['motor','ferry']],type=types[j%4][side>0?1:0],size={motor:[5.6,15],sail:[6.5,19],fishing:[8,23],ferry:[10,29]}[type],x=p.x+side*(p.w/2+size[0]/2+2.8),z=p.start+(p.end-p.start)*(side>0?.70:.39);
+    if(z-size[1]/2<shore(x)+4)z=shore(x)+size[1]/2+5;
+    if(safe(x,z,size[0]/2,size[1]/2)&&z+size[1]/2<=p.end+8&&docks.every(q=>q===p||Math.abs(q.x-x)>q.w/2+size[0]/2+3))boats.push({x,z,w:size[0],l:size[1],type,j,side});
+    if(type==='motor'&&p.end-p.start>77){let zz=z+(side<0?30:-30);if(zz-size[1]/2>shore(x)+5&&zz+size[1]/2<p.end&&safe(x,zz,size[0]/2,size[1]/2))boats.push({x,z:zz,w:5.6,l:15,type,j,side:-side});}
+   }
+  }
+  if(docks.length>1){let l=docks[0].x-7,r=docks.at(-1).x+7;for(let x=l;x<r;x+=5){let nx=Math.min(r,x+5),s=shore(x),t=shore(nx);if(Number.isFinite(s)&&Number.isFinite(t)&&safe((x+nx)/2,(s+t)/2+6,3,7))quay.push({x,z:s+6,nx,nz:t+6});}}
+  return {docks,boats,quay};
+ }
+
 function buildWater1234(T,host,pts,plan){
  if(!plan)return;let group=new T.Group();group.name='Fuji accident and water detour';host.add(group);let batches=new Map(),dummy=new T.Object3D(),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.57,1,9);
  function part(color,geo,x,y,z,w,h,d,yaw=0,roll=0,lit=false){let key=color+':'+geo.uuid+':'+lit;if(!batches.has(key))batches.set(key,{geo,mat:lit?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color}),rows:[]});dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,roll);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(key).rows.push(dummy.matrix.clone());}
@@ -356,7 +380,54 @@ let sv1229=[],si1229=[],sc1229=[];
 for(let j=0;j<shore1229.length;j++){let p=shore1229[j],g=land(p.x,p.z-8).y,top=Math.max(waterY1229+.45,Math.min(g,nearest(p.x,p.z).y-.5));for(let [off,y] of [[2,waterY1229-1.6],[-.8,waterY1229+.5],[-5,top]]){sv1229.push(p.x,y,p.z+off);let c=new T.Color(0x5d5b62).lerp(new T.Color(0x9a8a82),.45+.22*Math.sin(j*2.7));sc1229.push(c.r,c.g,c.b);}if(j&&pierClear1234(p.x,p.z,2)&&pierClear1234(shore1229[j-1].x,shore1229[j-1].z,2)){let k=j*3;for(let a=0;a<2;a++)si1229.push(k-3+a,k+a,k-2+a,k-2+a,k+a,k+1+a);}}
 let shoreWall=mesh(sv1229,si1229,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));shoreWall.name='Lakeside stone embankment';shoreWall.geometry.setAttribute('color',new T.Float32BufferAttribute(sc1229,3));
 let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229=-1e9;
-for(let j=3;j<shore1229.length-3;j++){let p=shore1229[j];if(!pierClear1234(p.x,p.z+20,20))continue;if(p.x<left1229||p.x>right1229||p.x-lastDock1229<90)continue;let r=nearest(p.x,p.z-12);if(r.y>low1229+48||r.d>90)continue;lastDock1229=p.x;let length=34+vr()*22,w=8+vr()*3,y=waterY1229+1.6;
+
+ // Low-poly working harbor: one instanced batch per material and geometry, no dynamic lights.
+ let marina1243=harborLayout1243(waterDetour1234,shoreZ1229);
+ if(marina1243.docks.length){
+  let y=waterY1229,parts=new Map(),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.5,1,8),ring=new T.TorusGeometry(.5,.12,5,12);
+  let hv=[],hi=[],outline=[[-.36,-.5],[.36,-.5],[.5,-.22],[.48,.13],[.32,.37],[0,.5],[-.32,.37],[-.48,.13],[-.5,-.22]];
+  for(let [scale,yy] of [[.67,-.5],[1,.5]])for(let [x,z] of outline)hv.push(x*scale,yy,z*scale);
+  let hn=outline.length;for(let i=0;i<hn;i++){let j=(i+1)%hn;hi.push(i,i+hn,j,j,i+hn,j+hn);}for(let i=1;i<hn-1;i++)hi.push(hn,hn+i,hn+i+1,0,i+1,i);
+  let hull=new T.BufferGeometry();hull.setAttribute('position',new T.Float32BufferAttribute(hv,3));hull.setIndex(hi);hull.computeVertexNormals();
+  let sail=new T.BufferGeometry();sail.setAttribute('position',new T.Float32BufferAttribute([0,0,-.52,0,1,.02,.15,.22,-.22,0,0,.62,0,.88,.04,.12,.17,.34],3));sail.setIndex([0,2,1,1,2,0,3,4,5,5,4,3]);sail.computeVertexNormals();
+  function add(geo,color,x,yy,z,w,h,d,yaw=0,rx=0,rz=0,lit=false){let key=geo.uuid+':'+color+':'+lit;if(!parts.has(key))parts.set(key,{geo,color,lit,rows:[]});parts.get(key).rows.push([x,yy,z,w,h,d,yaw,rx,rz]);}
+  const timber=0x9c6a43,edge=0x5b4032,cream=0xffe6c6,steel=0x45535e,glass=0x29495d;
+  for(let q of marina1243.quay){let dx=q.nx-q.x,dz=q.nz-q.z,L=Math.hypot(dx,dz),a=Math.atan2(dx,dz),x=(q.x+q.nx)/2,z=(q.z+q.nz)/2;add(box,0x776b66,x,y+.55,z,12,3,L+.2,a);add(box,0xc5a17b,x,y+2.15,z,12.5,.4,L+.25,a);add(box,edge,x,y+2.4,z+5.5,1,.22,L+.3,a+Math.PI/2);}
+  for(let [i,p] of marina1243.docks.entries()){
+   dockRows1229.push({x:p.x,z:p.start,length:p.end-p.start});
+   for(let z=p.start;z<p.end;z+=2.1)add(box,Math.floor(z/2.1)%3===0?0xb48353:timber,p.x,y+1.95,z,p.w,.44,2.06);
+   for(let side of [-1,1]){
+    add(box,edge,p.x+side*p.w*.46,y+1.5,(p.start+p.end)/2,.55,.9,p.end-p.start);
+    for(let z=p.start+2;z<p.end;z+=11){let x=p.x+side*(p.w/2-.65);add(cyl,edge,x,y+.7,z,.8,4.7,.8);add(cyl,steel,x,y+2.7,z,.62,.35,.62);if(Math.floor((z-p.start)/11)%2===0){add(cyl,steel,x,y+4.15,z,.26,2.7,.26);add(box,0xffd18a,x,y+5.55,z,.7,.65,.7,0,0,0,true);}else add(ring,0xe96542,x,y+3.45,z,1.3,1.3,1.3,Math.PI/2);}
+   }
+   for(let k=0;k<3;k++)add(box,[0x9d6943,0x476976,0xb77b38][k],p.x-1.6+k*1.35,y+2.9,p.start+4,1.15,1.4,1.4);
+   // Small harbor office and fish market on the shore promenade, outside the pier entrances.
+   if(i%2===0){let xx=p.x+11,zz=shoreZ1229(xx)+6;if(marina1243.quay.some(q=>Math.abs(q.x-xx)<5)){add(box,0xbd9370,xx,y+4.85,zz,10,5,8);add(box,0x3c4656,xx,y+7.7,zz-2.1,10.8,.5,4.8,0,.32);add(box,0x3c4656,xx,y+7.7,zz+2.1,10.8,.5,4.8,0,-.32);for(let dx of [-3,0,3])add(box,0xffc583,xx+dx,y+5.3,zz+4.04,1.8,1.8,.13,0,0,0,true);add(box,0x674634,xx,y+3.9,zz+4.08,1.6,3.2,.18);}}
+  }
+  for(let [i,b] of marina1243.boats.entries()){
+   let {x,z,w,l,type}=b,heading=b.side>0?Math.PI:0,col=[0x235f8b,0x9e473a,0x3e766a,0xe3aa54,0x457a9f][i%5];
+   function B(g,c,xx,yy,zz,ww,hh,dd,rx=0,rz=0,lit=false){let s=Math.sin(heading),co=Math.cos(heading);add(g,c,x+co*xx+s*zz,y+yy,z-s*xx+co*zz,ww,hh,dd,heading,rx,rz,lit);}
+   B(hull,col,0,.55,0,w,2.15,l);B(hull,cream,0,1.7,0,w*.95,.35,l*.97);B(hull,0xb58a5c,0,1.96,0,w*.76,.16,l*.79);
+   if(type==='sail'){
+    let mh=l*.74;B(cyl,cream,0,2+mh/2,0,.19,mh,.19);B(sail,0xfff0d7,0,2.25,0,w,mh,l*.8);B(box,col,0,2+mh-.7,-.85,.13,.8,1.6);B(box,cream,0,2.52,-l*.22,w*.47,1.05,l*.21);B(box,glass,0,3.08,-l*.22,w*.35,.14,l*.13);
+   }else if(type==='motor'){
+    B(box,cream,0,2.47,-l*.14,w*.76,.95,l*.35);B(box,glass,0,3.07,l*.02,w*.71,1.08,.24,-.26);B(box,col,0,2.53,-l*.30,w*.57,.58,l*.13);B(box,steel,0,1.5,-l*.49,w*.35,1.3,.75);
+   }else{
+    let ferry=type==='ferry',cw=w*.76,cl=l*(ferry?.58:.35),cz=l*.06,H=ferry?4.7:3.4;
+    B(box,cream,0,2+H/2,cz,cw,H,cl);B(box,col,0,2+H+.23,cz,cw*1.12,.46,cl*1.1);
+    for(let side of [-1,1])for(let k=0;k<(ferry?5:3);k++)B(box,glass,side*(cw/2+.03),2+H*.67,cz+((k+.5)/(ferry?5:3)-.5)*cl,.13,1.22,cl/(ferry?7:4.5));
+    for(let k=-1;k<=1;k++)B(box,glass,k*cw*.27,2+H*.68,cz+cl/2+.04,cw*.22,1.25,.13);
+    if(ferry){B(box,cream,0,2+H+1.12,cz+.5,cw*.72,1.65,cl*.45);B(box,col,0,2+H+2,cz+.5,cw*.85,.35,cl*.50);B(cyl,steel,0,2+H+3,cz,.27,2,.27);}
+    else{B(cyl,steel,0,6.7,-l*.22,.25,8,.25);B(box,steel,0,8.9,-l*.20,.22,.22,l*.38);for(let k=0;k<4;k++)B(box,[0xd77932,0x395d5f][k%2],(k%2-.5)*w*.45,2.55,-l*.30+Math.floor(k/2)*2.1,1.5,1.2,1.5);}
+    for(let side of [-1,1])for(let zz of [-l*.34,l*.31])B(cyl,0xe98845,side*w*.47,1.9,zz,.72,.72,.72);
+   }
+   for(let zz of [-l*.30,l*.28])B(cyl,steel,0,2.2,zz,.28,.7,.28);
+  }
+  for(let g of parts.values()){let mat=g.lit?new T.MeshBasicMaterial({color:g.color,side:T.DoubleSide}):new T.MeshLambertMaterial({color:g.color,side:T.DoubleSide});batch(g.rows,g.geo,mat,(p,o)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[4],p[5]);o.rotation.order='YXZ';o.rotation.set(p[7],p[6],p[8]);});host.children.at(-1).name='Fuji marina 1243';}
+  host.userData.fujiMarina1243={docks:marina1243.docks.length,boats:marina1243.boats.map(b=>b.type)};
+ }
+
+if(!marina1243.docks.length)for(let j=3;j<shore1229.length-3;j++){let p=shore1229[j];if(!pierClear1234(p.x,p.z+20,20))continue;if(p.x<left1229||p.x>right1229||p.x-lastDock1229<90)continue;let r=nearest(p.x,p.z-12);if(r.y>low1229+48||r.d>90)continue;lastDock1229=p.x;let length=34+vr()*22,w=8+vr()*3,y=waterY1229+1.6;
  dockRows1229.push({x:p.x,z:p.z,length});for(let zz=-3;zz<length;zz+=1.15)dockParts1229.push([p.x,y,p.z+zz,w,.43,1.08]);
  for(let zz=0;zz<=length-2;zz+=10){for(let side of [-1,1]){let x=p.x+side*(w/2-.4);dockPosts1229.push([x,y-1.2,p.z+zz,.65,4.5,.65]);if(zz===0||zz>=length-13){lanternRows1229.push([x,y+1.8,p.z+zz,0,.72]);}if(zz+10<=length-2)dockRails1229.push([x,y+1.0,p.z+zz+5,.19,.25,10]);}}
  boats1229.push([p.x+w/2+5,waterY1229+.24,p.z+length*.73]);
@@ -399,5 +470,5 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 return shadow;
 }
-G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241};
+G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243};
 })(window);
