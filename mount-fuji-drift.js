@@ -188,7 +188,7 @@ function waterPlan1234(T,input){
  for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?entryY:phase===2?exitY:entryY+(exitY-entryY)*ease(u)+6*ease(u/.14)*ease((1-u)/.14)+4*Math.sin(u*2*Math.PI)*ease(u/.18)*ease((1-u)/.18);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
  let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;for(let p of samples){if(p.phase===1)continue;let q=roadEdge1237(pts,p.x,p.z);let f=1-ease((q.signed+2)/16);p.y=p.y*(1-f)+q.y*f;}
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
- let gates=[];let count=5;for(let k=0;k<count;k++){let d=launch+42+(land-launch-84)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:[-12,14,-16,11,0][k],alt:[0,7,-4,9,0][k]});}
+ let gates=[];let count=5;for(let k=0;k<count;k++){let d=launch+42+(land-launch-84)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:[0,14,-16,11,0][k],alt:[0,7,-4,9,0][k]});}
  return {start:i,end:j,crash,samples,length,launch,land,waterY,gates,entryY,exitY};
 }
 // Signed distance to the existing asphalt, using interpolated local widths and banking.

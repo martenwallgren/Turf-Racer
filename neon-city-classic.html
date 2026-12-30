@@ -481,7 +481,7 @@ function waterStep1234(c,inp,dt,world){
   run.lane=clamp(proj.lane,-limit,limit);if(align>0)run.lane*=Math.exp(-2.2*align*dt);
   run.yaw=wrapA(h-next.heading);
   if(run.d>=plan.land-.65){run.d=plan.land;run.yaw=0;run.lane=clamp(run.lane,-13,13);}
-  let vertical=c.isBot?0:clamp(-tLift775*(invertFlying926?-1:1),-1,1),floor=plan.waterY+3-q.y,goalLift=c.isBot?(plan.gates.find(g=>g.d>old)?.alt||0):vertical*24;
+  let vertical=c.isBot?0:clamp(tLift775*(invertFlying926?-1:1),-1,1),floor=plan.waterY+3-q.y,goalLift=c.isBot?(plan.gates.find(g=>g.d>old)?.alt||0):vertical*24;
   let target=clamp(goalLift,Math.max(-24,floor),24)*(1-align);run.lift+=(target-run.lift)*(1-Math.exp(-4.4*dt));run.lift=Math.max(floor,run.lift);
 
  }else{
