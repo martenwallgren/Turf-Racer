@@ -159,13 +159,13 @@ function waterPlan1234(T,input){
  let i=best.i,j=best.j;
  while(i>2&&dist[best.i]-dist[i]<88&&pts[i-1].y<low+46&&pts[i-1].z>front-225)i--;
  while(j<n-3&&dist[j]-dist[best.j]<88&&pts[j+1].y<low+46&&pts[j+1].z>front-225)j++;
- let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
+ let oldEntry=i,oldSpan=Math.abs(pts[j].x-pts[i].x);while(i>2&&dist[oldEntry]-dist[i]<62&&pts[i-1].y<low+58&&pts[i-1].z>front-245)i--;let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
  if(span<145)return null;
  let tangent=k=>{let p=pts[k-1],q=pts[k+1],d=Math.hypot(q.x-p.x,q.z-p.z)||1;return{x:(q.x-p.x)/d,z:(q.z-p.z)/d};},ta=tangent(i),tc=tangent(j),V=(x,z)=>new T.Vector3(x,0,z);
  // Use the same road envelope as the actual shoreline so short piers reach open water.
  let bottom=Math.round(pts[0].fujiEnd1200??339),field=uphillField1219(pts,bottom);
  function shore(x){let edge=-Infinity;for(let k=0;k<n;k++){let p=pts[k],q=pts[(k+1)%n],steps=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/7));for(let l=0;l<=steps;l++){let f=l/steps,xx=p.x+(q.x-p.x)*f,zz=p.z+(q.z-p.z)*f,w=(p.w||14)*(1-f)+(q.w||14)*f+(k>=bottom&&k<field.end?45:24),dx=x-xx;if(Math.abs(dx)<w)edge=Math.max(edge,zz+Math.sqrt(w*w-dx*dx));}}let z=Math.max(front-260,Number.isFinite(edge)?edge:front+100);for(let k=0;k<16;k++){let q=fieldInfo1219(field,x,z);if(!q||!Number.isFinite(q.signed)||q.signed>12)break;z+=12;}return z;}
- let shift=Math.min(32,span*.095),startX=a.x+sign*shift,endX=c.x-sign*shift;
+ let shift=Math.min(32,oldSpan*.095),startX=a.x+sign*Math.min(36,span*.10),endX=c.x-sign*shift;
  function launchZ(x,base){return Math.max(base+58,...[-24,-12,0,12,24].map(dx=>shore(x+dx)+23));}
  let A=V(startX,launchZ(startX,a.z)),B=V(endX,launchZ(endX,c.z)),gap=Math.abs(B.x-A.x),radius=Math.max(43,Math.min(83,gap*.31)),reach=Math.max(145,Math.min(205,gap*.63)),deep=Math.max(A.z,B.z)+reach;
  function bez(a,b,c,d){let q=new T.CubicBezierCurve3(a,b,c,d);q.arcLengthDivisions=1200;q.updateArcLengths();return q;}
@@ -178,17 +178,19 @@ function waterPlan1234(T,input){
  flight.add(new T.LineCurve3(C,D));
  flight.add(bez(D,V(D.x+sign*radius*k,D.z),V(R.x,R.z+radius*k),R));
  flight.add(new T.LineCurve3(R,B));
- let crash=Math.min(j-3,Math.max(i+3,best.i+1));
+ let crash=Math.min(j-3,Math.max(oldEntry+3,best.i+1));
  // The truck sits after the branch has separated, not across the wooden deck.
  for(let k=crash;k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
  let flightWidth=Math.min(53,radius*.68,gap*.22);
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
  for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?a.y+(waterY+2.6-a.y)*ease(u):phase===2?waterY+2.6+(c.y-waterY-2.6)*ease(u):waterY+2.6+2.9*ease(u/.12)*ease((1-u)/.12);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
- let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;
+ let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;for(let p of samples){if(p.phase===1)continue;let q=roadEdge1237(pts,p.x,p.z);let f=1-ease((q.signed+2)/16);p.y=p.y*(1-f)+q.y*f;}
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
  let gates=[];let count=5;for(let k=0;k<count;k++){let d=launch+42+(land-launch-84)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:k%2===0?-5:5});}
  return {start:i,end:j,crash,samples,length,launch,land,waterY,gates};
 }
+// Signed distance to the existing asphalt, using interpolated local widths and banking.
+function roadEdge1237(pts,x,z){let best=Infinity,yy=0;for(let i=0;i<pts.length;i++){let p=pts[i],q=pts[(i+1)%pts.length],dx=q.x-p.x,dz=q.z-p.z,L=dx*dx+dz*dz;if(L<.00001)continue;let f=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/L)),xx=x-p.x-dx*f,zz=z-p.z-dz*f,w=(p.w||14)*(1-f)+(q.w||14)*f,lat=(-dz*xx+dx*zz)/Math.sqrt(L),d=Math.hypot(xx,zz)-w;if(d<best){best=d;yy=p.y+(q.y-p.y)*f+((p.b||0)*(1-f)+(q.b||0)*f)*Math.max(-w,Math.min(w,lat));}}return {signed:best,y:yy};}
 function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min(plan.length,d));let lo=0,hi=s.length-1;while(hi-lo>1){let k=(lo+hi)>>1;if(s[k].d<d)lo=k;else hi=k;}let a=s[lo],b=s[hi],f=(d-a.d)/Math.max(.00001,b.d-a.d),tx=a.tx+(b.tx-a.tx)*f,tz=a.tz+(b.tz-a.tz)*f,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;return {x:a.x+(b.x-a.x)*f-tz*lane,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f+tx*lane,tx,tz,heading:Math.atan2(tx,tz),w:a.w+(b.w-a.w)*f,phase:f<.5?a.phase:b.phase};}
 function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
  let g=new T.Group();g.name='NC2 boost portal';g.position.set(x,y,z);g.rotation.y=Math.atan2(nx,nz);
@@ -199,9 +201,19 @@ function buildWater1234(T,host,pts,plan){
  if(!plan)return;let group=new T.Group();group.name='Fuji accident and water detour';host.add(group);let batches=new Map(),dummy=new T.Object3D(),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.57,1,9);
  function part(color,geo,x,y,z,w,h,d,yaw=0,roll=0,lit=false){let key=color+':'+geo.uuid+':'+lit;if(!batches.has(key))batches.set(key,{geo,mat:lit?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color}),rows:[]});dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,roll);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(key).rows.push(dummy.matrix.clone());}
  let plankColors=[0x8e6348,0xa77b54,0x77533c],wood=0x5c4235,waterY=plan.waterY;
- // Wide continuous timber decks with visible planks; posts reach beneath the lake.
- for(let [lo,hi] of [[0,plan.launch],[plan.land,plan.length]]){let v=[],ix=[],last=0;for(let d=lo;d<=hi+.01;d=Math.min(hi,d+2.2)){let p=sampleWater1234(plan,d),w=p.w;for(let side of [-1,1])v.push(p.x-p.tz*w*side,p.y+.13,p.z+p.tx*w*side);let k=v.length/3-2;if(k)ix.push(k-2,k-1,k,k-1,k+1,k);part(plankColors[Math.floor(d/2.2)%3],box,p.x,p.y-.15,p.z,w*2,.55,2.4,p.heading);if(d-last>8||d===lo){last=d;for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(w-1.2)),h=Math.max(5,p.y-waterY+4);part(wood,cyl,q.x,p.y-h/2,q.z,1.2,h,1.2);part(wood,box,q.x,p.y+1,q.z,.65,2.6,.65);part(0xffcc88,box,q.x,p.y+2.5,q.z,.65,.6,.65,0,0,true);}}if(d===hi)break;}
- let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({color:0x916a4b,side:T.DoubleSide}));deck.name='Driveable wide wooden pier';group.add(deck);}
+ // The wood is clipped to the asphalt boundary; no deck, planks or piles sit on the road.
+ for(let [lo,hi] of [[0,plan.launch],[plan.land,plan.length]]){
+  let v=[],ix=[],colors=[],last=-100;
+  function vertex(d,l){let p=sampleWater1234(plan,d,l),q=roadEdge1237(pts,p.x,p.z),f=1-fs1214((q.signed+1)/15),y=p.y*(1-f)+q.y*f;return{x:p.x,y:y+.075,z:p.z,s:q.signed-.12};}
+  function clip(poly){let result=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length];if(a.s>=0)result.push(a);if((a.s>=0)!==(b.s>=0)){let t=a.s/(a.s-b.s);result.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,s:0});}}return result;}
+  for(let d=lo;d<hi-.001;d=Math.min(hi,d+2.2)){let next=Math.min(hi,d+2.2),p=sampleWater1234(plan,d),q=sampleWater1234(plan,next),col=new T.Color(plankColors[Math.floor((d-lo)/2.2)%3]);
+   for(let j=0;j<20;j++){let f=j/20*2-1,g=(j+1)/20*2-1,poly=clip([vertex(d,p.w*f),vertex(d,p.w*g),vertex(next,q.w*g),vertex(next,q.w*f)]);if(poly.length<3)continue;
+    let k=v.length/3;for(let a of poly){v.push(a.x,a.y,a.z);colors.push(col.r,col.g,col.b);}for(let n=1;n<poly.length-1;n++)ix.push(k,k+n,k+n+1);
+   }
+   if(d-last>8){last=d;for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w-1.2));if(roadEdge1237(pts,q.x,q.z).signed<3)continue;let h=Math.max(5,p.y-waterY+4);part(wood,cyl,q.x,p.y-h/2,q.z,1.2,h,1.2);part(wood,box,q.x,p.y+1,q.z,.65,2.6,.65);part(0xffcc88,box,q.x,p.y+2.5,q.z,.65,.6,.65,0,0,true);}}
+  }
+  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));deck.name='Driveable wide wooden pier';group.add(deck);
+ }
  // Mark both sides of the hover corridor with timber piles, no solid fence above water.
  for(let d=plan.launch+5;d<plan.land-3;d+=12){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5));part(wood,cyl,q.x,waterY+1.2,q.z,1.45,7,1.45);part(0x9b7852,cyl,q.x,waterY+4.8,q.z,1.72,.35,1.72);if(Math.floor(d/12)%3===0)part(0xffc475,box,q.x,waterY+5.25,q.z,.7,.5,.7,0,0,true);}}
  // The overturned lorry blocks the old asphalt between the two docks.
@@ -375,7 +387,7 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 return shadow;
 }
-G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234};
+G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237};
 })(window);
 
 </script><script>
