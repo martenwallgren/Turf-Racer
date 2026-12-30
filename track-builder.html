@@ -159,7 +159,7 @@ function waterPlan1234(T,input,originalMarina=false){
  let i=best.i,j=best.j;
  while(i>2&&dist[best.i]-dist[i]<88&&pts[i-1].y<low+46&&pts[i-1].z>front-225)i--;
  while(j<n-3&&dist[j]-dist[best.j]<88&&pts[j+1].y<low+46&&pts[j+1].z>front-225)j++;
- let oldExit=j,oldEntry=i,oldSpan=Math.abs(pts[j].x-pts[i].x);while(j<n-4&&dist[j]-dist[oldExit]<94&&pts[j+1].z>front-245&&pts[j+1].y<low+75)j++;while(i>2&&dist[oldEntry]-dist[i]<62&&pts[i-1].y<low+58&&pts[i-1].z>front-245)i--;if(!originalMarina)i=Math.max(2,i-7);let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
+ let oldExit=j,oldEntry=i,oldSpan=Math.abs(pts[j].x-pts[i].x);while(j<n-4&&dist[j]-dist[oldExit]<94&&pts[j+1].z>front-245&&pts[j+1].y<low+75)j++;while(i>2&&dist[oldEntry]-dist[i]<62&&pts[i-1].y<low+58&&pts[i-1].z>front-245)i--;if(!originalMarina)i=Math.max(2,i-8);let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
  if(span<145)return null;
  let tangent=k=>{let p=pts[k-1],q=pts[k+1],d=Math.hypot(q.x-p.x,q.z-p.z)||1;return{x:(q.x-p.x)/d,z:(q.z-p.z)/d};},ta=tangent(i),tc=tangent(j),V=(x,z)=>new T.Vector3(x,0,z);
  // Use the same road envelope as the actual shoreline so short piers reach open water.
