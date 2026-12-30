@@ -154,25 +154,38 @@ function waterPlan1234(T,input){
  if(!best||score<best.score)best={i,j,score};
  }}
  if(!best)return null;
- let crash=Math.round((best.i+best.j)/2),i=best.i,j=best.j;
- // Begin peeling away before the obstruction and rejoin well after it.
- while(i>2&&dist[best.i]-dist[i]<65&&pts[i-1].y<low+40&&pts[i-1].z>front-210)i--;
- while(j<n-3&&dist[j]-dist[best.j]<65&&pts[j+1].y<low+40&&pts[j+1].z>front-210)j++;
- let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4,z0=front+130,reach=Math.max(155,Math.min(240,span*.78));
+ // The piers start at the outer ends of the lakefront, not in the middle.
+ let i=best.i,j=best.j;
+ while(i>2&&dist[best.i]-dist[i]<88&&pts[i-1].y<low+46&&pts[i-1].z>front-225)i--;
+ while(j<n-3&&dist[j]-dist[best.j]<88&&pts[j+1].y<low+46&&pts[j+1].z>front-225)j++;
+ let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
+ if(span<145)return null;
  let tangent=k=>{let p=pts[k-1],q=pts[k+1],d=Math.hypot(q.x-p.x,q.z-p.z)||1;return{x:(q.x-p.x)/d,z:(q.z-p.z)/d};},ta=tangent(i),tc=tangent(j),V=(x,z)=>new T.Vector3(x,0,z);
- let startX=a.x+sign*Math.min(95,span*.34),endX=c.x-sign*Math.min(78,span*.28),A=V(startX,z0),B=V(endX,z0),handle=62;
+ // Use the same road envelope as the actual shoreline so short piers reach open water.
+ let bottom=Math.round(pts[0].fujiEnd1200??339),field=uphillField1219(pts,bottom);
+ function shore(x){let edge=-Infinity;for(let k=0;k<n;k++){let p=pts[k],q=pts[(k+1)%n],steps=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/7));for(let l=0;l<=steps;l++){let f=l/steps,xx=p.x+(q.x-p.x)*f,zz=p.z+(q.z-p.z)*f,w=(p.w||14)*(1-f)+(q.w||14)*f+(k>=bottom&&k<field.end?45:24),dx=x-xx;if(Math.abs(dx)<w)edge=Math.max(edge,zz+Math.sqrt(w*w-dx*dx));}}let z=Math.max(front-260,Number.isFinite(edge)?edge:front+100);for(let k=0;k<16;k++){let q=fieldInfo1219(field,x,z);if(!q||!Number.isFinite(q.signed)||q.signed>12)break;z+=12;}return z;}
+ let shift=Math.min(32,span*.095),startX=a.x+sign*shift,endX=c.x-sign*shift;
+ function launchZ(x,base){return Math.max(base+58,...[-24,-12,0,12,24].map(dx=>shore(x+dx)+23));}
+ let A=V(startX,launchZ(startX,a.z)),B=V(endX,launchZ(endX,c.z)),gap=Math.abs(B.x-A.x),radius=Math.max(43,Math.min(83,gap*.31)),reach=Math.max(145,Math.min(205,gap*.63)),deep=Math.max(A.z,B.z)+reach;
  function bez(a,b,c,d){let q=new T.CubicBezierCurve3(a,b,c,d);q.arcLengthDivisions=1200;q.updateArcLengths();return q;}
- let first=bez(V(a.x,a.z),V(a.x+ta.x*handle,a.z+ta.z*handle),V(startX,z0-78),A);
- let last=bez(B,V(endX,z0-78),V(c.x-tc.x*handle,c.z-tc.z*handle),V(c.x,c.z));
- // Broad lake loop, tangent-continuous at both pier ends.
- let midX=(startX+endX)/2,mid=V(midX,z0+reach),flight=new T.CurvePath();
- flight.add(bez(A,V(startX,z0+reach*.67),V(midX-sign*Math.max(55,Math.abs(endX-startX)*.53),z0+reach),mid));
- flight.add(bez(mid,V(midX+sign*Math.max(55,Math.abs(endX-startX)*.53),z0+reach),V(endX,z0+reach*.67),B));
+ let h1=Math.min(38,Math.hypot(A.x-a.x,A.z-a.z)*.30),h2=Math.min(38,Math.hypot(B.x-c.x,B.z-c.z)*.30);
+ let first=bez(V(a.x,a.z),V(a.x+ta.x*h1,a.z+ta.z*h1),V(A.x,A.z-h1),A),last=bez(B,V(B.x,B.z-h2),V(c.x-tc.x*h2,c.z-tc.z*h2),V(c.x,c.z));
+ // Broad U: straight outward legs, rounded ninety-degree ends, nearly flat outer sweep.
+ let flight=new T.CurvePath(),L=V(A.x,deep-radius),R=V(B.x,deep-radius),C=V(A.x+sign*radius,deep),D=V(B.x-sign*radius,deep),k=.5522847498;
+ flight.add(new T.LineCurve3(A,L));
+ flight.add(bez(L,V(L.x,L.z+radius*k),V(C.x-sign*radius*k,C.z),C));
+ flight.add(new T.LineCurve3(C,D));
+ flight.add(bez(D,V(D.x+sign*radius*k,D.z),V(R.x,R.z+radius*k),R));
+ flight.add(new T.LineCurve3(R,B));
+ let crash=Math.min(j-3,Math.max(i+3,best.i+1));
+ // The truck sits after the branch has separated, not across the wooden deck.
+ for(let k=crash;k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
+ let flightWidth=Math.min(53,radius*.68,gap*.22);
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
- for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?a.y+(waterY+2.6-a.y)*ease(u):phase===2?waterY+2.6+(c.y-waterY-2.6)*ease(u):waterY+2.6+2.9*ease(u/.12)*ease((1-u)/.12);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?22:Math.max(18,Math.min(24,(phase===0?a.w:c.w)||18))});}}
+ for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?a.y+(waterY+2.6-a.y)*ease(u):phase===2?waterY+2.6+(c.y-waterY-2.6)*ease(u):waterY+2.6+2.9*ease(u/.12)*ease((1-u)/.12);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
  let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
- let gates=[];for(let d=launch+42;d<land-30;d+=82){let p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:gates.length%2===0?-3:3});}
+ let gates=[];let count=5;for(let k=0;k<count;k++){let d=launch+42+(land-launch-84)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:k%2===0?-5:5});}
  return {start:i,end:j,crash,samples,length,launch,land,waterY,gates};
 }
 function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min(plan.length,d));let lo=0,hi=s.length-1;while(hi-lo>1){let k=(lo+hi)>>1;if(s[k].d<d)lo=k;else hi=k;}let a=s[lo],b=s[hi],f=(d-a.d)/Math.max(.00001,b.d-a.d),tx=a.tx+(b.tx-a.tx)*f,tz=a.tz+(b.tz-a.tz)*f,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;return {x:a.x+(b.x-a.x)*f-tz*lane,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f+tx*lane,tx,tz,heading:Math.atan2(tx,tz),w:a.w+(b.w-a.w)*f,phase:f<.5?a.phase:b.phase};}
@@ -278,7 +291,7 @@ let vista1220=new T.Group();vista1220.name='Fuji lake and distant mountain';vist
 let lv=[],li=[],lu=[],lc=[];for(let j=0;j<shore1229.length;j++){let p=shore1229[j];for(let z of [p.z,Math.max(3450,p.z+1400)]){lv.push(p.x,waterY1229,z);lu.push(p.x/1500,z/1500);lc.push(.72,.70,.83);}if(j){let k=j*2;li.push(k-2,k-1,k,k-1,k+1,k);}}// Wide connected lake beyond the shoreline.
 let base1229=lv.length/3,outerX1229=Math.max(1600,shoreRight1229+600);for(let [x,z] of [[Math.min(-1900,shoreLeft1229-600),front1229+440],[shoreLeft1229,front1229+440],[shoreLeft1229,3450],[shoreRight1229,3450],[shoreRight1229,front1229+440],[outerX1229,front1229+440],[outerX1229,3750],[Math.min(-1900,shoreLeft1229-600),3750]]){lv.push(x,waterY1229,z);lu.push(x/1500,z/1500);lc.push(.65,.65,.79);}for(let a of [[0,1,2],[0,2,7],[2,3,7],[3,6,7],[3,4,5],[3,5,6]])li.push(...a.map(i=>i+base1229));
 let lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lv,3));lg.setAttribute('uv',new T.Float32BufferAttribute(lu,2));lg.setAttribute('color',new T.Float32BufferAttribute(lc,3));lg.setIndex(li);lg.computeVertexNormals();
-let lm=new T.MeshPhongMaterial({color:0x8b97bc,vertexColors:true,side:T.DoubleSide,shininess:110,specular:0xffe6d6,emissive:0x493651,emissiveIntensity:.25});lm.onBeforeCompile=shader=>{shader.vertexShader='varying vec2 lakeXZ1220;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n lakeXZ1220=position.xz;');shader.fragmentShader='varying vec2 lakeXZ1220;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+let lm=new T.MeshPhongMaterial({color:0x8b97bc,vertexColors:true,side:T.DoubleSide,shininess:host.isGroup?35:110,specular:host.isGroup?0x49405b:0xffe6d6,emissive:0x493651,emissiveIntensity:.25});lm.onBeforeCompile=shader=>{shader.vertexShader='varying vec2 lakeXZ1220;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n lakeXZ1220=position.xz;');shader.fragmentShader='varying vec2 lakeXZ1220;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 float w=sin(lakeXZ1220.y*.38+sin(lakeXZ1220.x*.048)*2.8)+.5*sin(lakeXZ1220.y*.91+lakeXZ1220.x*.12);
 float shimmer=pow(max(0.,w/1.5),6.);float glow=exp(-pow((lakeXZ1220.x+780.)/430.,2.));
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.73,.65),glow*.42+shimmer*(.08+glow*.16));
@@ -315,7 +328,7 @@ for(let h of village1229){let w=h.w,d=h.d,H=h.h*h.story,wood=wood1229[h.variant]
 for(let [key,g] of villageParts1229){let mat=g.lit?new T.MeshBasicMaterial({color:g.color}):new T.MeshLambertMaterial({color:g.color});batch(g.rows,new T.BoxGeometry(1,1,1),mat,(p,o)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[4],p[5]);o.rotation.order='YXZ';o.rotation.set(p[7]||0,p[6],0);});}
 // Lightweight waterfront stone retaining edge, wooden piers with posts and lanterns.
 let sv1229=[],si1229=[],sc1229=[];
-for(let j=0;j<shore1229.length;j++){let p=shore1229[j],g=land(p.x,p.z-8).y,top=Math.max(waterY1229+.45,Math.min(g,nearest(p.x,p.z).y-.5));for(let [off,y] of [[2,waterY1229-1.6],[-.8,waterY1229+.5],[-5,top]]){sv1229.push(p.x,y,p.z+off);let c=new T.Color(0x5d5b62).lerp(new T.Color(0x9a8a82),.45+.22*Math.sin(j*2.7));sc1229.push(c.r,c.g,c.b);}if(j){let k=j*3;for(let a=0;a<2;a++)si1229.push(k-3+a,k+a,k-2+a,k-2+a,k+a,k+1+a);}}
+for(let j=0;j<shore1229.length;j++){let p=shore1229[j],g=land(p.x,p.z-8).y,top=Math.max(waterY1229+.45,Math.min(g,nearest(p.x,p.z).y-.5));for(let [off,y] of [[2,waterY1229-1.6],[-.8,waterY1229+.5],[-5,top]]){sv1229.push(p.x,y,p.z+off);let c=new T.Color(0x5d5b62).lerp(new T.Color(0x9a8a82),.45+.22*Math.sin(j*2.7));sc1229.push(c.r,c.g,c.b);}if(j&&pierClear1234(p.x,p.z,2)&&pierClear1234(shore1229[j-1].x,shore1229[j-1].z,2)){let k=j*3;for(let a=0;a<2;a++)si1229.push(k-3+a,k+a,k-2+a,k-2+a,k+a,k+1+a);}}
 let shoreWall=mesh(sv1229,si1229,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));shoreWall.name='Lakeside stone embankment';shoreWall.geometry.setAttribute('color',new T.Float32BufferAttribute(sc1229,3));
 let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229=-1e9;
 for(let j=3;j<shore1229.length-3;j++){let p=shore1229[j];if(!pierClear1234(p.x,p.z+20,20))continue;if(p.x<left1229||p.x>right1229||p.x-lastDock1229<90)continue;let r=nearest(p.x,p.z-12);if(r.y>low1229+48||r.d>90)continue;lastDock1229=p.x;let length=34+vr()*22,w=8+vr()*3,y=waterY1229+1.6;
