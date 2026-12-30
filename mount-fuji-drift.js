@@ -140,7 +140,7 @@ function widenDescent1232(track){
 }
 function withoutTunnel1227(track){let points=track.points.map((p,i)=>{let q={...p};if(q.fujiTunnel1207){q.fujiTunnel1207=false;if(q.terrain769==='Tunnel')q.terrain769='Cut';}if(Array.isArray(q.tunnels1207)&&q.tunnels1207.length)q.tunnels1207=[];return q;});return {...track,points};}
 // WIP lakeside incident: a shared visual and driveable detour, independent of stored road edits.
-function waterPlan1234(T,input){
+function waterPlan1234(T,input,originalMarina=false){
  let pts=input.slice(),n=pts.length;if(n<30)return null;if(Math.hypot(pts[0].x-pts[n-1].x,pts[0].z-pts[n-1].z)<.01){pts.pop();n--;}
  if(pts.some(p=>p.editGap735))return null;
  let low=Math.min(...pts.map(p=>p.y)),front=Math.max(...pts.map(p=>p.z)),dist=[0],best=null;
@@ -158,13 +158,13 @@ function waterPlan1234(T,input){
  let i=best.i,j=best.j;
  while(i>2&&dist[best.i]-dist[i]<88&&pts[i-1].y<low+46&&pts[i-1].z>front-225)i--;
  while(j<n-3&&dist[j]-dist[best.j]<88&&pts[j+1].y<low+46&&pts[j+1].z>front-225)j++;
- let oldExit=j,oldEntry=i,oldSpan=Math.abs(pts[j].x-pts[i].x);while(j<n-4&&dist[j]-dist[oldExit]<94&&pts[j+1].z>front-245&&pts[j+1].y<low+75)j++;while(i>2&&dist[oldEntry]-dist[i]<62&&pts[i-1].y<low+58&&pts[i-1].z>front-245)i--;let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
+ let oldExit=j,oldEntry=i,oldSpan=Math.abs(pts[j].x-pts[i].x);while(j<n-4&&dist[j]-dist[oldExit]<94&&pts[j+1].z>front-245&&pts[j+1].y<low+75)j++;while(i>2&&dist[oldEntry]-dist[i]<62&&pts[i-1].y<low+58&&pts[i-1].z>front-245)i--;if(!originalMarina)i=Math.max(2,i-7);let a=pts[i],c=pts[j],sign=Math.sign(c.x-a.x),span=Math.abs(c.x-a.x),waterY=low-4;
  if(span<145)return null;
  let tangent=k=>{let p=pts[k-1],q=pts[k+1],d=Math.hypot(q.x-p.x,q.z-p.z)||1;return{x:(q.x-p.x)/d,z:(q.z-p.z)/d};},ta=tangent(i),tc=tangent(j),V=(x,z)=>new T.Vector3(x,0,z);
  // Use the same road envelope as the actual shoreline so short piers reach open water.
  let bottom=Math.round(pts[0].fujiEnd1200??339),field=uphillField1219(pts,bottom);
  function shore(x){let edge=-Infinity;for(let k=0;k<n;k++){let p=pts[k],q=pts[(k+1)%n],steps=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/7));for(let l=0;l<=steps;l++){let f=l/steps,xx=p.x+(q.x-p.x)*f,zz=p.z+(q.z-p.z)*f,w=(p.w||14)*(1-f)+(q.w||14)*f+(k>=bottom&&k<field.end?45:24),dx=x-xx;if(Math.abs(dx)<w)edge=Math.max(edge,zz+Math.sqrt(w*w-dx*dx));}}let z=Math.max(front-260,Number.isFinite(edge)?edge:front+100);for(let k=0;k<16;k++){let q=fieldInfo1219(field,x,z);if(!q||!Number.isFinite(q.signed)||q.signed>12)break;z+=12;}return z;}
- let shift=Math.min(32,oldSpan*.095),startX=a.x+sign*Math.min(36,span*.10),endX=c.x-sign*Math.min(15,shift*.5);
+ let shift=Math.min(32,oldSpan*.095),startX=a.x+sign*(originalMarina?Math.min(36,span*.10):Math.min(18,span*.045)),endX=c.x-sign*Math.min(15,shift*.5);
  function launchZ(x,base){return Math.max(base+58,...[-24,-12,0,12,24].map(dx=>shore(x+dx)+23));}
  let A=V(startX,launchZ(startX,a.z)),B=V(endX,launchZ(endX,c.z)),gap=Math.abs(B.x-A.x),radius=Math.max(43,Math.min(83,gap*.31)),reach=Math.max(145,Math.min(205,gap*.63)),deep=Math.max(A.z,B.z)+reach;
  function bez(a,b,c,d){let q=new T.CubicBezierCurve3(a,b,c,d);q.arcLengthDivisions=1200;q.updateArcLengths();return q;}
@@ -204,25 +204,32 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
  // merge tangentially with the upper road. The original marina stays intact.
  function mountainFlight1247(T,base,pts,ground){
   if(!base||pts.length<430)return base;
-  let touch=Math.min(pts.length-6,base.end+52),end=touch+3,c=pts[touch],a=pts[touch-1],b=pts[touch+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
-  let B=sampleWater1234(base,base.land),curve=new T.CubicBezierCurve3(new T.Vector3(B.x,0,B.z),new T.Vector3(B.x+B.tx*220,0,B.z+B.tz*220),new T.Vector3(c.x-dx/L*190,0,c.z-dz/L*190),new T.Vector3(c.x,0,c.z));
+  let touch=Math.min(pts.length-6,base.end+106),end=touch+3,c=pts[touch],a=pts[touch-1],b=pts[touch+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
+  let B=sampleWater1234(base,base.land),curve=new T.CubicBezierCurve3(new T.Vector3(B.x,0,B.z),new T.Vector3(B.x+B.tx*330+105,0,B.z+B.tz*330),new T.Vector3(c.x-dx/L*255,0,c.z-dz/L*255),new T.Vector3(c.x,0,c.z));
   curve.arcLengthDivisions=1200;curve.updateArcLengths();
   let total=curve.getLength(),n=Math.ceil(total/3),samples=base.samples.filter(p=>p.d<=base.land).map(p=>({...p})),start=samples.at(-1),startY=Math.max(start.y,base.waterY+42),climbStart=base.land-110;
   for(let p of samples)if(p.d>climbStart)p.y+= (startY-start.y)*fs1214((p.d-climbStart)/110);
   start.y=startY;
   let d=start.d,land=0;
   for(let k=1;k<=n;k++){
-   let u=k/n,p=curve.getPointAt(u),t=curve.getTangentAt(u),w=18+(88-18)*Math.pow(Math.sin(Math.PI*u),1.4);
+   let u=k/n,p=curve.getPointAt(u),t=curve.getTangentAt(u),w=18+(132-18)*Math.pow(Math.sin(Math.PI*u),1.15);
    w=w+(Math.max(14,c.w||15)-18)*fs1214((u-.8)/.2);
-   let y=startY+(c.y-startY)*fs1214(u/.75)+32*Math.pow(Math.sin(Math.PI*u),2),highest=-Infinity;
+   let y=startY+(c.y-startY)*fs1214(u/.85)+50*Math.pow(Math.sin(Math.PI*u),2),highest=-Infinity;
    for(let j=-4;j<=4;j++){let l=w*j/4;highest=Math.max(highest,ground(p.x-t.z*l,p.z+t.x*l).y);}
-   let clearance=25*fs1214((1-u)/.23);y=Math.max(y,highest+clearance);if(k===n)y=c.y;
+   let clearance=42*fs1214((1-u)/.12);y=Math.max(y,highest+clearance);if(k===n)y=c.y;
    let prev=samples.at(-1);d+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,z:p.z,y,d,w,phase:1,u,tx:t.x,tz:t.z,heading:Math.atan2(t.x,t.z)});
   }
   land=d;
+  // Smooth a conservative height envelope, including terrain discontinuities.
+  let first=samples.findIndex(q=>q.d>=climbStart-100),last=samples.length-1;
+  for(let k=last-1;k>=first;k--)samples[k].y=Math.max(samples[k].y,samples[k+1].y-.82*(samples[k+1].d-samples[k].d));
+  for(let k=first+1;k<last;k++)samples[k].y=Math.max(samples[k].y,samples[k-1].y-.68*(samples[k].d-samples[k-1].d));
+  for(let pass=0;pass<8;pass++){let ys=samples.map(q=>q.y);for(let k=first+1;k<last;k++)samples[k].y=Math.max(ys[k],(ys[k-1]+2*ys[k]+ys[k+1])/4);}
+  // Final approach converges to the exact road altitude, without a last-frame drop.
+  let mergeLen=100;for(let k=last-1;k>=first&&land-samples[k].d<mergeLen;k--){let q=samples[k],f=fs1214((land-q.d)/mergeLen),roadY=c.y-(land-q.d)*.24;q.y=roadY+(q.y-roadY)*f;}
   for(let k=touch+1;k<=end;k++){let p=pts[k],prev=samples.at(-1),a=pts[k-1],b=pts[k+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;d+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,z:p.z,y:p.y,d,w:p.w||15,phase:2,tx:dx/L,tz:dz/L,heading:Math.atan2(dx,dz)});}
   let plan={...base,samples,length:d,land,end,climbStart,lakeLand:base.land,flightClimb:true,exitY:pts[end].y,roadPoints:pts,oldLakePlan:base};
-  let gates=base.gates.filter(g=>g.d<climbStart-20).map(g=>({...g}));for(let [u,offset] of [[.18,-10],[.39,23],[.62,-25],[.82,8]]){let dd=base.land+(land-base.land)*u,p=sampleWater1234(plan,dd);gates.push({...p,d:dd,offset,alt:0});}
+  let gates=base.gates.filter(g=>g.d<climbStart-20).map(g=>({...g}));for(let [u,offset] of [[.13,-10],[.29,38],[.46,-46],[.63,38],[.79,-18],[.91,0]]){let dd=base.land+(land-base.land)*u,p=sampleWater1234(plan,dd);gates.push({...p,d:dd,offset,alt:0});}
   plan.gates=gates;return plan;
  }
 
@@ -349,7 +356,9 @@ for(let i=0;i<n;i++){
  }
  // The original stays in place. Two copies occupy the marked summit shoulder locations.
  let temples1246=temple1244?[temple1244]:[];
- if(temple1244){let t=temple1244,ca=Math.cos(t.angle),sa=Math.sin(t.angle);for(let [u,v] of [[-98,12],[95,105]]){let x=t.x+ca*u+sa*v,z=t.z-sa*u+ca*v,q=nearest(x,z);for(let k=0;k<8&&q.d-q.width<60;k++){x-=sa*5;z-=ca*5;q=nearest(x,z);}if(q.d-q.width>=53&&temples1246.every(o=>Math.hypot(x-o.x,z-o.z)>80))temples1246.push({x,z,y:q.y-18,angle:t.angle,i:q.idx});}}
+ if(temple1244){let t=temple1244,ca=Math.cos(t.angle),sa=Math.sin(t.angle);for(let [u,v] of [[-98,12]]){let x=t.x+ca*u+sa*v,z=t.z-sa*u+ca*v,q=nearest(x,z);for(let k=0;k<8&&q.d-q.width<60;k++){x-=sa*5;z-=ca*5;q=nearest(x,z);}if(q.d-q.width>=53&&temples1246.every(o=>Math.hypot(x-o.x,z-o.z)>80))temples1246.push({x,z,y:q.y-18,angle:t.angle,i:q.idx});}}
+ // Move the lowest temple to the inside shoulder before start/finish.
+ if(temple1244&&n>70){let i=Math.max(4,Math.min(n-4,Math.round(pts[0].finish782??25)-8)),p=pts[i],a=pts[i-2],b=pts[i+2],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;let x=p.x-dz/L*88,z=p.z+dx/L*88,q=nearest(x,z);if(q.d-q.width>=53&&temples1246.every(t=>Math.hypot(t.x-x,t.z-z)>80))temples1246.push({x,z,y:p.y-16,angle:Math.atan2(-dx,-dz),i});}
  function templeClear1244(x,z,r=0){return temples1246.every(t=>Math.hypot(x-t.x,z-t.z)>r+100)&&(!temple1244||Math.hypot(x-temple1244.oldX,z-temple1244.oldZ)>r+54);}
 
 function land(x,z){let p=nearest(x,z),d=p.d,u=cl((d-32-(p.width-14)*1.8)/92,0,1),a=u*u*(3-2*u),ridge=25+205*Math.pow(.5+.5*Math.sin(x*.009+z*.004),2)+155*Math.pow(.5+.5*Math.cos(z*.008-x*.006),3),mount=105*Math.sin(x*.0035-z*.002)*Math.sin(z*.0045),crag=16*Math.sin(x*.052+z*.031)+10*Math.sin(x*.113-z*.067)+5*Math.cos(z*.19+x*.08);let j=pts[0].jump1207||[-100,-99],u2=cl((p.idx-j[0]+2)/3,0,1)*cl((j[1]+2-p.idx)/3,0,1),ravine=55*u2*(1-cl((d-24)/65,0,1));let tunnel=(pts[0].tunnels1207||[]).some(([lo,hi])=>p.idx>=lo-2&&p.idx<=hi+2),base=p.y+p.bank*cl(p.lat,-p.width-2,p.width+2)-6,valley=fs1214((d-35)/240),outer=fs1214((d-95)/260),low=20+22*Math.sin(x*.006+z*.004)*Math.sin(z*.005),y=base+a*(ridge*.10+mount*.12+crag*.25)-ravine;if(!tunnel)y=y*(1-valley*.88)+low*valley*.88;y=y*(1-outer*.62)+low*outer*.62;let q=fieldInfo1219(field1219,x,z),forest=0,gravel=0,spine=ridgeHeight1221(x,z),safe=fs1214((d-p.width-21)/78),fieldSafe=q?fs1214((q.signed-8)/55):1,view=1-.78*fs1214((z-1160)/360),ridgeMask=spine.w*safe*fieldSafe*view;if(ridgeMask>.01){let target=spine.y+14*Math.sin(x*.043+z*.027)+9*Math.cos(z*.051-x*.04);y+=Math.max(0,target-y)*ridgeMask;}if(q&&q.signed<30&&p.idx>=field1219.bottom-3){let f=fs1214(1-Math.max(0,q.signed)/30),target=q.height-.72;if(q.road.d<q.width+3)target=q.roadY-.72;y=y*(1-f)+target*f;forest=f;gravel=fs1214((1-q.signed)/6);}let shore=shoreZ1229(x);if(shore!==null&&z>shore-16&&p.d>p.width+6&&(!q||q.signed>5)){let w=fs1214((z-shore+16)/20);y=y*(1-w)+(waterY1229-3)*w;}for(let h of village1229){let dd=Math.hypot(x-h.x,z-h.z);if(dd<h.radius+10&&p.d>p.width+5&&(!q||q.signed>4)){let f=fs1214((h.radius+10-dd)/10);y=y*(1-f)+(h.y-.7)*f;}}if(p.d>p.width+2)for(let q of pierSamples1234){let dd=Math.hypot(q.x-x,q.z-z);if(dd<q.w+9)y=Math.min(y,y*(1-fs1214((q.w+9-dd)/9))+(q.y-1.1)*fs1214((q.w+9-dd)/9));}if(temple1244){let t=temple1244,dd=Math.hypot(x-t.x,z-t.z),oldD=Math.hypot(x-t.oldX,z-t.oldZ),protect=fs1214((d-p.width-12)/25),flat=(1-fs1214((dd-46)/45))*protect,lower=(1-fs1214((dd-85)/75))*protect;let cap=t.y+Math.max(0,dd-55)*.055;y-=Math.max(0,y-cap)*lower;y=y*(1-flat)+t.y*flat;let oldLower=(1-fs1214((oldD-42)/60))*protect;y-=Math.max(0,y-(t.y+8+oldD*.08))*oldLower;}
@@ -511,7 +520,7 @@ let shoreWall=mesh(sv1229,si1229,new T.MeshLambertMaterial({vertexColors:true,si
 let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229=-1e9;
 
  // Low-poly working harbor: one instanced batch per material and geometry, no dynamic lights.
- let marina1243=harborLayout1243(waterDetour1234,shoreZ1229);
+ let marina1243=harborLayout1243(waterPlan1234(T,pts,true),shoreZ1229);
  if(marina1243.docks.length){
   let y=waterY1229,parts=new Map(),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.5,1,8),ring=new T.TorusGeometry(.5,.12,5,12);
   let hv=[],hi=[],outline=[[-.36,-.5],[.36,-.5],[.5,-.22],[.48,.13],[.32,.37],[0,.5],[-.32,.37],[-.48,.13],[-.5,-.22]];
