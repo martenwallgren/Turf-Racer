@@ -182,11 +182,14 @@ function waterPlan1234(T,input){
  for(let k=crash;k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
  let flightWidth=Math.min(53,radius*.68,gap*.22);
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
- for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?a.y+(waterY+2.6-a.y)*ease(u):phase===2?waterY+2.6+(c.y-waterY-2.6)*ease(u):waterY+2.6+2.9*ease(u/.12)*ease((1-u)/.12);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
+ // Keep both timber decks at their local asphalt-edge elevation. Lift into the water flight and land continuously.
+ function deckHeight1239(curve,exit){let h=exit?c.y:a.y;for(let k=0;k<=80;k++){let p=curve.getPointAt(exit?1-k/80:k/80),q=roadEdge1237(pts,p.x,p.z);if(q.signed>=0){h=q.y;break;}}return Math.max(waterY+5,h);}
+ let entryY=deckHeight1239(first,false),exitY=deckHeight1239(last,true);
+ for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?entryY:phase===2?exitY:entryY+(exitY-entryY)*ease(u)+10*ease(u/.14)*ease((1-u)/.14);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
  let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;for(let p of samples){if(p.phase===1)continue;let q=roadEdge1237(pts,p.x,p.z);let f=1-ease((q.signed+2)/16);p.y=p.y*(1-f)+q.y*f;}
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
  let gates=[];let count=5;for(let k=0;k<count;k++){let d=launch+42+(land-launch-84)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:k%2===0?-5:5});}
- return {start:i,end:j,crash,samples,length,launch,land,waterY,gates};
+ return {start:i,end:j,crash,samples,length,launch,land,waterY,gates,entryY,exitY};
 }
 // Signed distance to the existing asphalt, using interpolated local widths and banking.
 function roadEdge1237(pts,x,z){let best=Infinity,yy=0;for(let i=0;i<pts.length;i++){let p=pts[i],q=pts[(i+1)%pts.length],dx=q.x-p.x,dz=q.z-p.z,L=dx*dx+dz*dz;if(L<.00001)continue;let f=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/L)),xx=x-p.x-dx*f,zz=z-p.z-dz*f,w=(p.w||14)*(1-f)+(q.w||14)*f,lat=(-dz*xx+dx*zz)/Math.sqrt(L),d=Math.hypot(xx,zz)-w;if(d<best){best=d;yy=p.y+(q.y-p.y)*f+((p.b||0)*(1-f)+(q.b||0)*f)*Math.max(-w,Math.min(w,lat));}}return {signed:best,y:yy};}
