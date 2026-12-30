@@ -321,6 +321,56 @@ function buildWater1234(T,host,pts,plan){
  if(activePlan.flightClimb){let marks=[],geo=new T.SphereGeometry(1,8,6),mat=new T.MeshBasicMaterial({color:0x75eeff,transparent:true,opacity:.88});for(let d=activePlan.climbStart+10;d<activePlan.land-8;d+=18){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*p.w);marks.push(q);}}let m=new T.InstancedMesh(geo,mat,marks.length);for(let i=0;i<marks.length;i++){let p=marks[i];dummy.position.set(p.x,p.y+1,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1.7,1.7,1.7);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);}m.instanceMatrix.needsUpdate=true;m.name='Wide climbing air corridor boundaries';group.add(m);}
  activePlan.portalModels=activePlan.gates.map((p,i)=>{let q=sampleWater1234(activePlan,p.d,p.offset);return gateModel1234(T,group,q.x,q.y+2+p.alt,q.z,q.tx,q.tz,i,p.alt);});host.userData.fujiWater1234=activePlan;
 }
+
+function quake1259(T,host,plan,ground,nearest){
+ if(!plan?.flightClimb)return;
+ let group=new T.Group();group.name='Fuji earthquake zone';host.add(group);
+ let seed=1259,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ let span=plan.land-plan.lakeLand,air=plan.samples.filter(p=>p.d>=plan.lakeLand&&p.d<=plan.land),batches=[[],[],[]];
+ function ceiling(x,z,r=0){let y=Infinity;for(let p of air){let dx=x-p.x,dz=z-p.z;if(Math.abs(dx*p.tx+dz*p.tz)<12+r&&Math.abs(-dx*p.tz+dz*p.tx)<p.w+r+8)y=Math.min(y,p.y);}return y;}
+ function safe(x,z,r){let p=nearest(x,z);return (p.idx>plan.oldLakePlan.end+5&&p.idx<plan.end-12)||p.d>p.width+r+9;}
+ // Choose a roomy central valley site on both original and edited track layouts.
+ let site=null;
+ for(let u of [.525,.50,.475,.55,.45,.575,.60,.625,.65,.675,.70])for(let l of [-25,0,25,-50,50,-75,75]){
+  let q=sampleWater1234(plan,plan.lakeLand+span*u),cx=q.x-q.tz*l,cz=q.z+q.tx*l,yaw=Math.atan2(-q.tx,-q.tz),ca=Math.cos(yaw),sa=Math.sin(yaw);
+  let floor=-Infinity,top=Infinity,ok=true;
+  for(let x=-58;x<=58;x+=9.66)for(let z=-44;z<=44;z+=8.8){let xx=cx+ca*x+sa*z,zz=cz-sa*x+ca*z;floor=Math.max(floor,ground(xx,zz).y);top=Math.min(top,ceiling(xx,zz));if(!safe(xx,zz,7))ok=false;}
+  let H=Math.min(68,(top-floor-23)/1.14),score=H-35*Math.abs(u-.525)-Math.abs(l)*.045;
+  if(ok&&Number.isFinite(top)&&H>=38&&(!site||score>site.score))site={cx,cz,yaw,floor,top,H,score};
+ }
+ function rock(x,z,r,h){let y=ground(x,z).y;if(!safe(x,z,r*1.35)||y+h*1.6+22>ceiling(x,z,r*1.45)||site&&Math.hypot(x-site.cx,z-site.cz)<72+r*.6)return;
+  batches[Math.floor(rnd()*3)].push({x,z,y:y+h*.19,r,h,rot:rnd()*6.283,tilt:(rnd()-.5)*.8});}
+ for(let k=0;k<335;k++){let q=sampleWater1234(plan,plan.lakeLand+span*(.14+rnd()*.73)),l=(rnd()-.5)*q.w*1.75,r=5+Math.pow(rnd(),2)*24;rock(q.x-q.tz*l,q.z+q.tx*l,r,r*(.5+rnd()*.85));}
+ for(let k=plan.oldLakePlan.end+8;k<plan.end-15;k+=2){let p=plan.roadPoints[k];if(!p)continue;let a=plan.roadPoints[k-1],b=plan.roadPoints[k+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;for(let j=0;j<3;j++){let l=(rnd()-.5)*(p.w||16)*2.3,r=4+rnd()*11;rock(p.x-dz/L*l,p.z+dx/L*l,r,r*(.5+rnd()*.8));}}
+ let dummy=new T.Object3D(),geo=new T.IcosahedronGeometry(1,0);
+ for(let [i,rows] of batches.entries()){if(!rows.length)continue;let m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:[0x4e5053,0x626164,0x79736e][i]}),rows.length);rows.forEach((p,k)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.r,p.h,p.r*(.65+((k*17)%19)/25));dummy.rotation.set(p.tilt,p.rot,p.tilt*.7);dummy.updateMatrix();m.setMatrixAt(k,dummy.matrix);});m.instanceMatrix.needsUpdate=true;m.name='Earthquake angular boulders';group.add(m);}
+ function mesh(v,ix,mat,name,parent=group){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();let m=new T.Mesh(g,mat);m.name=name;parent.add(m);return m;}
+ let vv=[],ii=[];
+ for(let k=0;k<20;k++){let q=sampleWater1234(plan,plan.lakeLand+span*(.20+rnd()*.59)),l=(rnd()-.5)*q.w*1.35,x=q.x-q.tz*l,z=q.z+q.tx*l,a=rnd()*6.283;
+  for(let j=0;j<9;j++){let nx=x+Math.cos(a)*8+(rnd()-.5)*5,nz=z+Math.sin(a)*8+(rnd()-.5)*5;
+   if(safe(x,z,2)&&safe(nx,nz,2)&&(!site||Math.hypot(x-site.cx,z-site.cz)>76)){let k=vv.length/3,w=1.2+rnd()*1.8,L=Math.hypot(nx-x,nz-z)||1,sx=-(nz-z)/L*w,sz=(nx-x)/L*w;for(let [xx,zz] of [[x+sx,z+sz],[x-sx,z-sz],[nx+sx,nz+sz],[nx-sx,nz-sz]])vv.push(xx,ground(xx,zz).y+.45,zz);ii.push(k,k+1,k+2,k+1,k+3,k+2);}
+   x=nx;z=nz;a+=(rnd()-.5)*.85;
+  }
+ }
+ if(ii.length)mesh(vv,ii,new T.MeshBasicMaterial({color:0x201c22,side:T.DoubleSide}),'Jagged earthquake fissures');
+ if(site){
+  let {cx,cz,yaw,floor,H}=site,cave=new T.Group();cave.name='Giant hollow earthquake cave';cave.position.set(cx,floor+.5,cz);cave.rotation.y=yaw;group.add(cave);
+  let N=15,depths=[-40,-23,-5,17,40],v=[],ix=[],inside=[],inIx=[],rim=[],rimIx=[];
+  function pos(j,k,inner){let a=Math.PI*j/N,rough=1+.09*Math.sin(j*5.2+k*2.7)+.035*Math.cos(j*2.1-k);return [Math.cos(a)*(inner?35:51)*rough,Math.sin(a)*(inner?H*.69:H)*rough-(inner?0:4),depths[k]+(k===4?4*Math.sin(j*1.8):2*Math.sin(j+k))];}
+  for(let k=0;k<depths.length;k++)for(let j=0;j<=N;j++){v.push(...pos(j,k,false));inside.push(...pos(j,k,true));if(k&&j){let a=(k-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);inIx.push(a,a+1,b,a+1,b+1,b);}}
+  for(let j=0;j<=N;j++){rim.push(...pos(j,4,false),...pos(j,4,true));if(j){let a=(j-1)*2;rimIx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  let mat=new T.MeshLambertMaterial({color:0x626067,side:T.DoubleSide});
+  mesh(v,ix,mat,'Fractured mountain shell',cave);mesh(rim,rimIx,new T.MeshLambertMaterial({color:0x77716b,side:T.DoubleSide}),'Jagged cave entrance rim',cave);mesh(inside,inIx,new T.MeshBasicMaterial({color:0x27252c,side:T.DoubleSide}),'Recessed cave interior',cave);
+  let back=[0,0,-42],bi=[];for(let j=0;j<=N;j++){let a=Math.PI*j/N;back.push(Math.cos(a)*37,Math.sin(a)*H*.73,-42);if(j)bi.push(0,j,j+1);}
+  mesh(back,bi,new T.MeshBasicMaterial({color:0x0d0e13,side:T.DoubleSide}),'Dark cave back wall',cave);
+  mesh([-36,0,-42,36,0,-42,-36,0,42,36,0,42],[0,2,1,1,2,3],new T.MeshLambertMaterial({color:0x3f393a,side:T.DoubleSide}),'Cave floor',cave);
+  // Jagged columns and talus around the entrance, blending into the hillside.
+  let ca=Math.cos(yaw),sa=Math.sin(yaw);
+  for(let side of [-1,1])for(let k=0;k<6;k++){let x=side*(43+rnd()*6),z=-35+k*14,xx=cx+ca*x+sa*z,zz=cz-sa*x+ca*z,g=ground(xx,zz).y-floor,h=Math.max(12,-g*.65+10);let m=new T.Mesh(geo,mat);m.position.set(x,g+h*.35,z);m.scale.set(12,h,12+rnd()*4);m.rotation.set(.2,rnd()*6.28,.25*side);cave.add(m);}
+ }
+ host.userData.fujiQuake1259={rocks:batches.reduce((n,a)=>n+a.length,0),fissures:ii.length/6,cave:!!site,site,flightUntouched:true};
+}
+
 function environment(T,host,input){let pts=withoutTunnel1227({points:input}).points,last=pts.at(-1),first=pts[0];if(Math.hypot(last.x-first.x,last.z-first.z)<.01)pts.pop();let n=pts.length,seed=1200,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},cl=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=[0],normal=[];for(let i=0;i<n;i++){let a=pts[(i+n-1)%n],b=pts[(i+1)%n],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;normal.push([-dz/L,dx/L]);if(i)dist[i]=dist[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);}
 // Summit-only cleanup: use distance from the grid, not a global altitude rule.
 let summitStart=25,summitD=dist[summitStart]||0;function summitSnow(i){i=(i+n)%n;let d=dist[i]-summitD;if(i>=570)d-=dist[n-1]+Math.hypot(pts[n-1].x-pts[0].x,pts[n-1].z-pts[0].z);if(d< -260)return 0;let a=cl((d+260)/100,0,1),b=cl((850-d)/270,0,1);return a*a*(3-2*a)*b*b*(3-2*b);}
@@ -626,6 +676,7 @@ batch(lanternRows1229,new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({colo
 for(let j=0;j<5;j++){let cv=document.createElement('canvas');cv.width=256;cv.height=96;let g=cv.getContext('2d');g.fillStyle='#ffcf91';g.fillRect(0,0,256,96);g.strokeStyle='#6b3825';g.lineWidth=7;g.strokeRect(4,4,248,88);g.fillStyle='#38251f';g.font='bold 54px sans-serif';g.textAlign='center';g.fillText(['茶屋','食事処','旅館','おみやげ','甘味'][j],128,65);let tex=new T.CanvasTexture(cv);batch(signRows1229.filter(p=>p[4]===j),new T.PlaneGeometry(6.7,2.45),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),(p,o)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,p[3],0);});}
 host.userData.fujiVillage1229={houses:village1229.length,docks:dockRows1229.length,shore:shore1229.length,waterY:waterY1229};
 buildWater1234(T,host,pts,mountainFlight1247(T,waterDetour1234,pts,land));
+quake1259(T,host,host.userData.fujiWater1234,land,nearest);
 // Broad, smooth Fuji silhouette with radially eroded snow gullies.
 let mv=[],mi=[],mc=[],nr=72,ns=128,fx=-430,fz=4200,R=1760,H=1510;
 for(let j=0;j<=nr;j++){let t=j/nr,r=R*t;for(let i=0;i<=ns;i++){let a=i/ns*Math.PI*2,fold=Math.sin(a*13+t*7)*.045+Math.sin(a*27-t*5)*.021+Math.sin(a*5)*.025,rad=r*(1+fold*.6),profile=Math.pow(Math.max(0,1-t),1.75),h=H*profile+fold*H*Math.sin(Math.PI*t)*.48;let x=fx+Math.cos(a)*rad,z=fz+Math.sin(a)*rad;mv.push(x,12+h,z);let snowLine=.29+.06*Math.sin(a*7)+.035*Math.sin(a*19),snow=1-fs1214((t-snowLine)/.075);let rock=new T.Color(0x756b98).lerp(new T.Color(0xa58cae),.42+.26*Math.cos(a+.9)+fold*3),ice=new T.Color(0xe6d7ef).lerp(new T.Color(0xffe7de),.42+.30*Math.cos(a+.9)+fold*2);rock.lerp(ice,snow);mc.push(rock.r,rock.g,rock.b);if(i&&j){let k=(j-1)*(ns+1)+i-1;mi.push(k,k+1,k+ns+1,k+1,k+ns+2,k+ns+1);}}}
