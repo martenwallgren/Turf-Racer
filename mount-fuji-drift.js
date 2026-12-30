@@ -189,7 +189,32 @@ function waterPlan1234(T,input,originalMarina=false){
  let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;let rampPlan={waterY,entryY,exitY,launch,land,rampLength,roadPoints:pts};for(let p of samples){if(p.phase===1)continue;p.y=deckHeight1242(rampPlan,p,p.d);if(p.phase===2)p.y=landingRide1242(rampPlan,p.y);}
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
  let gates=[];let count=5;for(let k=0;k<count;k++){let inset=Math.min(110,(land-launch)*.18),d=launch+inset+(land-launch-2*inset)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:[0,14,-16,11,0][k],alt:[0,2,0,3,0][k]});}
- return {start:i,end:j,crash,samples,length,launch,land,waterY,gates,entryY,exitY,rampLength,roadPoints:pts};
+ // Locate the overturned vehicle relative to the actual pier, not a fixed point index.
+ let closure1257=null;
+ if(!originalMarina){
+  let deck=samples.filter(q=>q.phase===0),mouth=deck.find(q=>roadEdge1237(pts,q.x,q.z).signed>=0)||deck.at(-1),lip=deck.at(-1);
+  let edgeX=Math.max(...deck.filter(q=>q.d>=mouth.d).map(q=>sign*q.x));
+  let targetX=edgeX+lip.w+22;
+  function poseAt(d){
+   let k=i;while(k<j-1&&dist[k+1]<d)k++;
+   let a=pts[k],b=pts[k+1],f=fcl1214((d-dist[k])/Math.max(.001,dist[k+1]-dist[k])),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
+   return {x:a.x+dx*f,z:a.z+dz*f,y:a.y+(b.y-a.y)*f,w:(a.w||18)+((b.w||18)-(a.w||18))*f,tx:dx/L,tz:dz/L,idx:k,d};
+  }
+  let bestScore=Infinity;
+  for(let d=dist[i];d<=Math.min(dist[j]-20,dist[i]+240);d+=1){
+   let p=poseAt(d);if(sign*p.x<edgeX+lip.w+6)continue;
+   let half=Math.max(43,2*p.w+13)*.5,clear=Infinity;
+   for(let l=-half;l<=half;l+=3)for(let f of [-5.5,0,5.5]){
+    let x=p.x-p.tz*l+p.tx*f,z=p.z+p.tx*l+p.tz*f;
+    for(let q of deck)clear=Math.min(clear,Math.hypot(x-q.x,z-q.z)-q.w);
+   }
+   if(clear<8)continue;
+   let score=Math.abs(sign*p.x-targetX)+Math.abs(p.z-mouth.z)*.18;
+   if(score<bestScore){bestScore=score;closure1257={...p,clear,barrier:poseAt(Math.min(dist[j]-1,d+14))};}
+  }
+  if(closure1257)crash=closure1257.idx;
+ }
+ return {start:i,end:j,crash,closure1257,samples,length,launch,land,waterY,gates,entryY,exitY,rampLength,roadPoints:pts};
 }
 // Signed distance to the existing asphalt, using interpolated local widths and banking.
 function roadEdge1237(pts,x,z){let best=Infinity,yy=0;for(let i=0;i<pts.length;i++){let p=pts[i],q=pts[(i+1)%pts.length],dx=q.x-p.x,dz=q.z-p.z,L=dx*dx+dz*dz;if(L<.00001)continue;let f=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/L)),xx=x-p.x-dx*f,zz=z-p.z-dz*f,w=(p.w||14)*(1-f)+(q.w||14)*f,lat=(-dz*xx+dx*zz)/Math.sqrt(L),d=Math.hypot(xx,zz)-w;if(d<best){best=d;yy=p.y+(q.y-p.y)*f+((p.b||0)*(1-f)+(q.b||0)*f)*Math.max(-w,Math.min(w,lat));}}return {signed:best,y:yy};}
@@ -282,14 +307,14 @@ function buildWater1234(T,host,pts,plan){
  // Mark both sides of the hover corridor with timber piles, no solid fence above water.
  for(let d=plan.launch+5;d<plan.land-3;d+=12){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5));part(wood,cyl,q.x,waterY+1.2,q.z,1.45,7,1.45);part(0x9b7852,cyl,q.x,waterY+4.8,q.z,1.72,.35,1.72);if(Math.floor(d/12)%3===0)part(0xffc475,box,q.x,waterY+5.25,q.z,.7,.5,.7,0,0,true);}}
  // The overturned lorry blocks the old asphalt between the two docks.
- let p=pts[plan.crash],a=pts[plan.crash-1],b=pts[plan.crash+1],yaw=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI/2,truck=new T.Group();truck.name='Overturned delivery truck';truck.position.set(p.x,p.y+4.4,p.z);truck.rotation.set(0,yaw,Math.PI/2,'YXZ');group.add(truck);
+ let p=plan.closure1257||pts[plan.crash],a=pts[plan.crash-1],b=pts[plan.crash+1],yaw=(plan.closure1257?Math.atan2(p.tx,p.tz):Math.atan2(b.x-a.x,b.z-a.z))+Math.PI/2,truck=new T.Group();truck.name='Overturned delivery truck';truck.position.set(p.x,p.y+4.4,p.z);truck.rotation.set(0,yaw,Math.PI/2,'YXZ');group.add(truck);
  function tbox(color,x,y,z,w,h,d){let m=new T.Mesh(box,new T.MeshLambertMaterial({color}));m.position.set(x,y,z);m.scale.set(w,h,d);truck.add(m);}
  let len=Math.max(43,2*(p.w||14)+13);tbox(0xd8d9d4,0,0,-len*.12,8.5,8,len*.76);tbox(0xd44b30,0,-.7,len*.39,8.5,6.8,len*.25);tbox(0x263e50,0,.7,len*.50,5.35,2.1,.35);tbox(0x373a3f,0,-3.15,-len*.05,5.6,.7,len*.96);for(let z of [-len*.37,-len*.22,len*.31])for(let x of [-3.1,3.1]){let m=new T.Mesh(new T.CylinderGeometry(1.65,1.65,1.1,12),new T.MeshLambertMaterial({color:0x252326}));m.rotation.z=Math.PI/2;m.position.set(x,-3.1,z);truck.add(m);}
- let tangent=Math.atan2(b.x-a.x,b.z-a.z);for(let side of [-1,1])for(let k=-2;k<=2;k++){let x=p.x+Math.sin(tangent)*side*10+Math.cos(tangent)*k*4,z=p.z+Math.cos(tangent)*side*10-Math.sin(tangent)*k*4;part(0xff822c,box,x,p.y+.55,z,.9,1.1,.9,tangent);part(0xffdc95,box,x,p.y+1.25,z,.55,.3,.55,0,0,true);}
+ let tangent=yaw-Math.PI/2;for(let side of [-1,1])for(let k=-2;k<=2;k++){let x=p.x+Math.sin(tangent)*side*10+Math.cos(tangent)*k*4,z=p.z+Math.cos(tangent)*side*10-Math.sin(tangent)*k*4;part(0xff822c,box,x,p.y+.55,z,.9,1.1,.9,tangent);part(0xffdc95,box,x,p.y+1.25,z,.55,.3,.55,0,0,true);}
  // Visible illuminated timber edges and a bright portal-like launch lip, no direction signs.
  for(let d=0;d<plan.launch;d+=4){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w-1.6));if(roadEdge1237(pts,q.x,q.z).signed<2)continue;part(0x71442b,box,q.x,p.y+.36,q.z,.65,.65,4.2,p.heading);part(0xffdca0,box,q.x,p.y+.75,q.z,.48,.12,3.8,p.heading,0,true);}}
  let lip=sampleWater1234(plan,plan.launch-2);for(let l=-lip.w+1;l<lip.w;l+=2) {let q=sampleWater1234(plan,plan.launch-2,l);part(0xffd69a,box,q.x,q.y+.12,q.z,1.9,.13,1.1,q.heading,0,true);}
- let barricade=pts[Math.min(pts.length-2,plan.crash+1)],bt=pts[Math.min(pts.length-1,plan.crash+2)],ba=Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
+ let barricade=plan.closure1257?.barrier||pts[Math.min(pts.length-2,plan.crash+1)],bt=pts[Math.min(pts.length-1,plan.crash+2)],ba=plan.closure1257?Math.atan2(barricade.tx,barricade.tz):Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
  for(let l=-bw+1;l<bw;l+=3.8){let x=barricade.x+Math.cos(ba)*l,z=barricade.z-Math.sin(ba)*l;part(0x323236,box,x,barricade.y+.45,z,3.8,.9,1.7,ba);part(Math.round((l+bw)/3.8)%2?0xff542b:0xffe6c6,box,x,barricade.y+1.6,z,3.8,1.4,.65,ba);part(0xff9f22,box,x,barricade.y+2.55,z,.55,.5,.55,0,0,true);}
  for(let [key,g] of batches){let m=new T.InstancedMesh(g.geo,g.mat,g.rows.length);g.rows.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;group.add(m);}
  if(activePlan.flightClimb){let marks=[],geo=new T.SphereGeometry(1,8,6),mat=new T.MeshBasicMaterial({color:0x75eeff,transparent:true,opacity:.88});for(let d=activePlan.climbStart+10;d<activePlan.land-8;d+=18){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*p.w);marks.push(q);}}let m=new T.InstancedMesh(geo,mat,marks.length);for(let i=0;i<marks.length;i++){let p=marks[i];dummy.position.set(p.x,p.y+1,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1.7,1.7,1.7);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);}m.instanceMatrix.needsUpdate=true;m.name='Wide climbing air corridor boundaries';group.add(m);}
