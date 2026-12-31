@@ -305,7 +305,9 @@ function buildWater1234(T,host,pts,plan){
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));deck.name='Driveable wide wooden pier';group.add(deck);
  }
  // Mark both sides of the hover corridor with timber piles, no solid fence above water.
- for(let d=plan.launch+8;d<(activePlan.rampStart??plan.land)-8;d+=23){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5)),color=side<0?0xf04c38:0x45c98b;part(color,cyl,q.x,waterY+.25,q.z,3.8,1.4,3.8);part(0xfff2d8,cyl,q.x,waterY+1.05,q.z,2.7,.45,2.7);part(color,cyl,q.x,waterY+1.55,q.z,1.7,.7,1.7);}}
+ for(let d=plan.launch+8;d<(activePlan.rampStart??plan.land)-8;d+=23){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5)),color=side<0?0xf04c38:0x45c98b;
+// Remove clustered inside-apex buoys at the three marked hairpins, retaining outer guidance.
+let before=sampleWater1234(plan,d-35),after=sampleWater1234(plan,d+35),turn=before.tx*after.tz-before.tz*after.tx;if(Math.abs(turn)>.32&&side===Math.sign(turn))continue;part(color,cyl,q.x,waterY+.25,q.z,3.8,1.4,3.8);part(0xfff2d8,cyl,q.x,waterY+1.05,q.z,2.7,.45,2.7);part(color,cyl,q.x,waterY+1.55,q.z,1.7,.7,1.7);}}
  // The overturned lorry blocks the old asphalt between the two docks.
  let p=plan.closure1257||pts[plan.crash],a=pts[plan.crash-1],b=pts[plan.crash+1],yaw=(plan.closure1257?Math.atan2(p.tx,p.tz):Math.atan2(b.x-a.x,b.z-a.z))+Math.PI/2,truck=new T.Group();truck.name='Overturned delivery truck';truck.position.set(p.x,p.y+4.4,p.z);truck.rotation.set(0,yaw,Math.PI/2,'YXZ');group.add(truck);
  function tbox(color,x,y,z,w,h,d){let m=new T.Mesh(box,new T.MeshLambertMaterial({color}));m.position.set(x,y,z);m.scale.set(w,h,d);truck.add(m);}
