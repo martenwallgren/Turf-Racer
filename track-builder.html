@@ -502,7 +502,7 @@ function cascadePlan1263(plan,ground,shore){
   rows.push({x,z,y:height(u),w,u});
  }
  let last=rows.at(-1),mouthZ=Math.max(last.z+16,(shore(last.x)??last.z)+38);rows.push({x:last.x+4,z:mouthZ,y:sea+.22,w:36,u:-.02},{x:last.x+7,z:mouthZ+35,y:sea+.12,w:42,u:-.04});
- function channel(x,z){if(z<rows[0].z-2||z>rows.at(-1).z+2)return null;let lo=0,hi=rows.length-1;while(hi-lo>1){let mid=(lo+hi)>>1;if(rows[mid].z<z)lo=mid;else hi=mid;}let a=rows[lo],b=rows[hi],f=fcl1214((z-a.z)/Math.max(.001,b.z-a.z)),cx=a.x+(b.x-a.x)*f,w=a.w+(b.w-a.w)*f,y=a.y+(b.y-a.y)*f,edge=Math.abs(x-cx)-w;if(edge>155)return null;return {y,w,edge,cx,u:a.u+(b.u-a.u)*f,weight:1-fs1214((edge-4)/14)};}
+ function channel(x,z){if(z<rows[0].z-2||z>rows.at(-1).z+2)return null;let lo=0,hi=rows.length-1;while(hi-lo>1){let mid=(lo+hi)>>1;if(rows[mid].z<z)lo=mid;else hi=mid;}let a=rows[lo],b=rows[hi],f=fcl1214((z-a.z)/Math.max(.001,b.z-a.z)),cx=a.x+(b.x-a.x)*f,w=a.w+(b.w-a.w)*f,y=a.y+(b.y-a.y)*f,edge=Math.abs(x-cx)-w;if(edge>275)return null;return {y,w,edge,cx,u:a.u+(b.u-a.u)*f,weight:1-fs1214((edge-4)/14)};}
  
  // Follow the annotated diagonal: stay on one side of the road, not the two hairpin interiors.
  let upper=[],anchorsUp=[[0,0],[-8,-17],[-42,-20],[-90,-23],[-145,-26],[-202,-39],[-258,-65],[-310,-100],[-352,-125]].map(([x,z])=>({x:source.x+x,z:source.z+z}));
@@ -522,7 +522,7 @@ function cascadePlan1263(plan,ground,shore){
  }
 
  let fall=[];for(let i=0;i<=28;i++){let f=i/28,curve=f*f*.50+f*.50,bottom=rows[0],x=source.x+(bottom.x-source.x)*curve,z=source.z+(bottom.z-source.z)*curve,w=upper[0].w+(bottom.w-upper[0].w)*f;if(i&&i<28){let a=away(x,z,w);x=a.x;z=a.z;}fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottom.y-source.y)*f});}
- function fallBed(x,z){let best=Infinity,out=null;for(let i=1;i<fall.length;i++){let a=fall[i-1],b=fall[i],dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),d=Math.hypot(x-a.x-dx*f,z-a.z-dz*f);if(d<best){best=d;let w=a.w+(b.w-a.w)*f;out={edge:d-w,y:a.y+(b.y-a.y)*f,cx:a.x+dx*f,cz:a.z+dz*f};}}return out&&out.edge<145?out:null;}
+ function fallBed(x,z){let best=Infinity,out=null;for(let i=1;i<fall.length;i++){let a=fall[i-1],b=fall[i],dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),d=Math.hypot(x-a.x-dx*f,z-a.z-dz*f);if(d<best){best=d;let w=a.w+(b.w-a.w)*f;out={edge:d-w,y:a.y+(b.y-a.y)*f,cx:a.x+dx*f,cz:a.z+dz*f};}}return out&&out.edge<255?out:null;}
  return {rows,source,titan,baseY,pool,sea,channel,upper,upstream,fall,fallBed,clearance};
 }
 function cascadeBuild1263(T,host,cascade,ground){
@@ -696,19 +696,23 @@ let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
   let n=nearest(x,z),roadSafe=inQuarry1260(n.idx)?1:fs1214((n.d-n.width-12)/32),clear=fs1214((cascade1263.clearance(x,z)-10)/30);
   if(roadSafe*clear<.001)return p;
   let q=r||fall,e=q.edge;if(e<1)return p;
-  let right=x>=q.cx,coast=r?fs1214((r.u-.075)/.19):1,wall=fs1214((e-2)/24)*(1-fs1214((e-67)/85))*coast*roadSafe*clear;
+  let right=x>=q.cx,coast=r?fs1214((r.u-.075)/.19):1,upper=r?fs1214((r.u-.35)/.24):1,oldWall=1-fs1214((e-67)/85),broadWall=1-fs1214((e-164)/100),wall=fs1214((e-2)/24)*(oldWall+(broadWall-oldWall)*upper)*coast*roadSafe*clear;
   if(wall<.001)return p;
   let flight=flight1260,lo=flight.lakeLand,hi=flight.land,near=Infinity,flightY=Infinity;
   if(r){let q0=sampleWater1234(flight,lo+(hi-lo)*fcl1214(r.u));near=Math.hypot(x-q0.x,z-q0.z);flightY=q0.y;}
   else{for(let u=.75;u<=1.001;u+=.05){let q0=sampleWater1234(flight,lo+(hi-lo)*Math.min(1,u)),d=Math.hypot(x-q0.x,z-q0.z);if(d<near){near=d;flightY=q0.y;}}}
   let safe=fs1214((near-38)/35),height=right?126:72,rough=(7*Math.sin(x*.044+z*.035)+5*Math.cos(z*.077-x*.031));
-  let target=q.y+height+rough;if(near<95)target=Math.min(target,flightY-19+(near-38)*1.25);
+  // Fill the rear quarry depression with a broad continuous mountain shoulder, rather than a detached narrow ridge.
+  let shoulder=upper*fs1214((e-23)/38),natural=originalLand1260(x,z).y;
+  let target=Math.max(q.y+height+rough,natural-5*shoulder);
+  target=Math.max(target,q.y+height+shoulder*36+rough*.5);
+  if(near<95)target=Math.min(target,flightY-19+(near-38)*1.25);
   let lift=Math.max(0,target-p.y)*wall*safe;
   if(lift<.01)return p;
   return {...p,y:p.y+lift,forest:p.forest*(1-wall),gravel:p.gravel*(1-wall),quarry:Math.max(p.quarry||0,wall)};
  }
  function land(x,z){
- let p=quarryLand1263(x,z),up=cascade1263?.upstream(x,z),r=cascade1263?.channel(x,z),fall=cascade1263?.fallBed(x,z);if(fall&&cascade1263.clearance(x,z)>9&&!up&&!r){let f=1-fs1214((fall.edge-2)/23);p={...p,y:p.y+(Math.min(p.y,fall.y-13)-p.y)*f,forest:p.forest*(1-f),gravel:p.gravel*(1-f),quarry:Math.max(p.quarry||0,f)};}
+ let p=quarryLand1263(x,z),up=cascade1263?.upstream(x,z),r=cascade1263?.channel(x,z),fall=cascade1263?.fallBed(x,z);if(fall&&fall.edge<30&&cascade1263.clearance(x,z)>9&&!up&&!r){let f=1-fs1214((fall.edge-2)/23);p={...p,y:p.y+(Math.min(p.y,fall.y-13)-p.y)*f,forest:p.forest*(1-f),gravel:p.gravel*(1-f),quarry:Math.max(p.quarry||0,f)};}
  if(up||r){let n=nearest(x,z);if(!inQuarry1260(n.idx)&&n.d<n.width+8)return p;}
  if(up){let n=nearest(x,z),safe=fs1214((n.d-n.width-7)/14);
   let edge=up.edge,weight=(1-fs1214((edge-4)/37))*safe,target=edge<0?up.y-9:up.y+4+8*fs1214(edge/20);
