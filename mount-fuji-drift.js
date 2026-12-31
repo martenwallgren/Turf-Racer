@@ -381,9 +381,14 @@ function quake1259(T,host,plan,ground,nearest){
 
 function kaiju1261(T,host,plan,ground){
  if(!plan?.flightClimb)return;
- let d=plan.lakeLand+(plan.land-plan.lakeLand)*.435,q=sampleWater1234(plan,d),floor=ground(q.x,q.z).y;
- let scale=(q.y-floor+36)/10.25,radius=scale*2.7;
- if(!Number.isFinite(scale)||scale<8||q.w-radius<40)return;
+ // Place the titan farther uphill, retaining two flyable passages on edited tracks.
+ let d,q,floor,scale,radius,found=false;
+ for(let u of [.64,.62,.60,.58,.55,.50,.435]){
+  d=plan.lakeLand+(plan.land-plan.lakeLand)*u;q=sampleWater1234(plan,d);floor=ground(q.x,q.z).y;
+  scale=(q.y-floor+36)/10.25;radius=scale*2.7;
+  if(Number.isFinite(scale)&&scale>=8&&q.w-radius>=40){found=true;break;}
+ }
+ if(!found)return;
  let root=new T.Group();root.name='Godzilla evolved quarry titan';root.position.set(q.x,floor-3,q.z);root.rotation.y=Math.atan2(-q.tx,-q.tz);root.scale.setScalar(scale);host.add(root);
  let body=new T.Group();root.add(body);
  let skin=new T.MeshLambertMaterial({color:0x303138}),scales=new T.MeshLambertMaterial({color:0x4c494f}),belly=new T.MeshLambertMaterial({color:0x575054}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0xd63d86,emissive:0xff387d,emissiveIntensity:.65}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0xff8cbd}),mouthMat=new T.MeshLambertMaterial({color:0x641d36});
