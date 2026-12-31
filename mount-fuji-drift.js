@@ -304,10 +304,9 @@ function buildWater1234(T,host,pts,plan){
   }
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));deck.name='Driveable wide wooden pier';group.add(deck);
  }
- // Mark both sides of the hover corridor with timber piles, no solid fence above water.
- for(let d=plan.launch+8;d<(activePlan.rampStart??plan.land)-8;d+=23){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5)),color=side<0?0xf04c38:0x45c98b;
-// Remove clustered inside-apex buoys at the three marked hairpins, retaining outer guidance.
-let before=sampleWater1234(plan,d-35),after=sampleWater1234(plan,d+35),turn=before.tx*after.tz-before.tz*after.tx;if(Math.abs(turn)>.32&&side===Math.sign(turn))continue;part(0x28272a,cyl,q.x,waterY+.35,q.z,2.4,1.8,2.4);part(0xc62d22,cyl,q.x,waterY+3.1,q.z,1.8,5.6,1.8);part(0x24272b,cyl,q.x,waterY+6.05,q.z,2.1,.55,2.1);}}
+ // Continuous low timber rails following both water racing boundaries.
+ let railEnd=(activePlan.rampStart??plan.land)-8;
+ for(let side of [-1,1]){let verts=[],idx=[];for(let d=plan.launch+8,i=0;;d=Math.min(railEnd,d+3),i++){let p=sampleWater1234(plan,d),q=sampleWater1234(plan,d,side*(p.w+1.5));for(let [off,y] of [[-.65,.4],[.65,.4],[.65,2.4],[-.65,2.4]])verts.push(q.x+q.tz*off,waterY+y,q.z-q.tx*off);if(i>0)for(let k=0;k<4;k++){let a=(i-1)*4+k,b=(i-1)*4+(k+1)%4,c=i*4+k,f=i*4+(k+1)%4;idx.push(a,b,c,b,f,c);}if(i%4===0)part(0x543622,box,q.x,waterY+.8,q.z,1.8,4,1.8,p.heading);if(d>=railEnd)break;}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshLambertMaterial({color:0x805436,side:T.DoubleSide}));m.name='Continuous wooden water course rail';group.add(m);}
  // Low stone guide walls along the final water ramp.
  for(let d=(activePlan.rampStart??plan.land)-22;d<(activePlan.rampEnd??plan.land)-5;d+=5){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*(p.w+2));part(0x655b54,box,q.x,q.y+1.4,q.z,3,3.8,5.3,p.heading);part(0xf4d9b4,box,q.x,q.y+3.4,q.z,3.2,.35,5.3,p.heading);}}
  // The overturned lorry blocks the old asphalt between the two docks.
