@@ -477,7 +477,7 @@ function cascadePlan1263(plan,ground,shore){
  let span=plan.land-plan.lakeLand,at=u=>sampleWater1234(plan,plan.lakeLand+span*u),titan=null;
  for(let u of [.64,.62,.60,.58,.55,.50,.435]){let q=at(u),floor=ground(q.x,q.z).y,s=(q.y-floor+36)/10.25;if(Number.isFinite(s)&&s>=8&&q.w-s*2.7>=40){titan={u,q,floor,s};break;}}
  if(!titan)return null;
- let end=at(1),sea=plan.waterY,pool=titan.floor+8,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
+ let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*3.85,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
  let bestSource=null;
  for(let l of [-80,-95,-65,-110,-130,-150,60,90])for(let f of [0,25,50,80]){
   let x=end.x-end.tz*l+end.tx*f,z=end.z+end.tx*l+end.tz*f,g=ground(x,z).y;
@@ -487,13 +487,13 @@ function cascadePlan1263(plan,ground,shore){
  }
  if(!source)source=bestSource||{x:base.x+25,z:base.z-75,y:baseY+90};
  if(source.y<baseY+55)source.y=baseY+55;
- let anchors=[[0,sea+.35],[.08,sea+5],[.16,sea+11],[.24,sea+25],[titan.u,pool],[.90,baseY]];
+ let anchors=[[0,sea+.35],[.08,sea+5],[.16,sea+11],[.24,sea+30],[titan.u-.075,pool-7],[titan.u,pool],[titan.u+.075,pool+5],[.90,baseY]];
  function height(u){for(let i=1;i<anchors.length;i++)if(u<=anchors[i][0]){let a=anchors[i-1],b=anchors[i],f=fcl1214((u-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return baseY;}
  let rows=[];
- for(let i=0;i<120;i++){let u=.90*(1-i/120),q=at(u),offset=84*(1-fs1214(u/.32)),x=q.x-q.tz*offset,z=q.z+q.tx*offset,w=24+49*Math.exp(-Math.pow((u-titan.u)/.23,2))+16*Math.pow(Math.sin(Math.PI*u/.9),2);
-  if(i===0)w=34;else w=34+(w-34)*fs1214(i/12);if(i&&z<=rows.at(-1).z)continue;rows.push({x,z,y:height(u),w,u});
+ for(let i=0;i<120;i++){let u=.90*(1-i/120),q=at(u),offset=84*(1-fs1214(u/.32)),x=q.x-q.tz*offset,z=q.z+q.tx*offset,w=31+88*Math.exp(-Math.pow((u-titan.u)/.24,2))+22*Math.pow(Math.sin(Math.PI*u/.9),2);
+  if(i===0)w=57;else w=57+(w-57)*fs1214(i/12);if(i&&z<=rows.at(-1).z)continue;rows.push({x,z,y:height(u),w,u});
  }
- let last=rows.at(-1),mouthZ=Math.max(last.z+16,(shore(last.x)??last.z)+38);rows.push({x:last.x+4,z:mouthZ,y:sea+.22,w:26,u:-.02},{x:last.x+7,z:mouthZ+35,y:sea+.12,w:31,u:-.04});
+ let last=rows.at(-1),mouthZ=Math.max(last.z+16,(shore(last.x)??last.z)+38);rows.push({x:last.x+4,z:mouthZ,y:sea+.22,w:36,u:-.02},{x:last.x+7,z:mouthZ+35,y:sea+.12,w:42,u:-.04});
  function channel(x,z){if(z<rows[0].z-2||z>rows.at(-1).z+2)return null;let lo=0,hi=rows.length-1;while(hi-lo>1){let mid=(lo+hi)>>1;if(rows[mid].z<z)lo=mid;else hi=mid;}let a=rows[lo],b=rows[hi],f=fcl1214((z-a.z)/Math.max(.001,b.z-a.z)),cx=a.x+(b.x-a.x)*f,w=a.w+(b.w-a.w)*f,y=a.y+(b.y-a.y)*f,edge=Math.abs(x-cx)-w;if(edge>18)return null;return {y,w,edge,cx,weight:1-fs1214((edge-4)/14)};}
  return {rows,source,titan,baseY,pool,sea,channel};
 }
@@ -505,7 +505,7 @@ function cascadeBuild1263(T,host,cascade,ground){
   const n=128,data=new Uint8Array(n*n*4);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    let x=i/n,y=j/n,a=x*6.283,b=y*6.283,flow=.5+.24*Math.sin(a*13+1.6*Math.sin(b*3))+.16*Math.sin(a*27+b*2)+.10*Math.cos(a*7-b*4);
-   let foam=fall?Math.max(.32,Math.min(1,flow+.26)):Math.max(0,Math.min(1,(flow-.49)*2.6+.15*Math.pow(.5+.5*Math.sin(b*11+Math.sin(a*8)*2),5)));
+   let foam=fall?Math.max(.45,Math.min(1,flow+.38)):Math.max(0,Math.min(1,(flow-.36)*2.8+.23*Math.pow(.5+.5*Math.sin(b*11+Math.sin(a*8)*2),5)));
    let c=fall?[86,162,183]:[23,125,167],white=[240,252,255],k=(j*n+i)*4;
    for(let h=0;h<3;h++)data[k+h]=Math.round(c[h]+(white[h]-c[h])*foam);data[k+3]=255;
   }
@@ -522,23 +522,29 @@ function cascadeBuild1263(T,host,cascade,ground){
  for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.19*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));if(q.u>=0&&Number.isFinite(actual))y=Math.max(y,actual+1.2);v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Continuous foaming river to sea',v,uv,ix,material(false));
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24;
- for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=27+(bottom.w-27)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y+Math.max(-8,Math.min(8,ground(source.x+l*27,source.z).y-source.y+3));let y=top+(bottom.y-top)*f+.9,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,z);if(Number.isFinite(actual))y=Math.max(y,actual+1.5);fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=48+(bottom.w-48)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y+Math.max(-8,Math.min(8,ground(source.x+l*48,source.z).y-source.y+3));let y=top+(bottom.y-top)*f+.9,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,z);if(Number.isFinite(actual))y=Math.max(y,actual+1.5);fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Giant animated waterfall curtain',fv,fu,fi,material(true));
- let positions=[],params=[],sizes=[],seed=1263,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.45+rnd()*.8),.6+rnd()*1.7);sizes.push(2+rnd()*5);}}
- splash(bottom.x,bottom.y,bottom.z,35,18,240,31);
- let k=titan.q,s=titan.s;splash(k.x,cascade.pool,k.z,Math.min(66,s*2.1),Math.min(44,s*1.5),300,25);
- let mouth=rows.at(-2);splash(mouth.x,sea+.4,mouth.z,27,19,100,10);
- for(let i=8;i<rows.length-8;i+=8){let p=rows[i];splash(p.x,p.y,p.z,p.w*.85,5,14,9);}
+ let positions=[],params=[],sizes=[],seed=1265,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.50+rnd()*.72),.8+rnd()*1.7);sizes.push(3+rnd()*8);}}
+ splash(bottom.x,bottom.y,bottom.z,58,25,520,82);
+ let k=titan.q,s=titan.s,flightGap=k.y-cascade.pool;
+ splash(k.x,cascade.pool,k.z,Math.min(105,s*3.5),Math.min(70,s*2.4),650,58);
+ // Tall spray on both sides: the outside edges reach the flight corridor.
+ for(let side of [-1,1]){let l=side*Math.min(k.w-16,s*2.9+9),x=k.x-k.tz*l,z=k.z+k.tx*l;splash(x,cascade.pool,z,24,39,480,Math.max(45,flightGap*1.06));}
+ let mouth=rows.at(-2);splash(mouth.x,sea+.4,mouth.z,37,22,150,18);
+ for(let i=6;i<rows.length-6;i+=6){let p=rows[i];splash(p.x,p.y,p.z,p.w*.88,8,22,20);}
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('spray',new T.Float32BufferAttribute(params,4));geo.setAttribute('droplet',new T.Float32BufferAttribute(sizes,1));
  let n=32,pixels=new Uint8Array(n*n*4);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let k=(y*n+x)*4,r=Math.hypot((x+.5)/n*2-1,(y+.5)/n*2-1);pixels[k]=238;pixels[k+1]=250;pixels[k+2]=255;pixels[k+3]=Math.round(235*Math.pow(Math.max(0,1-r),1.25));}
  let tex=new T.DataTexture(pixels,n,n,T.RGBAFormat);tex.needsUpdate=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;
- let mat=new T.PointsMaterial({color:0xffffff,map:tex,size:8,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false});
+ let mat=new T.PointsMaterial({color:0xffffff,map:tex,size:15,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false});
  let spray=new T.Points(geo,mat);spray.name='Waterfall impact and Godzilla foot spray';spray.frustumCulled=false;
  let lastFrame=-1;function animate(){let t=time(),frame=Math.floor(t*24);if(frame===lastFrame)return;lastFrame=frame;let a=geo.attributes.position;for(let i=0;i<sizes.length;i++){let p=i*4,k=i*3,f=(t/params[p+3]+params[p])%1,angle=params[p+1],power=params[p+2];a.setXYZ(i,positions[k]+Math.cos(angle)*power*f*.9,positions[k+1]+Math.sin(f*Math.PI)*power+1,positions[k+2]+Math.sin(angle)*power*f*.9);}a.needsUpdate=true;}
  animate();spray.onBeforeRender=animate;group.add(spray);
- host.userData.fujiCascade1263={waterfallHeight:source.y-bottom.y,riverRows:rows.length,sprayCount:sizes.length,pool:cascade.pool,mouth:{x:mouth.x,y:mouth.y,z:mouth.z}};
+ let mistGeo=new T.BufferGeometry(),mistN=Math.ceil(sizes.length/4),mistPos=new Float32Array(mistN*3);mistGeo.setAttribute('position',new T.BufferAttribute(mistPos,3));
+ let mist=new T.Points(mistGeo,new T.PointsMaterial({color:0xe9f9ff,map:tex,size:48,opacity:.22,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false}));mist.name='Tall soft waterfall spray mist';mist.frustumCulled=false;
+ function mistFrame(){animate();let a=geo.attributes.position,b=mistGeo.attributes.position;for(let i=0;i<mistN;i++){let j=Math.min(i*4,a.count-1);b.setXYZ(i,a.getX(j),a.getY(j)+4,a.getZ(j));}b.needsUpdate=true;}mistFrame();mist.onBeforeRender=mistFrame;group.add(mist);
+ host.userData.fujiCascade1263={waterfallHeight:source.y-bottom.y,riverRows:rows.length,sprayCount:sizes.length,mistCount:mistN,pool:cascade.pool,waistHeight:titan.floor-3+titan.s*3.85,mouth:{x:mouth.x,y:mouth.y,z:mouth.z}};
 }
 
 function environment(T,host,input){let pts=withoutTunnel1227({points:input}).points,last=pts.at(-1),first=pts[0];if(Math.hypot(last.x-first.x,last.z-first.z)<.01)pts.pop();let n=pts.length,seed=1200,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},cl=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=[0],normal=[];for(let i=0;i<n;i++){let a=pts[(i+n-1)%n],b=pts[(i+1)%n],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;normal.push([-dz/L,dx/L]);if(i)dist[i]=dist[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);}
