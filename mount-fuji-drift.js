@@ -478,23 +478,30 @@ function cascadePlan1263(plan,ground,shore){
  for(let u of [.64,.62,.60,.58,.55,.50,.435]){let q=at(u),floor=ground(q.x,q.z).y,s=(q.y-floor+36)/10.25;if(Number.isFinite(s)&&s>=8&&q.w-s*2.7>=40){titan={u,q,floor,s};break;}}
  if(!titan)return null;
  let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*3.85,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
- // The entire upper stream is on the outside of the right-hand mountain bend.
- let road=plan.roadPoints,tip=road[Math.min(road.length-2,plan.end+2)],originX=tip.x+78,originZ=tip.z+64;
- source={x:originX,z:originZ,y:Math.max(baseY+90,ground(originX,originZ).y+3)};
+ // Red-line route: the stream runs diagonally away from the hairpin on the mountain side.
+ let road=plan.roadPoints,tip=road[Math.min(road.length-2,plan.end+2)],originX=tip.x-128,originZ=tip.z-20;
+ source={x:originX,z:originZ,y:Math.max(baseY+145,ground(originX,originZ).y+3)};
+ // Measure clearance to every surviving road segment, including the first landing bend.
+ let live=[];for(let i=0;i<road.length-1;i++){if(i>=plan.oldLakePlan.end+1&&i<plan.end-3)continue;
+  let a=road[i],b=road[i+1];if(Math.max(a.x,b.x)<originX-520||Math.min(a.x,b.x)>originX+220||Math.max(a.z,b.z)<originZ-300||Math.min(a.z,b.z)>originZ+290)continue;
+  live.push([a,b]);
+ }
+ function clearance(x,z){let best=Infinity;for(let [a,b] of live){let dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));best=Math.min(best,Math.hypot(x-a.x-dx*f,z-a.z-dz*f)-(a.w||15)*(1-f)-(b.w||15)*f);}return best;}
+
  let anchors=[[0,sea+.35],[.08,sea+5],[.16,sea+11],[.24,sea+30],[titan.u-.075,pool-7],[titan.u,pool],[titan.u+.075,pool+5],[.90,baseY]];
  function height(u){for(let i=1;i<anchors.length;i++)if(u<=anchors[i][0]){let a=anchors[i-1],b=anchors[i],f=fcl1214((u-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return baseY;}
  let rows=[];
  for(let i=0;i<120;i++){let u=.90*(1-i/120),q=at(u),offset=84*(1-fs1214(u/.32)),x=q.x-q.tz*offset,z=q.z+q.tx*offset,w=31+88*Math.exp(-Math.pow((u-titan.u)/.24,2))+22*Math.pow(Math.sin(Math.PI*u/.9),2);
-  if(i===0)w=38;else w=38+(w-38)*fs1214(i/15);
-  let bend=1-fs1214(i/19);x+=97*bend;z+=36*bend;
-  if(i&&z<=rows.at(-1).z+.1)z=rows.at(-1).z+.1;
+  if(i===0)w=48;else w=48+(w-48)*fs1214(i/15);
+  let bend=1-fs1214(i/19);x-=12*bend;
+  if(i&&z<=rows.at(-1).z)continue;
   rows.push({x,z,y:height(u),w,u});
  }
  let last=rows.at(-1),mouthZ=Math.max(last.z+16,(shore(last.x)??last.z)+38);rows.push({x:last.x+4,z:mouthZ,y:sea+.22,w:36,u:-.02},{x:last.x+7,z:mouthZ+35,y:sea+.12,w:42,u:-.04});
  function channel(x,z){if(z<rows[0].z-2||z>rows.at(-1).z+2)return null;let lo=0,hi=rows.length-1;while(hi-lo>1){let mid=(lo+hi)>>1;if(rows[mid].z<z)lo=mid;else hi=mid;}let a=rows[lo],b=rows[hi],f=fcl1214((z-a.z)/Math.max(.001,b.z-a.z)),cx=a.x+(b.x-a.x)*f,w=a.w+(b.w-a.w)*f,y=a.y+(b.y-a.y)*f,edge=Math.abs(x-cx)-w;if(edge>95)return null;return {y,w,edge,cx,u:a.u+(b.u-a.u)*f,weight:1-fs1214((edge-4)/14)};}
  
- // One connected stream runs parallel to the outside of the road, never across it.
- let upper=[],anchorsUp=[{x:source.x,z:source.z},{x:source.x+10,z:source.z-40},{x:source.x+8,z:source.z-92},{x:source.x-8,z:source.z-147},{x:source.x-42,z:source.z-191},{x:source.x-84,z:source.z-220},{x:source.x-138,z:source.z-235},{x:source.x-198,z:source.z-246}];
+ // Follow the annotated diagonal: stay on one side of the road, not the two hairpin interiors.
+ let upper=[],anchorsUp=[[0,0],[-8,-17],[-42,-20],[-90,-23],[-145,-26],[-202,-39],[-258,-65],[-310,-100],[-352,-125]].map(([x,z])=>({x:source.x+x,z:source.z+z}));
  for(let i=0;i<anchorsUp.length-1;i++){let a=anchorsUp[i],b=anchorsUp[i+1],n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/4));for(let j=0;j<n;j++){let f=j/n;upper.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f});}}
  upper.push({...anchorsUp.at(-1)});
  for(let pass=0;pass<4;pass++){let copy=upper.map(q=>({...q}));for(let i=2;i<upper.length-1;i++){upper[i].x=(copy[i-1].x+copy[i].x*2+copy[i+1].x)/4;upper[i].z=(copy[i-1].z+copy[i].z*2+copy[i+1].z)/4;}}
@@ -502,7 +509,7 @@ function cascadePlan1263(plan,ground,shore){
  for(let i=0;i<upper.length;i++){let q=upper[i],a=upper[Math.max(0,i-1)],b=upper[Math.min(upper.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
   if(i)ud+=Math.hypot(q.x-a.x,q.z-a.z);q.d=ud;
   let nx=-dz/L,nz=dx/L;if(i===0){nx=1;nz=0;}
-  q.nx=nx;q.nz=nz;q.w=32-12*fs1214(ud/52);q.y=source.y+ud*.14+2.5*fs1214(ud/25);
+  q.nx=nx;q.nz=nz;q.w=41-12*fs1214(ud/70);q.y=source.y+ud*.21+3*fs1214(ud/25);
  }
  function upstream(x,z){
   if(x>source.x+90||z>source.z+45||x<Math.min(...upper.map(q=>q.x))-95||z<Math.min(...upper.map(q=>q.z))-95)return null;
@@ -520,7 +527,7 @@ function cascadeBuild1263(T,host,cascade,ground){
   const n=128,data=new Uint8Array(n*n*4);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    let x=i/n,y=j/n,a=x*6.283,b=y*6.283,flow=.5+.24*Math.sin(a*13+1.6*Math.sin(b*3))+.16*Math.sin(a*27+b*2)+.10*Math.cos(a*7-b*4);
-   let foam=fall?Math.max(.45,Math.min(1,flow+.38)):Math.max(0,Math.min(1,(flow-.36)*2.8+.23*Math.pow(.5+.5*Math.sin(b*11+Math.sin(a*8)*2),5)));
+   let foam=fall?Math.max(.28,Math.min(1,.50+.32*Math.sin(a*11+Math.sin(b*2)*.40)+.16*Math.sin(a*23+b*.45))):Math.max(0,Math.min(1,(flow-.36)*2.8+.23*Math.pow(.5+.5*Math.sin(b*11+Math.sin(a*8)*2),5)));
    let c=fall?[86,162,183]:[23,125,167],white=[240,252,255],k=(j*n+i)*4;
    for(let h=0;h<3;h++)data[k+h]=Math.round(c[h]+(white[h]-c[h])*foam);data[k+3]=255;
   }
@@ -550,7 +557,7 @@ function cascadeBuild1263(T,host,cascade,ground){
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(bv,3));g.setAttribute('color',new T.Float32BufferAttribute(bc,3));g.setIndex(bi);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.name='Solid rocky riverbank '+side;group.add(m);
  }
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24;
- for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=32+(bottom.w-32)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y;let y=top+(bottom.y-top)*f+.9,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,z);if(Number.isFinite(actual))y=Math.max(y,actual+1.5);fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=41+(bottom.w-41)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y;let y=top+(bottom.y-top)*f+.9,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,z);if(Number.isFinite(actual))y=Math.max(y,actual+1.5);fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Giant animated waterfall curtain',fv,fu,fi,material(true));
  // Upper rapids and rock banks sit next to the road, not across or beneath it.
  let up=cascade.upper,grid=host.userData.fujiOpenTerrain1218,uv2=[],v2=[],ix2=[],S=24;
@@ -564,7 +571,7 @@ function cascadeBuild1263(T,host,cascade,ground){
  for(let i=0;i<rocks.count;i++){let q=up[Math.min(up.length-2,i*5+3)],l=Math.sin(i*2.7)*q.w*.58;o.position.set(q.x+q.nx*l,q.y-1,q.z+q.nz*l);o.scale.set(6+3*Math.sin(i*1.8)**2,5+2*Math.cos(i*2.1)**2,7+2*Math.cos(i)**2);o.rotation.set(.2*Math.sin(i),i*1.9,.15*Math.cos(i));o.updateMatrix();rocks.setMatrixAt(i,o.matrix);}rocks.instanceMatrix.needsUpdate=true;rocks.name='Upstream rapid boulders';group.add(rocks);
  let positions=[],params=[],sizes=[],seed=1265,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.50+rnd()*.72),.8+rnd()*1.7);sizes.push(3+rnd()*8);}}
- splash(bottom.x,bottom.y,bottom.z,58,25,520,82);
+ splash(bottom.x,bottom.y,bottom.z,65,30,640,87);
  let k=titan.q,s=titan.s,flightGap=k.y-cascade.pool;
  splash(k.x,cascade.pool,k.z,Math.min(105,s*3.5),Math.min(70,s*2.4),650,58);
  // Tall spray on both sides: the outside edges reach the flight corridor.
