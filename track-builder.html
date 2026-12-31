@@ -167,16 +167,16 @@ function waterPlan1234(T,input,originalMarina=false){
  function shore(x){let edge=-Infinity;for(let k=0;k<n;k++){let p=pts[k],q=pts[(k+1)%n],steps=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/7));for(let l=0;l<=steps;l++){let f=l/steps,xx=p.x+(q.x-p.x)*f,zz=p.z+(q.z-p.z)*f,w=(p.w||14)*(1-f)+(q.w||14)*f+(k>=bottom&&k<field.end?45:24),dx=x-xx;if(Math.abs(dx)<w)edge=Math.max(edge,zz+Math.sqrt(w*w-dx*dx));}}let z=Math.max(front-260,Number.isFinite(edge)?edge:front+100);for(let k=0;k<16;k++){let q=fieldInfo1219(field,x,z);if(!q||!Number.isFinite(q.signed)||q.signed>12)break;z+=12;}return z;}
  let shift=Math.min(32,oldSpan*.095),startX=a.x+sign*(originalMarina?Math.min(36,span*.10):Math.min(18,span*.045)),endX=c.x-sign*Math.min(15,shift*.5);
  function launchZ(x,base){return Math.max(base+58,...[-24,-12,0,12,24].map(dx=>shore(x+dx)+23));}
- let A=V(startX,launchZ(startX,a.z)),B=V(endX,launchZ(endX,c.z)),gap=Math.abs(B.x-A.x),radius=Math.max(43,Math.min(83,gap*.31)),reach=Math.max(145,Math.min(205,gap*.63)),deep=Math.max(A.z,B.z)+reach;
+ let A=V(startX,launchZ(startX,a.z)),B=V(endX,launchZ(endX,c.z)),gap=Math.abs(B.x-A.x),radius=Math.max(43,Math.min(83,gap*.31)),reach=Math.max(260,Math.min(420,gap*1.05)),deep=Math.max(A.z,B.z)+reach;
  function bez(a,b,c,d){let q=new T.CubicBezierCurve3(a,b,c,d);q.arcLengthDivisions=1200;q.updateArcLengths();return q;}
  let h1=Math.min(38,Math.hypot(A.x-a.x,A.z-a.z)*.30),h2=Math.min(38,Math.hypot(B.x-c.x,B.z-c.z)*.30);
  let first=bez(V(a.x,a.z),V(a.x+ta.x*h1,a.z+ta.z*h1),V(A.x,A.z-h1),A),last=bez(B,V(B.x,B.z-h2),V(c.x-tc.x*h2,c.z-tc.z*h2),V(c.x,c.z));
  // Winding harbor course: alternating sweepers and a long final ramp approach.
- let flight=new T.CatmullRomCurve3([A,V(A.x, A.z+reach*.48),V(A.x+sign*gap*.18,deep),V(A.x+sign*gap*.39,deep-reach*.29),V(A.x+sign*gap*.65,deep+reach*.13),V(B.x+sign*gap*.12,deep-reach*.12),V(B.x-sign*gap*.09,B.z+reach*.52),B],false,'centripetal');flight.arcLengthDivisions=1600;flight.updateArcLengths();
+ let flight=new T.CatmullRomCurve3([A,V(A.x-sign*gap*.12,A.z+reach*.48),V(A.x+sign*gap*.16,deep),V(A.x+sign*gap*.43,deep-reach*.18),V(A.x+sign*gap*.72,deep+reach*.14),V(B.x+sign*gap*.22,deep-reach*.10),V(B.x,B.z+reach*.58),V(B.x,B.z+reach*.27),B],false,'centripetal');flight.arcLengthDivisions=1600;flight.updateArcLengths();
  let crash=Math.min(j-3,originalMarina?Math.max(oldEntry+3,best.i+1):i+3);
  // The truck sits after the branch has separated, not across the wooden deck.
  for(let k=crash;originalMarina&&k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
- let flightWidth=Math.min(38,radius*.56,gap*.16);
+ let flightWidth=Math.min(67,Math.max(46,gap*.22));
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
  // Keep the launch deck high, but make the return pier a continuous submerged slipway.
  function deckHeight1239(curve,exit){let h=exit?c.y:a.y;for(let k=0;k<=80;k++){let p=curve.getPointAt(exit?1-k/80:k/80),q=roadEdge1237(pts,p.x,p.z);if(q.signed>=0){h=q.y;break;}}return Math.max(waterY+5,h);}
@@ -226,7 +226,7 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
  function mountainFlight1247(T,base,pts,ground){
   if(!base||pts.length<430)return base;
   let touch=Math.min(pts.length-6,base.end+106),end=touch+3,c=pts[touch],a=pts[touch-1],b=pts[touch+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
-  let B=sampleWater1234(base,base.land),curve=new T.CubicBezierCurve3(new T.Vector3(B.x,0,B.z),new T.Vector3(B.x+B.tx*330+105,0,B.z+B.tz*330),new T.Vector3(c.x-dx/L*255,0,c.z-dz/L*255),new T.Vector3(c.x,0,c.z));
+  let B=sampleWater1234(base,base.land),curve=new T.CubicBezierCurve3(new T.Vector3(B.x,0,B.z),new T.Vector3(B.x+B.tx*330,0,B.z+B.tz*330),new T.Vector3(c.x-dx/L*255,0,c.z-dz/L*255),new T.Vector3(c.x,0,c.z));
   curve.arcLengthDivisions=1200;curve.updateArcLengths();
   let total=curve.getLength(),n=Math.ceil(total/3),samples=base.samples.filter(p=>p.d<=base.land).map(p=>({...p})),start=samples.at(-1),startY=Math.max(start.y,base.waterY+42),climbStart=base.land-155;
   let rampLow=base.waterY+3.4;for(let p of samples)if(p.d>=climbStart){let u=fcl1214((p.d-climbStart)/155);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}
@@ -304,7 +304,7 @@ function buildWater1234(T,host,pts,plan){
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));deck.name='Driveable wide wooden pier';group.add(deck);
  }
  // Mark both sides of the hover corridor with timber piles, no solid fence above water.
- for(let d=plan.launch+5;d<plan.land-3;d+=12){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5));part(wood,cyl,q.x,waterY+1.2,q.z,1.45,7,1.45);part(0x9b7852,cyl,q.x,waterY+4.8,q.z,1.72,.35,1.72);if(Math.floor(d/12)%3===0)part(0xffc475,box,q.x,waterY+5.25,q.z,.7,.5,.7,0,0,true);}}
+ for(let d=plan.launch+8;d<(activePlan.rampStart??plan.land)-8;d+=23){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w+1.5)),color=side<0?0xf04c38:0x45c98b;part(color,cyl,q.x,waterY+.25,q.z,3.8,1.4,3.8);part(0xfff2d8,cyl,q.x,waterY+1.05,q.z,2.7,.45,2.7);part(color,cyl,q.x,waterY+1.55,q.z,1.7,.7,1.7);}}
  // The overturned lorry blocks the old asphalt between the two docks.
  let p=plan.closure1257||pts[plan.crash],a=pts[plan.crash-1],b=pts[plan.crash+1],yaw=(plan.closure1257?Math.atan2(p.tx,p.tz):Math.atan2(b.x-a.x,b.z-a.z))+Math.PI/2,truck=new T.Group();truck.name='Overturned delivery truck';truck.position.set(p.x,p.y+4.4,p.z);truck.rotation.set(0,yaw,Math.PI/2,'YXZ');group.add(truck);
  function tbox(color,x,y,z,w,h,d){let m=new T.Mesh(box,new T.MeshLambertMaterial({color}));m.position.set(x,y,z);m.scale.set(w,h,d);truck.add(m);}
@@ -484,7 +484,7 @@ function cascadePlan1263(plan,ground,shore){
  let span=plan.land-plan.lakeLand,at=u=>sampleWater1234(plan,plan.lakeLand+span*u),titan=null;
  for(let u of [.64,.62,.60,.58,.55,.50,.435]){let q=at(u),floor=ground(q.x,q.z).y,s=(q.y-floor+36)/10.25;if(Number.isFinite(s)&&s>=8&&q.w-s*2.7>=40){titan={u,q,floor,s};break;}}
  if(!titan)return null;
- let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*4.38,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
+ let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*4.38+9,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
  // Red-line route: the stream runs diagonally away from the hairpin on the mountain side.
  let road=plan.roadPoints,tip=road[Math.min(road.length-2,plan.end+2)],originX=base.x+205,originZ=base.z-310;
  source={x:originX,z:originZ,y:Math.max(baseY+145,ground(originX,originZ).y+3)};
@@ -563,7 +563,7 @@ function cascadeBuild1263(T,host,cascade,ground){
  }
  let v=[],uv=[],ix=[],N=18,run=0;
  for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.12*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
- sheet('Continuous foaming river to sea',v,uv,ix,material(false));
+ let riverMesh=sheet('Continuous foaming river to sea',v,uv,ix,material(false)),riverPos=riverMesh.geometry.attributes.position,riverBase=Float32Array.from(riverPos.array),riverTick=riverMesh.onBeforeRender;riverMesh.onBeforeRender=function(){riverTick();let t=time();for(let i=0;i<rows.length;i++){let q=rows[i],amp=2.8*Math.exp(-Math.pow((q.u-titan.u)/.12,2));for(let j=0;j<=N;j++){let k=i*(N+1)+j;riverPos.setY(k,riverBase[k*3+1]+amp*Math.sin(i*.48+j*.31-t*3.1)*Math.sin(Math.PI*j/N));}}riverPos.needsUpdate=true;};
  for(let side of [-1,1]){
   let bv=[],bi=[],bc=[],R=5,grid=host.userData.fujiOpenTerrain1218;
   for(let i=0;i<rows.length;i++){let q=rows[i],fade=fs1214((q.u-.035)/.15);
