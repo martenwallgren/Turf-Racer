@@ -250,12 +250,35 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
   for(let k=touch+1;k<=end;k++){let p=pts[k],prev=samples.at(-1),a=pts[k-1],b=pts[k+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;d+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,z:p.z,y:p.y,d,w:p.w||15,phase:2,tx:dx/L,tz:dz/L,heading:Math.atan2(dx,dz)});}
   for(let p of samples)if(p.d>=climbStart&&p.d<=base.land){let u=fcl1214((p.d-climbStart)/120);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}let plan={...base,samples,length:d,land,end,climbStart,rampStart:climbStart,rampEnd:base.land,lakeLand:base.land,flightClimb:true,exitY:pts[end].y,roadPoints:pts,oldLakePlan:base};
   let gates=base.gates.filter(g=>g.d<climbStart-20).map(g=>({...g}));for(let [u,offset] of [[.13,0],[.29,-48],[.29,48],[.46,-65],[.46,65],[.63,-65],[.63,65],[.79,-38],[.79,38],[.91,0]]){let dd=base.land+(land-base.land)*u,p=sampleWater1234(plan,dd);gates.push({...p,d:dd,offset,alt:0});}
-  plan.gates=gates;plan.waterOnly1300=true;
+  plan.gates=gates.filter(g=>g.d<base.land);plan.waterOnly1300=true;plan.gravelStart1301=base.land;plan.gravelBoosts1301=[];
  // A continuous navigable mountain river follows the former aerial corridor.
  for(let p of samples){if(p.d>=climbStart&&p.d<=base.land){let u=fs1214((p.d-climbStart)/120);p.y=base.waterY+3.4+(startY-base.waterY-3.4)*u;} }
  return plan;
  }
 
+function gravelLanes1301(plan,d,titan){
+ let q=sampleWater1234(plan,d),w=q.w-6,near=titan?Math.abs(d-titan.d):Infinity;
+ if(near<200){let l=Math.min(w-6,Math.max(9,titan.pass||30));return [-l,l];}
+ return [-Math.min(12,w*.48),Math.min(12,w*.48)];
+}
+function buildGravel1301(T,host,plan){
+ const lo=plan.gravelStart1301,hi=plan.land;
+ let cv=document.createElement('canvas');cv.width=cv.height=128;let ctx=cv.getContext('2d');ctx.fillStyle='#41403e';ctx.fillRect(0,0,128,128);
+ let seed=1301;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+ for(let i=0;i<4700;i++){let c=48+Math.floor(rnd()*48);ctx.fillStyle='rgb('+c+','+(c-2)+','+(c-5)+')';ctx.fillRect(rnd()*128,rnd()*128,1+rnd()*2,1+rnd()*1.5);}
+ let tex=new T.CanvasTexture(cv);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
+ let v=[],uv=[],ix=[],rv=[],ri=[],steps=Math.max(1,Math.ceil((hi-lo)/3));
+ for(let i=0;i<=steps;i++){let d=lo+(hi-lo)*i/steps,p=sampleWater1234(plan,d);for(let l of [-p.w,0,p.w]){let q=sampleWater1234(plan,d,l);v.push(q.x,q.y+.035,q.z);uv.push(l/12,d/12);}for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*p.w);rv.push(q.x,q.y,q.z,q.x,q.y-18,q.z);}if(i){let a=(i-1)*3,b=i*3;for(let j=0;j<2;j++)ix.push(a+j,a+j+1,b+j,a+j+1,b+j+1,b+j);for(let k of [0,2]){let x=(i-1)*4+k,y=i*4+k;ri.push(x,x+1,y,x+1,y+1,y);}}}
+ function mesh(v,ix,mat,name,uv){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();let m=new T.Mesh(g,mat);m.name=name;host.add(m);}
+ mesh(v,ix,new T.MeshLambertMaterial({map:tex,color:0x999590,side:T.DoubleSide}),'Dark compact gravel raceway',uv);
+ mesh(rv,ri,new T.MeshLambertMaterial({color:0x363434,side:T.DoubleSide}),'Gravel retaining rock edges');
+}
+function gravelBoostBuild1301(T,host,plan,titan){
+ if(!plan||!Number.isFinite(plan.gravelStart1301))return;
+ let v=[],ix=[],lo=plan.gravelStart1301,hi=plan.land;plan.gravelBoosts1301=[];
+ for(let d=lo+23;d<hi-25;d+=48){for(let lane of gravelLanes1301(plan,d,titan)){let w=4.5,len=7;plan.gravelBoosts1301.push({d,lane,w});for(let j=0;j<3;j++){let k=v.length/3;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let q=sampleWater1234(plan,d+j*8+a*len,lane+b*w);v.push(q.x,q.y+.16,q.z);}ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}}}
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);let m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));m.name='Functional gravel boost arrow rows';host.add(m);
+}
 function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
  let g=new T.Group();g.name='NC2 boost portal';g.position.set(x,y,z);g.rotation.y=Math.atan2(nx,nz);
  let ringGeo=new T.TorusGeometry(13,.85,6,6),outerGeo=new T.TorusGeometry(13,1.35,6,6),core=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0xffffff,fog:false})),halo=new T.Mesh(outerGeo,new T.MeshBasicMaterial({color:0x00dfff,transparent:true,opacity:.65,depthWrite:false,fog:false})),pulse=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0x00dfff,transparent:true,opacity:0,depthWrite:false,fog:false}));pulse.visible=false;let lines855=[];
@@ -336,7 +359,8 @@ function buildWater1234(T,host,pts,plan){
  activePlan.rampBoosts=[];for(let d=activePlan.rampStart+12;d<activePlan.rampEnd-12;d+=18){activePlan.rampBoosts.push(d);for(let l of [-7,7])arrow(d,l,5,9);}
  for(let d=activePlan.land;d<Math.min(activePlan.length-3,activePlan.land+35);d+=8)for(let l of [-7,7])arrow(d,l,5,6);
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vv,3));g.setIndex(ii);let m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));m.name='Ramp boost and landing guidance arrows';group.add(m);}
- if(activePlan.waterOnly1300){let vv=[],ii=[],rv=[],ri=[];let lo=activePlan.lakeLand,hi=activePlan.land;for(let d=lo,i=0;;d=Math.min(hi,d+3),i++){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*p.w);vv.push(q.x,q.y-3.4,q.z);for(let y of [-3.6,.6])rv.push(q.x,q.y+y,q.z);}if(i){let a=(i-1)*2,b=i*2;ii.push(a,a+1,b,a+1,b+1,b);for(let k of [0,2]){let x=(i-1)*4+k,y=i*4+k;ri.push(x,x+1,y,x+1,y+1,y);}}if(d>=hi)break;}for(let [verts,indices,color,name] of [[vv,ii,0x236b83,'Mountain river water surface'],[rv,ri,0x64442e,'Mountain river timber edges']]){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshPhongMaterial({color,shininess:color===0x236b83?85:12,side:T.DoubleSide}));m.name=name;group.add(m);}}
+ if(activePlan.waterOnly1300&&!Number.isFinite(activePlan.gravelStart1301)){let vv=[],ii=[],rv=[],ri=[];let lo=activePlan.lakeLand,hi=activePlan.land;for(let d=lo,i=0;;d=Math.min(hi,d+3),i++){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*p.w);vv.push(q.x,q.y-3.4,q.z);for(let y of [-3.6,.6])rv.push(q.x,q.y+y,q.z);}if(i){let a=(i-1)*2,b=i*2;ii.push(a,a+1,b,a+1,b+1,b);for(let k of [0,2]){let x=(i-1)*4+k,y=i*4+k;ri.push(x,x+1,y,x+1,y+1,y);}}if(d>=hi)break;}for(let [verts,indices,color,name] of [[vv,ii,0x236b83,'Mountain river water surface'],[rv,ri,0x64442e,'Mountain river timber edges']]){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshPhongMaterial({color,shininess:color===0x236b83?85:12,side:T.DoubleSide}));m.name=name;group.add(m);}}
+ if(Number.isFinite(activePlan.gravelStart1301))buildGravel1301(T,group,activePlan);
  activePlan.portalModels=activePlan.gates.map((p,i)=>{let q=sampleWater1234(activePlan,p.d,p.offset);return gateModel1234(T,group,q.x,q.y+2+p.alt,q.z,q.tx,q.tz,i,p.alt);});host.userData.fujiWater1234=activePlan;
 }
 
@@ -478,7 +502,7 @@ function kaijuTick1261(T,host,cars,dt){
  k.body.rotation.z=.025*Math.sin(t*1.15);k.body.position.y=.055*Math.sin(t*1.7);
  k.arms.forEach((a,i)=>{a.rotation.x=.16*Math.sin(t*1.25+i*1.8);a.rotation.z=(i?1:-1)*.07*Math.sin(t*.9);});
  k.joints.forEach((j,i)=>{j.rotation.y=.12*Math.sin(t*1.35-i*.48);});
- let target=null,best=Infinity;for(let c of cars||[]){if(!c.waterRun1234||!c.fujiWaterHover1234)continue;let delta=Math.abs(c.waterRun1234.d-k.d);if(delta<245&&delta<best){best=delta;target=c;}}
+ let target=null,best=Infinity;for(let c of cars||[]){let run=c.waterRun1234||((c.fujiDeck1266?.gravel)?c.fujiDeck1266:null);if(!run)continue;let delta=Math.abs(run.d-k.d);if(delta<245&&delta<best){best=delta;target=c;}}
  if(target&&k.phase===0&&(k.next===undefined||t>=k.next)){k.phase=1;k.start=t;k.attackId++;k.aim.set(target.x,target.y+1,target.z);}
  let elapsed=t-(k.start||0);if(k.phase===1&&target)k.aim.lerp(k.tmp.set(target.x,target.y+1,target.z),.075);
  if(k.phase===1&&elapsed>1.3){k.phase=2;k.start=t;elapsed=0;}
@@ -1034,6 +1058,7 @@ if(quarry1260&&flight1260?.flightClimb){
  let cliff=mesh(v,ix,new T.MeshLambertMaterial({color:0x5d5558,side:T.DoubleSide}));cliff.name='Sheer quarry landing cliff';host.userData.fujiQuarry1260={rocks:rows.reduce((n,r)=>n+r.length,0),range:quarry1260,cliff:true};
 }
 kaiju1261(T,host,host.userData.fujiWater1234,quarryLand1263);
+ gravelBoostBuild1301(T,host,flight1260,host.userData.fujiKaiju1261);
 cascadeBuild1263(T,host,cascade1263,quarryLand1263);
 // Broad, smooth Fuji silhouette with radially eroded snow gullies.
 let mv=[],mi=[],mc=[],nr=72,ns=128,fx=-430,fz=4200,R=1760,H=1510;
@@ -1066,5 +1091,5 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 return shadow;
 }
-G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261};
+G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301};
 })(window);
