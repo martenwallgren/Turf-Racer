@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1301"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1302"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -475,6 +475,7 @@ function gravelProject1301(plan,x,z,hint){
 }
 function gravelLaneGoal1301(c,plan,deck,lane){
  let titan=scene.userData.fujiKaiju1261;if(titan&&Math.abs(deck.d-titan.d)<225){if(!deck.kaijuSide)deck.kaijuSide=Math.abs(deck.lane)>7?Math.sign(deck.lane):(c.isBot&&((world.cars.indexOf(c)%2)===0)?-1:1);let look=Math.min(plan.land,deck.d+Math.max(18,c.v*.55)),q=FujiDrift1200.sampleWater(plan,look),weight=landingEase1195((225-Math.abs(look-titan.d))/100);lane=lane*(1-weight)+deck.kaijuSide*Math.min(q.w-8,titan.pass)*weight;}
+ if(c.isBot){let rock=plan.gravelRocks1302?.find(r=>r.d>deck.d-10&&r.d-deck.d<Math.max(65,c.v*1.2));if(rock){let q=FujiDrift1200.sampleWater(plan,rock.d),safe=clamp(rock.lane-Math.sign(rock.lane)*(rock.r+12),-q.w+5,q.w-5);if(Math.abs(lane-rock.lane)<rock.r+12)lane=safe;}}
  return lane*(1-landingEase1195(1-clamp((plan.land-deck.d)/85,0,1)));
 }
 function gravelGround1301(c,plan,dt){
@@ -483,6 +484,7 @@ function gravelGround1301(c,plan,dt){
  if(Math.abs(p.lane)>lim){c.v*=Math.exp(-1.6*dt);c.h+=wrapA(q.heading-Math.sign(p.lane)*.22-c.h)*(1-Math.exp(-7*dt));}
  let titan=scene.userData.fujiKaiju1261;
  if(titan){let run={d:p.d,lane,speed:c.v};FujiDrift1200.kaijuAvoid(titan,run,old,dt,deck.kaijuSide||Math.sign(lane)||1);lane=clamp(run.lane,-lim,lim);c.v=run.speed;}
+ for(let rock of plan.gravelRocks1302||[]){let gap=p.d-rock.d,r=rock.r+2.6;if(Math.abs(gap)>=r)continue;let edge=Math.sqrt(Math.max(0,r*r-gap*gap)),delta=lane-rock.lane;if(Math.abs(delta)<edge&&c.hop<rock.r*.7){let side=Math.abs(delta)>.25?Math.sign(delta):-Math.sign(rock.lane);let safe=rock.lane+side*(edge+.15);if(Math.abs(safe)>lim)safe=rock.lane-side*(edge+.15);lane=clamp(safe,-lim,lim);c.v*=Math.exp(-5.4*dt);let aim=q.heading+side*.38;c.h+=wrapA(aim-c.h)*(1-Math.exp(-7*dt));}}
  let pose=FujiDrift1200.sampleWater(plan,p.d,lane);c.x=pose.x;c.z=pose.z;c.y=pose.y;deck.d=p.d;deck.lane=lane;
  c.idx=Math.min(plan.end,Math.floor(plan.start+(plan.end-plan.start)*p.d/plan.length));c.prog=c.lap*N+(plan.start-FINISH+N)%N+(plan.end-plan.start)*p.d/plan.length;
  if(c.hopV||c.hop>0){c.hopV-=68*dt;c.hop=Math.max(0,c.hop+c.hopV*dt);if(c.hop===0&&c.hopV<0)c.hopV=0;}
