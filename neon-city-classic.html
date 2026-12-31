@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1300"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1301"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -465,7 +465,34 @@ function fujiDeckProject1266(plan,x,z,hint){
   if(dd<best){best=dd;result={d:a.d+(b.d-a.d)*f,lane:((z-zz)*dx-(x-xx)*dz)/Math.sqrt(L),distance:Math.sqrt(dd),forward:raw};}
  }return result;
 }
+function gravelProject1301(plan,x,z,hint){
+ let rows=plan.samples,best=Infinity,result=null;
+ for(let i=1;i<rows.length;i++){let a=rows[i-1],b=rows[i];if(b.d<Math.max(plan.gravelStart1301,hint-36)||a.d>hint+65)continue;
+  let dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz;if(L<.0001)continue;
+  let f=clamp(((x-a.x)*dx+(z-a.z)*dz)/L,Math.max(0,(plan.gravelStart1301-a.d)/Math.max(.001,b.d-a.d)),1),xx=a.x+dx*f,zz=a.z+dz*f,dd=(x-xx)**2+(z-zz)**2;
+  if(dd<best){best=dd;result={d:a.d+(b.d-a.d)*f,lane:((z-zz)*dx-(x-xx)*dz)/Math.sqrt(L)};}
+ }return result;
+}
+function gravelLaneGoal1301(c,plan,deck,lane){
+ let titan=scene.userData.fujiKaiju1261;if(titan&&Math.abs(deck.d-titan.d)<225){if(!deck.kaijuSide)deck.kaijuSide=Math.abs(deck.lane)>7?Math.sign(deck.lane):(c.isBot&&((world.cars.indexOf(c)%2)===0)?-1:1);let look=Math.min(plan.land,deck.d+Math.max(18,c.v*.55)),q=FujiDrift1200.sampleWater(plan,look),weight=landingEase1195((225-Math.abs(look-titan.d))/100);lane=lane*(1-weight)+deck.kaijuSide*Math.min(q.w-8,titan.pass)*weight;}
+ return lane*(1-landingEase1195(1-clamp((plan.land-deck.d)/85,0,1)));
+}
+function gravelGround1301(c,plan,dt){
+ let deck=c.fujiDeck1266,old=deck.d,p=gravelProject1301(plan,c.x,c.z,old);if(!p)return false;
+ let q=FujiDrift1200.sampleWater(plan,p.d),lim=Math.max(2,q.w-3),lane=clamp(p.lane,-lim,lim);
+ if(Math.abs(p.lane)>lim){c.v*=Math.exp(-1.6*dt);c.h+=wrapA(q.heading-Math.sign(p.lane)*.22-c.h)*(1-Math.exp(-7*dt));}
+ let titan=scene.userData.fujiKaiju1261;
+ if(titan){let run={d:p.d,lane,speed:c.v};FujiDrift1200.kaijuAvoid(titan,run,old,dt,deck.kaijuSide||Math.sign(lane)||1);lane=clamp(run.lane,-lim,lim);c.v=run.speed;}
+ let pose=FujiDrift1200.sampleWater(plan,p.d,lane);c.x=pose.x;c.z=pose.z;c.y=pose.y;deck.d=p.d;deck.lane=lane;
+ c.idx=Math.min(plan.end,Math.floor(plan.start+(plan.end-plan.start)*p.d/plan.length));c.prog=c.lap*N+(plan.start-FINISH+N)%N+(plan.end-plan.start)*p.d/plan.length;
+ if(c.hopV||c.hop>0){c.hopV-=68*dt;c.hop=Math.max(0,c.hop+c.hopV*dt);if(c.hop===0&&c.hopV<0)c.hopV=0;}
+ let pad=plan.gravelBoosts1301?.some(g=>p.d>=g.d-1&&p.d<=g.d+23&&Math.abs(lane-g.lane)<=g.w+.5);if(pad&&!deck.onPad)c.boost=Math.max(c.boost||0,1.6);deck.onPad=!!pad;
+ if(titan){let run={speed:c.v};FujiDrift1200.kaijuHit(titan,c,run);c.v=run.speed;}
+ if(p.d>=plan.land-1){let end=plan.end,exit=FujiDrift1200.sampleWater(plan,plan.land),touch=Math.max(0,end-3),j=touch;let best=Infinity;for(let k=Math.max(0,touch-4);k<=end;k++){let d=Math.hypot(P[k].x-exit.x,P[k].z-exit.z);if(d<best){best=d;j=k;}}c.idx=j;let l=clamp(lane,-Math.max(2,(window.roadWidths763?.[j]||HW)-3),Math.max(2,(window.roadWidths763?.[j]||HW)-3));c.x=P[j].x+NR[j].x*l;c.z=P[j].z+NR[j].z*l;c.y=roadY(j,l);c.h+=wrapA(Math.atan2(TN[j].x,TN[j].z)-c.h)*.65;c.prog=c.lap*N+(j-FINISH+N)%N;c.fujiDeck1266=null;c.fujiLanding1241=.6;}
+ return true;
+}
 function fujiDeckContext1266(c,plan){
+ if(plan&&c.fujiDeck1266?.gravel)return c.fujiDeck1266;
  if(!plan||c.lap<0||c.waterRun1234||c.waterLap1234===c.lap){c.fujiDeck1266=null;return null;}
  if(c.fujiDeck1266)return c.fujiDeck1266;
  if(c.idx<plan.start-1||c.idx>plan.start+2)return null;
@@ -476,11 +503,12 @@ function fujiDeckContext1266(c,plan){
  c.fujiTrail1217=null;c.fujiDeck1266={d:p.d,lane:p.lane};return c.fujiDeck1266;
 }
 function fujiDeckSurface1266(c,x,z){
- let plan=scene.userData.fujiWater1234,deck=c.fujiDeck1266,p=deck&&plan&&fujiDeckProject1266(plan,x,z,deck.d);
+ let plan=scene.userData.fujiWater1234,deck=c.fujiDeck1266;if(plan&&deck?.gravel){let p=gravelProject1301(plan,x,z,deck.d);return p?FujiDrift1200.sampleWater(plan,p.d,p.lane).y:c.y;}let p=deck&&plan&&fujiDeckProject1266(plan,x,z,deck.d);
  if(!p)return surfaceAt(c.idx,x,z);
  return FujiDrift1200.deckSurface(plan,Math.min(plan.launch,p.d),p.lane).y;
 }
 function fujiDeckGround1266(c,plan,dt){
+ if(c.fujiDeck1266?.gravel)return gravelGround1301(c,plan,dt);
  let deck=c.fujiDeck1266,p=fujiDeckProject1266(plan,c.x,c.z,deck.d);if(!p)return false;
  let center=FujiDrift1200.sampleWater(plan,Math.min(p.d,plan.launch)),limit=center.w+4;
  // Union of asphalt and deck at the mouth, followed by ordinary road-edge behavior.
@@ -535,6 +563,7 @@ function waterStep1234(c,inp,dt,world){
  if(plan.rampBoosts?.some(d=>old<d&&run.d>=d)){c.boost=Math.max(c.boost,1.2);run.speed=Math.min(105,run.speed+8);}
  for(let k=run.gate;k<plan.gates.length;k++){let g=plan.gates[k];if(run.d<g.d)break;run.gate=k+1;while(run.gate<plan.gates.length&&Math.abs(plan.gates[run.gate].d-g.d)<.01)run.gate++;let choices=plan.gates.slice(k,run.gate);g=choices.reduce((a,b)=>Math.abs(run.lane-a.offset)<Math.abs(run.lane-b.offset)?a:b);k=run.gate-1;if(Math.hypot(run.lane-g.offset,run.lift-(g.alt||0)-.5)<11.2){c.gateCombo1062=Math.min(5,(c.gateCombo1062||0)+1);c.boost=Math.max(c.boost,c.isBot?.8+.16*c.gateCombo1062:1.5+.32*c.gateCombo1062);if(c===world.player){let model=plan.portalModels[plan.gates.indexOf(g)];if(model)model.flash=1;c.localGateFlash1100=performance.now();c.gatePulse851=performance.now();c.gateMsg1062='PORTAL COMBO ×'+c.gateCombo1062;c.gateMsgUntil1062=performance.now()+1200;}}else{c.gateCombo1062=0;}}
  let p=FujiDrift1200.deckSurface(plan,run.d,run.lane),f=run.d/plan.length,entryMix=run.d<plan.launch?1-landingEase1195((run.d-(run.entryD||0))/Math.min(36,plan.launch*.65)):0;c.x=p.x+(run.entryX||0)*entryMix;c.y=(run.d>=plan.launch&&run.d<plan.land&&!(plan.flightClimb&&run.d>=plan.rampStart&&run.d<plan.rampEnd)?Math.max(plan.waterY+2.6,p.y+run.lift+(run.surfHop||0)*2):p.y)+(run.entryY||0)*entryMix;c.z=p.z+(run.entryZ||0)*entryMix;if(hover&&titan)FujiDrift1200.kaijuHit(titan,c,run);if(hover)c.h=p.heading+run.yaw;else c.h+=wrapA(p.heading-c.h)*(1-Math.exp(-12*dt));c.lastTurnRate=hover?(run.turn||0)*(old<(plan.rampStart??plan.land)?1.9:1.55):0;c.idx=Math.min(plan.end,Math.floor(plan.start+(plan.end-plan.start)*f));c.prog=c.lap*N+(plan.start-FINISH+N)%N+(plan.end-plan.start)*f;c.v=run.speed;c.fujiWaterHover1234=run.d>=plan.launch&&run.d<plan.land&&!(plan.flightClimb&&run.d>=plan.rampStart&&run.d<plan.rampEnd);c.spin=c.hop=c.hopV=c.exitDrift=c.blastTime=0;if(!entryDrift||c.fujiWaterHover1234)c.drift=c.charge=0;c.rampJump525=false;c.rampRide621=false;c.visualSteer=stick;
+ if(Number.isFinite(plan.gravelStart1301)&&run.d>=plan.gravelStart1301){let d=plan.gravelStart1301,center=FujiDrift1200.sampleWater(plan,d),lane=clamp(run.lane,-center.w+3,center.w-3),q=FujiDrift1200.sampleWater(plan,d,lane);c.x=q.x;c.y=q.y;c.z=q.z;c.h=q.heading+clamp(run.yaw||0,-.3,.3);c.fujiDeck1266={gravel:true,d,lane};c.waterRun1234=null;c.fujiWaterHover1234=false;c.airDrift1060=c.airSlip1060=c.airBoost1060=0;c.drift=c.charge=c.holdDrift=0;c.wasDrift=false;c.hop=c.hopV=0;return true;}
  if(run.d>=plan.length){c.idx=plan.end;c.x=P[c.idx].x+NR[c.idx].x*run.lane;c.z=P[c.idx].z+NR[c.idx].z*run.lane;c.y=roadY(c.idx,run.lane);c.h=Math.atan2(TN[c.idx].x,TN[c.idx].z);c.prog=c.lap*N+(c.idx-FINISH+N)%N;c.fujiLanding1241=1.5;c.waterRun1234=null;c.fujiWaterHover1234=false;c.airDrift1060=c.airSlip1060=c.airBoost1060=0;}
  return true;
 }
@@ -578,7 +607,7 @@ function stepCar(c, inp, dt, world){if(customId==='mount-fuji-drift-1200'&&Numbe
       var w493=customId==='mount-fuji-drift-1200'?(window.roadWidths763?.[c.idx]||HW):HW;var edge493=clamp((Math.abs(lat493)/w493-.48)/.40,0,1);
       var lane493=clamp(lat493,-w493*.58,w493*.58);
       var tx493=P[look493].x+NR[look493].x*lane493,tz493=P[look493].z+NR[look493].z*lane493;
-      if(deck1266){let q=FujiDrift1200.sampleWater(deckPlan1266,Math.min(deckPlan1266.launch+12,deck1266.d+Math.max(12,c.v*.48)),clamp(deck1266.lane*.65,-12,12));tx493=q.x;tz493=q.z;edge493=clamp((Math.abs(deck1266.lane)/q.w-.48)/.40,0,1);}var guide493=clamp(-wrapA(Math.atan2(tx493-c.x,tz493-c.z)-c.h)*3.6,-3.2,3.2);
+      if(deck1266){let q=FujiDrift1200.sampleWater(deckPlan1266,Math.min(deck1266.gravel?deckPlan1266.land:deckPlan1266.launch+12,deck1266.d+Math.max(12,c.v*.48)),deck1266.gravel?gravelLaneGoal1301(c,deckPlan1266,deck1266,deck1266.lane*.85):clamp(deck1266.lane*.65,-12,12));tx493=q.x;tz493=q.z;edge493=clamp((Math.abs(deck1266.lane)/q.w-.48)/.40,0,1);}var guide493=clamp(-wrapA(Math.atan2(tx493-c.x,tz493-c.z)-c.h)*3.6,-3.2,3.2);
       var weight493=easyActive927()?Math.max(.78*(1-abs493*.5),edge493*.97):Math.max(.55*(1-abs493*.8),edge493*.88);
       var desired493=manual493*(1-weight493)+guide493*weight493;
       rate=(c.lastTurnRate||0)+(desired493-(c.lastTurnRate||0))*(1-Math.exp(-16*dt));
@@ -587,7 +616,7 @@ function stepCar(c, inp, dt, world){if(customId==='mount-fuji-drift-1200'&&Numbe
     if(c.isBot&&customId==='nurburgring-941')rate=clamp(rate*1.35,-2.7,2.7);if(c.fujiTrail1217)rate*=.94;c.h -= rate*sf*dt;
   }
   if (c.boost>0) c.boost-=dt;
-  if(!c.fujiTrail1217&&!((customId==='islands-773'||neonFlightTrack1055)&&window.terrain769?.[c.idx]?.gap)&&boostPads.some(function(p){var k=c.idx,lat=(c.x-P[k].x)*NR[k].x+(c.z-P[k].z)*NR[k].z;return k>=p[0]&&k<=p[0]+(p[2]?2.5:customId==='nurburgring-941'?3.5:7)&&Math.abs(lat-p[1])<=(customId==='nurburgring-941'?3.25:4.2);})){if(!c.onPad)c.boost=Math.max(c.boost,1.6);c.onPad=true;}else c.onPad=false;
+  if(!c.fujiTrail1217&&!deck1266?.gravel&&!((customId==='islands-773'||neonFlightTrack1055)&&window.terrain769?.[c.idx]?.gap)&&boostPads.some(function(p){var k=c.idx,lat=(c.x-P[k].x)*NR[k].x+(c.z-P[k].z)*NR[k].z;return k>=p[0]&&k<=p[0]+(p[2]?2.5:customId==='nurburgring-941'?3.5:7)&&Math.abs(lat-p[1])<=(customId==='nurburgring-941'?3.25:4.2);})){if(!c.onPad)c.boost=Math.max(c.boost,1.6);c.onPad=true;}else c.onPad=false;
   var moveH1060=c.h;if(neonFlightTrack1055){if(air793&&!c.isBot){let slip=Math.abs(c.airSlip1060||0),goal=c.h+(c.airSlip1060||0)*.14,grip=c.airDrift1060?7.0:20.0;c.airMoveH1062=Number.isFinite(c.airMoveH1062)?c.airMoveH1062+wrapA(goal-c.airMoveH1062)*(1-Math.exp(-grip*dt)):goal;let delta=clamp(wrapA(c.airMoveH1062-c.h),-.40,.40);moveH1060=c.h+delta;c.airMoveH1062=moveH1060;}else if(approach1195>0&&Number.isFinite(c.airMoveH1062)){c.airMoveH1062+=wrapA(c.h-c.airMoveH1062)*(1-Math.exp(-9*dt));moveH1060=c.airMoveH1062;}else c.airMoveH1062=undefined;}c.x += Math.sin(moveH1060)*c.v*dt; c.z += Math.cos(moveH1060)*c.v*dt; if(c.blastTime>0){var bn=NR[c.idx],bv=58*c.blastSide;c.x+=bn.x*bv*dt;c.z+=bn.z*bv*dt;c.blastTime=Math.max(0,c.blastTime-dt);}
   // locate on track
   if(deck1266){fujiDeckGround1266(c,deckPlan1266,dt);}else if(!fujiTrailStep1217(c,dt,inp,prev810)){
@@ -635,7 +664,7 @@ function botInput(c, world){
   if(c.passHold925>0)c.passHold925--;let desired925=c.passHold925>0?clamp(c.passLane925,-limit925,limit925):clamp(normal925,-limit925,limit925);c.passOffset925=(c.passOffset925??normal925)+(desired925-(c.passOffset925??normal925))*(customId==='nurburgring-941'?.17:.09);
   var look950=customId==='mount-fuji-drift-1200'?Math.max(3,Math.min(7,Math.round(c.v*.65/SEG))):customId==='nurburgring-941'?Math.max(3,Math.min(10,Math.round(c.v*.65/SEG))):14;var t=P[(c.idx+look950)%N], n=NR[(c.idx+look950)%N];
   var dx=t.x+n.x*c.passOffset925-c.x, dz=t.z+n.z*c.passOffset925-c.z;
-  var diff=wrapA(Math.atan2(dx,dz)-c.h);if(customId==='mount-fuji-drift-1200'){let plan=scene.userData.fujiWater1234,deck=plan&&fujiDeckContext1266(c,plan);if(deck){let q=FujiDrift1200.sampleWater(plan,Math.min(plan.launch+12,deck.d+Math.max(12,c.v*.55)),clamp(c.passOffset925||0,-10,10));diff=wrapA(Math.atan2(q.x-c.x,q.z-c.z)-c.h);}}let rustCap876=Infinity;if(customId==='islands-773'||(neonFlightTrack1055&&window.terrain769?.[c.idx]?.gap)){let air=!!window.terrain769?.[c.idx]?.gap,look=air?10:Math.max(4,Math.min(10,Math.round(c.v/7))),k=(c.idx+look)%N,p=P[k],near=P[(c.idx+3)%N],far=P[(c.idx+18)%N];let off888=clamp(c.passOffset925,-limit925,limit925);diff=wrapA(Math.atan2(p.x+NR[k].x*off888-c.x,p.z+NR[k].z*off888-c.z)-c.h);let bend=Math.abs(wrapA(Math.atan2(far.x-near.x,far.z-near.z)-Math.atan2(near.x-P[c.idx].x,near.z-P[c.idx].z)));rustCap876=air?Math.max(48,Math.min(92,100/(1+.85*bend+.5*Math.abs(diff)))):Math.max(32,Math.min(72,88/(1+1.4*bend+.8*Math.abs(diff))));}
+  var diff=wrapA(Math.atan2(dx,dz)-c.h);if(customId==='mount-fuji-drift-1200'){let plan=scene.userData.fujiWater1234,deck=plan&&fujiDeckContext1266(c,plan);if(deck){let q=FujiDrift1200.sampleWater(plan,Math.min(deck.gravel?plan.land:plan.launch+12,deck.d+Math.max(12,c.v*.55)),deck.gravel?gravelLaneGoal1301(c,plan,deck,clamp(c.passOffset925||0,-12,12)):clamp(c.passOffset925||0,-10,10));diff=wrapA(Math.atan2(q.x-c.x,q.z-c.z)-c.h);}}let rustCap876=Infinity;if(customId==='islands-773'||(neonFlightTrack1055&&window.terrain769?.[c.idx]?.gap)){let air=!!window.terrain769?.[c.idx]?.gap,look=air?10:Math.max(4,Math.min(10,Math.round(c.v/7))),k=(c.idx+look)%N,p=P[k],near=P[(c.idx+3)%N],far=P[(c.idx+18)%N];let off888=clamp(c.passOffset925,-limit925,limit925);diff=wrapA(Math.atan2(p.x+NR[k].x*off888-c.x,p.z+NR[k].z*off888-c.z)-c.h);let bend=Math.abs(wrapA(Math.atan2(far.x-near.x,far.z-near.z)-Math.atan2(near.x-P[c.idx].x,near.z-P[c.idx].z)));rustCap876=air?Math.max(48,Math.min(92,100/(1+.85*bend+.5*Math.abs(diff)))):Math.max(32,Math.min(72,88/(1+1.4*bend+.8*Math.abs(diff))));}
 
   if(customId==='nurburgring-941'){let k=(c.idx+look950)%N,far=(c.idx+Math.min(16,look950+5))%N,bend=Math.abs(wrapA(Math.atan2(TN[far].x,TN[far].z)-Math.atan2(TN[c.idx].x,TN[c.idx].z)));rustCap876=Math.max(43,Math.min(84,84/(1+.85*bend+.45*Math.abs(diff))));if(c.passHold925>0&&ahead925)rustCap876=Math.min(89,rustCap876+7);}
   if(customId==='nurburgring-941'){
@@ -721,7 +750,7 @@ function stepWorld(world, pinp, dt){
   var cs=world.cars, i, j;for(var sh of cs)sh.shield521=Math.max(0,(sh.shield521||0)-dt);
   // Mild symmetric catch-up based on the next racer ahead, not the leader.
   for(i=0;i<cs.length;i++){var c=cs[i],gap=Infinity;for(j=0;j<cs.length;j++){var d=cs[j].prog-c.prog;if(d>0&&d<gap)gap=d;}var target=Number.isFinite(gap)?0.065*clamp((gap-8)/32,0,1):0;c.catchup=(c.catchup||0)+(target-(c.catchup||0))*(1-Math.exp(-1.5*dt));}
-  for (i=0;i<cs.length;i++){var rc=cs[i],rx=rc.x,rz=rc.z,oldLap967=rc.lap;stepCar(rc,rc.isBot?(weaponLab?NONE:botInput(rc,world)):pinp,dt,world);if(!rc.fujiTrail1217&&!rc.fujiLift1205&&!rc.waterRun1234&&!rc.fujiLanding1241&&!rc.fujiJustReturned1205)rampStep525(world,rc,rx,rz);timing967(world,rc,oldLap967,dt);}
+  for (i=0;i<cs.length;i++){var rc=cs[i],rx=rc.x,rz=rc.z,oldLap967=rc.lap;stepCar(rc,rc.isBot?(weaponLab?NONE:botInput(rc,world)):pinp,dt,world);if(!rc.fujiTrail1217&&!rc.fujiLift1205&&!rc.waterRun1234&&!rc.fujiDeck1266?.gravel&&!rc.fujiLanding1241&&!rc.fujiJustReturned1205)rampStep525(world,rc,rx,rz);timing967(world,rc,oldLap967,dt);}
   for(var pass=0;pass<3;pass++)for(i=0;i<cs.length;i++)for(j=i+1;j<cs.length;j++)resolveCarContact(cs[i],cs[j],false,pass===0);
   updateSlipstream(world,dt);
   singleWallStep680(world);hunterStep529(world,dt);inkStep550(world,dt);
