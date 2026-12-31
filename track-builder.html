@@ -406,6 +406,10 @@ function kaiju1261(T,host,plan,ground){
   if(Number.isFinite(scale)&&scale>=8&&q.w-radius>=40){found=true;break;}
  }
  if(!found)return;
+ // Open-ended cavern spanning both titan bypass lanes.
+ let cavern=new T.Group();cavern.name='Godzilla mountain cavern';cavern.position.set(q.x,floor,q.z);cavern.rotation.y=Math.atan2(q.tx,q.tz);host.add(cavern);
+ let rockGeo=new T.IcosahedronGeometry(1,1),rockMat=new T.MeshLambertMaterial({color:0x514b49,flatShading:true}),width=q.w+38,height=Math.max(scale*13.8,q.y-floor+85),depth=Math.max(130,scale*8);
+ for(let j=0;j<7;j++){let z=(j-3)*depth/3;for(let k=0;k<=12;k++){let a=k*Math.PI/12,x=Math.cos(a)*width,y=Math.sin(a)*height;let m=new T.Mesh(rockGeo,rockMat);m.position.set(x,y,z);m.scale.set(width*.22,height*.19,depth*.29);m.rotation.set(j*.43,k*.71,j*.24+k*.3);cavern.add(m);}}
  let root=new T.Group();root.name='Godzilla evolved quarry titan';root.position.set(q.x,floor-9,q.z);root.rotation.y=Math.atan2(-q.tx,-q.tz);root.scale.setScalar(scale);host.add(root);
  let body=new T.Group();root.add(body);
  let skin=new T.MeshLambertMaterial({color:0x303138}),scales=new T.MeshLambertMaterial({color:0x4c494f}),belly=new T.MeshLambertMaterial({color:0x575054}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0x303138}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0x16f5e5}),mouthMat=new T.MeshLambertMaterial({color:0x16f5e5,emissive:0x16f5e5,emissiveIntensity:.75});
