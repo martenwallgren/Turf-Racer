@@ -478,8 +478,15 @@ function cascadePlan1263(plan,ground,shore){
  for(let u of [.64,.62,.60,.58,.55,.50,.435]){let q=at(u),floor=ground(q.x,q.z).y,s=(q.y-floor+36)/10.25;if(Number.isFinite(s)&&s>=8&&q.w-s*2.7>=40){titan={u,q,floor,s};break;}}
  if(!titan)return null;
  let end=at(1),sea=plan.waterY,pool=titan.floor+8,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
- for(let l of [-80,-95,-65,-110]){let x=end.x-end.tz*l,z=end.z+end.tx*l,g=ground(x,z).y;if(g>baseY+90){source={x,z,y:g+3};break;}}
- if(!source)return null;
+ let bestSource=null;
+ for(let l of [-80,-95,-65,-110,-130,-150,60,90])for(let f of [0,25,50,80]){
+  let x=end.x-end.tz*l+end.tx*f,z=end.z+end.tx*l+end.tz*f,g=ground(x,z).y;
+  if(z>=base.z-22)continue;
+  if(!bestSource||g+4>bestSource.y)bestSource={x,z,y:g+4};
+  if(!source&&g>baseY+90)source={x,z,y:g+4};
+ }
+ if(!source)source=bestSource||{x:base.x+25,z:base.z-75,y:baseY+90};
+ if(source.y<baseY+55)source.y=baseY+55;
  let anchors=[[0,sea+.35],[.08,sea+5],[.16,sea+11],[.24,sea+25],[titan.u,pool],[.90,baseY]];
  function height(u){for(let i=1;i<anchors.length;i++)if(u<=anchors[i][0]){let a=anchors[i-1],b=anchors[i],f=fcl1214((u-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return baseY;}
  let rows=[];
@@ -494,16 +501,28 @@ function cascadeBuild1263(T,host,cascade,ground){
  if(!cascade)return;
  let {rows,source,titan,sea}=cascade,group=new T.Group();group.name='Fuji Godzilla waterfall and river';host.add(group);
  const time=()=>performance.now()*.001;
- function material(fall){return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock:{value:0},fall:{value:fall?1:0}},vertexShader:`varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 vUV;uniform float clock;uniform float fall;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
- void main(){vec2 p=vUV;float v=p.y-clock*(fall>.5?.80:.19);float n=noise(vec2(p.x*24.,v*9.));float n2=noise(vec2(p.x*53.+n*1.6,v*17.));float streak=noise(vec2(p.x*65.+n*.8,v*2.5));float waves=sin(v*66.+n*7.+p.x*12.)*.5+.5;float foam=smoothstep(.56,.83,n*.56+n2*.32+waves*.19);float edge=1.-smoothstep(.0,.11,min(p.x,1.-p.x));foam=max(foam,edge*.65);vec3 deep=mix(vec3(.045,.30,.40),vec3(.20,.58,.64),n);vec3 white=vec3(.83,.96,1.);vec3 c=mix(deep,white,foam*.9);if(fall>.5){float strands=smoothstep(.33,.86,streak*.67+n2*.33);c=mix(vec3(.25,.58,.68),white,.48+.49*strands);c=mix(c,white,smoothstep(.65,1.,p.y)*.45);}else{c+=vec3(.14,.20,.20)*pow(waves,9.)*.45;}gl_FragColor=vec4(c,1.);}`});}
- function sheet(name,v,uv,ix,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();let m=new T.Mesh(g,mat);m.name=name;m.onBeforeRender=()=>{mat.uniforms.clock.value=time();};group.add(m);return m;}
+ function material(fall){
+  const n=128,data=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   let x=i/n,y=j/n,a=x*6.283,b=y*6.283,flow=.5+.24*Math.sin(a*13+1.6*Math.sin(b*3))+.16*Math.sin(a*27+b*2)+.10*Math.cos(a*7-b*4);
+   let foam=fall?Math.max(.32,Math.min(1,flow+.26)):Math.max(0,Math.min(1,(flow-.49)*2.6+.15*Math.pow(.5+.5*Math.sin(b*11+Math.sin(a*8)*2),5)));
+   let c=fall?[86,162,183]:[23,125,167],white=[240,252,255],k=(j*n+i)*4;
+   for(let h=0;h<3;h++)data[k+h]=Math.round(c[h]+(white[h]-c[h])*foam);data[k+3]=255;
+  }
+  let tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;
+  if(T.SRGBColorSpace)tex.colorSpace=T.SRGBColorSpace;else if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
+  let mat=new T.MeshBasicMaterial({map:tex,color:0xffffff,side:T.DoubleSide,fog:false,depthWrite:true});
+  mat.userData.flowSpeed=fall?.86:.22;return mat;
+ }
+ function sheet(name,v,uv,ix,mat){
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+  let m=new T.Mesh(g,mat);m.name=name;m.frustumCulled=false;m.onBeforeRender=()=>{mat.map.offset.y=-(time()*mat.userData.flowSpeed)%1;};group.add(m);return m;
+ }
  let v=[],uv=[],ix=[],N=18,run=0;
- for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;v.push(q.x+l*q.w,q.y+.19*Math.sin(i*.8+j*1.7)*(1-Math.abs(l)),q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.19*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));if(q.u>=0&&Number.isFinite(actual))y=Math.max(y,actual+1.2);v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Continuous foaming river to sea',v,uv,ix,material(false));
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24;
- for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=27+(bottom.w-27)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y+Math.max(-8,Math.min(8,ground(source.x+l*27,source.z).y-source.y+3));fv.push(x,top+(bottom.y-top)*f,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=27+(bottom.w-27)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y+Math.max(-8,Math.min(8,ground(source.x+l*27,source.z).y-source.y+3));let y=top+(bottom.y-top)*f+.9,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,z);if(Number.isFinite(actual))y=Math.max(y,actual+1.5);fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Giant animated waterfall curtain',fv,fu,fi,material(true));
  let positions=[],params=[],sizes=[],seed=1263,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.45+rnd()*.8),.6+rnd()*1.7);sizes.push(2+rnd()*5);}}
@@ -512,8 +531,13 @@ function cascadeBuild1263(T,host,cascade,ground){
  let mouth=rows.at(-2);splash(mouth.x,sea+.4,mouth.z,27,19,100,10);
  for(let i=8;i<rows.length-8;i+=8){let p=rows[i];splash(p.x,p.y,p.z,p.w*.85,5,14,9);}
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('spray',new T.Float32BufferAttribute(params,4));geo.setAttribute('droplet',new T.Float32BufferAttribute(sizes,1));
- let mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{clock:{value:0}},vertexShader:`uniform float clock;attribute vec4 spray;attribute float droplet;varying float opacity;void main(){float f=fract(clock/spray.w+spray.x);vec3 p=position;p.xz+=vec2(cos(spray.y),sin(spray.y))*spray.z*f*.9;p.y+=sin(f*3.14159)*spray.z;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(droplet*430./max(12.,-mv.z),1.5,30.);opacity=sin(f*3.14159)*.80;}`,fragmentShader:`varying float opacity;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.13,1.,r))*opacity;if(a<.025)discard;gl_FragColor=vec4(.88,.97,1.,a);}`});
- let spray=new T.Points(geo,mat);spray.name='Waterfall impact and Godzilla foot spray';spray.frustumCulled=false;spray.onBeforeRender=()=>{mat.uniforms.clock.value=time();};group.add(spray);
+ let n=32,pixels=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){let k=(y*n+x)*4,r=Math.hypot((x+.5)/n*2-1,(y+.5)/n*2-1);pixels[k]=238;pixels[k+1]=250;pixels[k+2]=255;pixels[k+3]=Math.round(235*Math.pow(Math.max(0,1-r),1.25));}
+ let tex=new T.DataTexture(pixels,n,n,T.RGBAFormat);tex.needsUpdate=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;
+ let mat=new T.PointsMaterial({color:0xffffff,map:tex,size:8,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false});
+ let spray=new T.Points(geo,mat);spray.name='Waterfall impact and Godzilla foot spray';spray.frustumCulled=false;
+ let lastFrame=-1;function animate(){let t=time(),frame=Math.floor(t*24);if(frame===lastFrame)return;lastFrame=frame;let a=geo.attributes.position;for(let i=0;i<sizes.length;i++){let p=i*4,k=i*3,f=(t/params[p+3]+params[p])%1,angle=params[p+1],power=params[p+2];a.setXYZ(i,positions[k]+Math.cos(angle)*power*f*.9,positions[k+1]+Math.sin(f*Math.PI)*power+1,positions[k+2]+Math.sin(angle)*power*f*.9);}a.needsUpdate=true;}
+ animate();spray.onBeforeRender=animate;group.add(spray);
  host.userData.fujiCascade1263={waterfallHeight:source.y-bottom.y,riverRows:rows.length,sprayCount:sizes.length,pool:cascade.pool,mouth:{x:mouth.x,y:mouth.y,z:mouth.z}};
 }
 
@@ -608,7 +632,7 @@ function quarryLand1263(x,z){
  let y=p.y*(1-weight)+Math.min(p.y,bottom)*weight;return {...p,y,forest:p.forest*(1-weight),gravel:p.gravel*(1-weight),quarry:weight};
 }
 let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
- function land(x,z){let p=quarryLand1263(x,z),r=cascade1263?.channel(x,z);if(!r)return p;let y=p.y+(Math.min(p.y,r.y-6)-p.y)*r.weight;return {...p,y,forest:p.forest*(1-r.weight),gravel:p.gravel*(1-r.weight),river:r.weight};}
+ function land(x,z){let p=quarryLand1263(x,z),r=cascade1263?.channel(x,z);if(!r)return p;let y=p.y+(Math.min(p.y,r.y-16)-p.y)*r.weight;return {...p,y,forest:p.forest*(1-r.weight),gravel:p.gravel*(1-r.weight),river:r.weight};}
  let terrain=new T.PlaneGeometry(maxX-minX,maxZ-minZ,180,210);terrain.rotateX(-Math.PI/2);terrain.translate((maxX+minX)/2,0,(minZ+maxZ)/2);let pa=terrain.attributes.position,colors=[],heightSamples1218=new Float32Array(pa.count);for(let i=0;i<pa.count;i++){let x=pa.getX(i),z=pa.getZ(i),p=land(x,z);pa.setY(i,p.y);heightSamples1218[i]=p.y;let f=.45+.21*Math.sin(x*.047+z*.032)+.20*Math.cos(z*.063-x*.041)+.13*Math.sin(x*.27+z*.18),col=new T.Color(0x172b20).lerp(new T.Color(0x46523a),cl(f,0,1));if(p.d>65||p.ridgeMask>.15){let rock=cl(.52+.28*Math.sin(x*.013+z*.009)+.22*Math.sin(x*.12-z*.058),0,1);col.lerp(new T.Color(0x303a40).lerp(new T.Color(0x596068),cl(f,0,1)),rock*(.32+.54*p.ridgeMask));}if(p.forest>0)col.lerp(new T.Color(0x526c39).lerp(new T.Color(0x80914e),cl(f,0,1)),p.forest);if(p.gravel>0)col.lerp(new T.Color(0x9b8669).lerp(new T.Color(0xb7a58a),cl(f,0,1)),p.gravel);let sn=summitSnow(p.idx)*cl(1-(p.d-p.width-30)/130,0,1);let frost=new T.Color(0xc3d6e5).lerp(new T.Color(0xf4f8fc),cl(f,0,1));col.lerp(frost,sn*(1-p.gravel));if(p.quarry)col.lerp(new T.Color(0x454448).lerp(new T.Color(0x87817c),cl(f,0,1)),p.quarry);if(p.river)col.lerp(new T.Color(0x354a4b),p.river);colors.push(col.r,col.g,col.b);}host.userData.fujiOpenTerrain1218={minX,maxX,minZ,maxZ,nx:180,nz:210,heights:heightSamples1218};terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.computeVertexNormals();let gc=document.createElement('canvas');gc.width=gc.height=128;let gx=gc.getContext('2d'),gi=gx.createImageData(128,128);for(let i=0;i<gi.data.length;i+=4){let v=126+rnd()*85+24*Math.sin(i*.04);gi.data[i]=v;gi.data[i+1]=v;gi.data[i+2]=v;gi.data[i+3]=255;}gx.putImageData(gi,0,0);let gt=new T.CanvasTexture(gc);gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(78,100);host.add(new T.Mesh(terrain,new T.MeshLambertMaterial({map:gt,vertexColors:true,side:T.DoubleSide})));
 for(let s of [-1,1]){let v=[],ix=[],snowColors=[];for(let i=0;i<=n;i++){for(let off of [16,20,27,40]){let q=point(i,s*off,-.27),h=land(q[0],q[2]).y;q[1]=off===16?q[1]:off===20?q[1]-.7:Math.min(q[1]+(off-20)*.4,h+.1);v.push(...q);let c=new T.Color(0x4c5540).lerp(new T.Color(off===16?0xf1f6fc:off===20?0xe1eaf2:0xc9dce9),summitSnow(i%n));snowColors.push(c.r,c.g,c.b);}if(i&&!pts[i%n].editGap735&&!airRoad1214(i-1)&&!pts[i%n].fujiJump1207&&!pts[(i-1)%n].fujiJump1207&&!trailOpening1217(i%n,s*20)&&!trailOpening1217((i-1)%n,s*20))for(let k=0;k<3;k++){let a=(i-1)*4+k;ix.push(a,a+4,a+1,a+1,a+4,a+5);}}let m=mesh(v,ix,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.geometry.setAttribute('color',new T.Float32BufferAttribute(snowColors,3));}
 let trees=[],maples=[],rocks=[],posts=[],lamps=[],dummy=new T.Object3D();for(let i=0;i<n;i+=2)for(let s of [-1,1])for(let j=0;j<2;j++){if(pts[i].fujiJump1207||pts[i].fujiTunnel1207)continue;let q=point(i,s*(21+j*26+rnd()*12),0),p=land(q[0],q[2]);if(p.d<20)continue;let row=[q[0],p.y,q[2],20+rnd()*25,rnd()*6.28];(rnd()<(i>=45&&i<field1219.bottom?.56:pts[i].fujiForest1207?.72:.10)?maples:trees).push(row);}
