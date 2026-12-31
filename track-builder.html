@@ -184,7 +184,7 @@ function waterPlan1234(T,input,originalMarina=false){
  for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?entryY:phase===2?exitY:lowFlight1241(u);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15)*(0.85+0.15*Math.cos(u*Math.PI*4)):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
  let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;let rampPlan={waterY,entryY,exitY,launch,land,rampLength,roadPoints:pts};for(let p of samples){if(p.phase===1)continue;p.y=deckHeight1242(rampPlan,p,p.d);if(p.phase===2)p.y=landingRide1242(rampPlan,p.y);}
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
- let gates=[];let count=5;for(let k=0;k<count;k++){let inset=Math.min(110,(land-launch)*.18),d=launch+inset+(land-launch-2*inset)*k/(count-1),p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:[0,14,-16,11,0][k],alt:[0,2,0,3,0][k]});}
+ let gates=[];for(let u of [.09,.23,.39,.59,.76,.90]){let d=launch+(land-launch)*u,p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:0,alt:0});}
  // Locate the overturned vehicle relative to the actual pier, not a fixed point index.
  let closure1257=null;
  if(!originalMarina){
