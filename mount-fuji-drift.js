@@ -391,7 +391,7 @@ function kaiju1261(T,host,plan,ground){
  if(!found)return;
  let root=new T.Group();root.name='Godzilla evolved quarry titan';root.position.set(q.x,floor-9,q.z);root.rotation.y=Math.atan2(-q.tx,-q.tz);root.scale.setScalar(scale);host.add(root);
  let body=new T.Group();root.add(body);
- let skin=new T.MeshLambertMaterial({color:0x303138}),scales=new T.MeshLambertMaterial({color:0x4c494f}),belly=new T.MeshLambertMaterial({color:0x575054}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0x303138}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0xff8cbd}),mouthMat=new T.MeshLambertMaterial({color:0x641d36});
+ let skin=new T.MeshLambertMaterial({color:0x303138}),scales=new T.MeshLambertMaterial({color:0x4c494f}),belly=new T.MeshLambertMaterial({color:0x575054}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0x303138}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0x16f5e5}),mouthMat=new T.MeshLambertMaterial({color:0x16f5e5,emissive:0x16f5e5,emissiveIntensity:.75});
  let sphere=new T.IcosahedronGeometry(1,2),faceted=new T.IcosahedronGeometry(1,0),cone=new T.ConeGeometry(1,1,7);
  function part(parent,geo,mat,x,y,z,sx,sy,sz){let m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
  function oval(p,mat,x,y,z,a,b,c){return part(p,sphere,mat,x,y,z,a,b,c);}
@@ -413,9 +413,9 @@ function kaiju1261(T,host,plan,ground){
  let neck=new T.Group();neck.position.set(0,8.15,.64);body.add(neck);oval(neck,skin,0,.26,.38,1.12,1.18,1.09);
  let head=new T.Group();head.position.set(0,1.05,.65);neck.add(head);
  oval(head,skin,0,.26,.25,1.13,.91,1.37);oval(head,skin,0,.06,1.22,.84,.48,1.16);oval(head,dark,0,-.19,1.13,.72,.24,1.04);
- let jaw=new T.Group();jaw.position.set(0,-.35,.04);head.add(jaw);oval(jaw,skin,0,-.13,1.01,.81,.30,1.23);oval(jaw,mouthMat,0,.10,1.02,.66,.08,1.06);
+ let jaw=new T.Group();jaw.position.set(0,-.35,.04);head.add(jaw);oval(jaw,skin,0,-.13,1.01,.81,.30,1.23);oval(jaw,mouthMat,0,.10,1.02,.66,.08,1.06);oval(head,mouthMat,0,-.29,1.04,.52,.24,.63);let eyeBeams=[],eyeGlow=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending}),eyeCore=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.94,depthWrite:false});
  for(let side of [-1,1]){
-  oval(head,eye,side*.82,.33,.79,.19,.12,.25);let brow=oval(head,skin,side*.77,.53,.74,.34,.21,.53);brow.rotation.z=side*-.22;
+  oval(head,eye,side*.92,.34,1.02,.24,.17,.28);oval(head,eyeGlow,side*.93,.34,1.03,.34,.25,.38);let laser=new T.Group();laser.position.set(side*.94,.34,1.20);laser.rotation.x=Math.PI/2;head.add(laser);for(let [r,mat] of [[.13,eyeGlow],[.048,eyeCore]]){let m=new T.Mesh(new T.CylinderGeometry(r*.55,r,1,7),mat);m.position.y=.5;laser.add(m);}laser.visible=false;eyeBeams.push(laser);let brow=oval(head,skin,side*.77,.53,.74,.34,.21,.53);brow.rotation.z=side*-.22;
   for(let k=0;k<8;k++){let z=.35+k*.23,x=side*(.66-.10*k/7);let u=part(head,cone,tooth,x,-.36,z,.11,.29,.12);u.rotation.z=Math.PI;part(jaw,cone,tooth,x,.20,z,.10,.26,.11);}
   for(let k=0;k<2;k++)oval(head,dark,side*(.25+k*.11),.18,2.18,.08,.08,.13);
  }
@@ -432,10 +432,10 @@ function kaiju1261(T,host,plan,ground){
  for(let k=0;k<240;k++){let y=2.8+rnd()*5.0,a=rnd()*Math.PI*2,r=1.55+.48*Math.sin((y-3)/5*Math.PI);let x=Math.sin(a)*r,z=Math.cos(a)*r*.77;rows.push([x,y,z,.13+rnd()*.22,a]);}
  let armor=new T.InstancedMesh(faceted,scales,rows.length),o=new T.Object3D();rows.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[3]*.71,p[3]*.52);o.rotation.set(0,p[4],.15);o.updateMatrix();armor.setMatrixAt(i,o.matrix);});armor.instanceMatrix.needsUpdate=true;body.add(armor);
  let beam=new T.Group();beam.name='Godzilla atomic breath';host.add(beam);beam.visible=false;
- let glow=new T.MeshBasicMaterial({color:0xff3d70,transparent:true,opacity:.43,depthWrite:false,blending:T.AdditiveBlending}),core=new T.MeshBasicMaterial({color:0xfff0cc,transparent:true,opacity:.92,depthWrite:false});
+ let glow=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.34,depthWrite:false,blending:T.AdditiveBlending}),core=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.90,depthWrite:false});
  for(let [r,mat] of [[11,glow],[4.3,core]]){let m=new T.Mesh(new T.CylinderGeometry(r*.55,r,1,10,1),mat);m.position.y=.5;beam.add(m);}
- let charge=part(head,sphere,tip,0,-.22,1.94,.34,.34,.34);charge.visible=false;
- let state={root,body,neck,head,jaw,muzzle,beam,charge,pink,arms,legs,joints,d,radius:radius+5,pass:radius+25,time:0,attackId:0,phase:0,beamA:new T.Vector3(),beamB:new T.Vector3(),aim:new T.Vector3(),tmp:new T.Vector3(),dir:new T.Vector3()};
+ let flames=[];for(let i=0;i<9;i++){let m=new T.Mesh(new T.ConeGeometry(1,1,7),glow);beam.add(m);flames.push(m);}let charge=part(head,sphere,tip,0,-.22,1.94,.25,.25,.25);charge.visible=true;
+ let state={root,body,neck,head,jaw,muzzle,beam,charge,pink,arms,legs,joints,eye,eyeGlow,eyeCore,eyeBeams,mouthMat,glow,core,tip,flames,scale,white:new T.Color(0xffffff),d,radius:radius+5,pass:radius+25,time:0,attackId:0,phase:0,beamA:new T.Vector3(),beamB:new T.Vector3(),aim:new T.Vector3(),tmp:new T.Vector3(),dir:new T.Vector3()};
  host.userData.fujiKaiju1261=state;
  // Shift the two nearby boost portals away from the central obstacle.
  // Keep existing portal models and their gate checks in sync; the creature is the only new obstacle.
@@ -443,7 +443,7 @@ function kaiju1261(T,host,plan,ground){
 }
 function kaijuTick1261(T,host,cars,dt){
  let k=host.userData.fujiKaiju1261;if(!k)return;
- k.time+=Math.min(.1,Math.max(0,dt||0));let t=k.time;
+ k.time+=Math.min(.1,Math.max(0,dt||0));let t=k.time;let leader=null;for(let c of cars||[])if(!leader||(c.prog??-Infinity)>(leader.prog??-Infinity))leader=c;let color=leader?.teamColor??0x16f5e5;for(let mat of [k.eye,k.eyeGlow,k.eyeCore,k.glow,k.core,k.tip,k.mouthMat])mat.color.setHex(color);k.mouthMat.emissive.setHex(color);k.mouthMat.emissiveIntensity=k.phase===2?1.8:.75;k.core.color.lerp(k.white,.35);k.eyeCore.color.lerp(k.white,.22);
  k.body.rotation.z=.025*Math.sin(t*1.15);k.body.position.y=.055*Math.sin(t*1.7);
  k.arms.forEach((a,i)=>{a.rotation.x=.16*Math.sin(t*1.25+i*1.8);a.rotation.z=(i?1:-1)*.07*Math.sin(t*.9);});
  k.joints.forEach((j,i)=>{j.rotation.y=.12*Math.sin(t*1.35-i*.48);});
@@ -456,7 +456,7 @@ function kaijuTick1261(T,host,cars,dt){
  let local=k.root.worldToLocal(k.tmp.copy(k.phase?k.aim:target?k.dir.set(target.x,target.y,target.z):k.dir.set(k.root.position.x,k.root.position.y+180,k.root.position.z+200)));
  let yaw=Math.max(-1.6,Math.min(1.6,Math.atan2(local.x,local.z-.7))),pitch=Math.max(-.62,Math.min(.48,-Math.atan2(local.y-9.2,Math.hypot(local.x,local.z-.7))));
  k.neck.rotation.y+=(yaw-k.neck.rotation.y)*(1-Math.exp(-4*dt));k.head.rotation.x+=(pitch-k.head.rotation.x)*(1-Math.exp(-4*dt));k.jaw.rotation.x=(k.phase===2?.62:k.phase===1?.26:.12)+.04*Math.sin(t*3);
- k.charge.visible=k.phase===1;k.charge.scale.setScalar(.24+.27*Math.max(0,elapsed));k.beam.visible=k.phase===2;
+ k.charge.visible=true;k.charge.scale.setScalar(k.phase===1?.24+.27*Math.min(1.3,Math.max(0,elapsed)):k.phase===2?.52:.16);k.beam.visible=k.phase===2;k.eyeBeams.forEach((g,i)=>{g.visible=k.phase===2;g.scale.set(1+.15*Math.sin(t*37+i),170/k.scale,1+.12*Math.cos(t*33+i));});k.flames.forEach((m,i)=>{let a=t*24+i*2.39,r=3.5+3*Math.sin(t*17+i);m.position.set(Math.sin(a)*r,.07+i*.085,Math.cos(a)*r);m.scale.set(3.5+i*.48,.14+.03*Math.sin(t*26+i),3.5+i*.48);});
  if(k.beam.visible){k.root.updateMatrixWorld(true);k.muzzle.getWorldPosition(k.beamA);k.muzzle.getWorldQuaternion(k.beam.quaternion);k.dir.set(0,0,1).applyQuaternion(k.beam.quaternion);k.beamB.copy(k.beamA).addScaledVector(k.dir,235);k.beam.position.copy(k.beamA);k.beam.quaternion.setFromUnitVectors(k.tmp.set(0,1,0),k.dir);k.beam.scale.set(1+.15*Math.sin(t*47),235,1+.12*Math.sin(t*36));}
 }
 function kaijuAvoid1261(k,run,old,dt,side){
@@ -477,7 +477,7 @@ function cascadePlan1263(plan,ground,shore){
  let span=plan.land-plan.lakeLand,at=u=>sampleWater1234(plan,plan.lakeLand+span*u),titan=null;
  for(let u of [.64,.62,.60,.58,.55,.50,.435]){let q=at(u),floor=ground(q.x,q.z).y,s=(q.y-floor+36)/10.25;if(Number.isFinite(s)&&s>=8&&q.w-s*2.7>=40){titan={u,q,floor,s};break;}}
  if(!titan)return null;
- let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*3.85,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
+ let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*4.38,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
  // Red-line route: the stream runs diagonally away from the hairpin on the mountain side.
  let road=plan.roadPoints,tip=road[Math.min(road.length-2,plan.end+2)],originX=tip.x-128,originZ=tip.z-20;
  source={x:originX,z:originZ,y:Math.max(baseY+145,ground(originX,originZ).y+3)};
@@ -488,12 +488,15 @@ function cascadePlan1263(plan,ground,shore){
  }
  function clearance(x,z){let best=Infinity;for(let [a,b] of live){let dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));best=Math.min(best,Math.hypot(x-a.x-dx*f,z-a.z-dz*f)-(a.w||15)*(1-f)-(b.w||15)*f);}return best;}
 
+ // Keep the fall and upper rapids on the mountain side of every retained road.
+ function away(x,z,w){let best={x,z},score=clearance(x,z);for(let j=1;j<=28&&score<w+17;j++){let xx=x-j*8,c=clearance(xx,z);if(c>score){best={x:xx,z};score=c;}}return {...best,room:score};}
+ let safeSource=away(source.x,source.z,41);source.x=safeSource.x;source.z=safeSource.z;source.y=Math.max(baseY+145,ground(source.x,source.z).y+3);
  let anchors=[[0,sea+.35],[.08,sea+5],[.16,sea+11],[.24,sea+30],[titan.u-.075,pool-7],[titan.u,pool],[titan.u+.075,pool+5],[.90,baseY]];
  function height(u){for(let i=1;i<anchors.length;i++)if(u<=anchors[i][0]){let a=anchors[i-1],b=anchors[i],f=fcl1214((u-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return baseY;}
  let rows=[];
- for(let i=0;i<120;i++){let u=.90*(1-i/120),q=at(u),offset=84*(1-fs1214(u/.32)),x=q.x-q.tz*offset,z=q.z+q.tx*offset,w=31+88*Math.exp(-Math.pow((u-titan.u)/.24,2))+22*Math.pow(Math.sin(Math.PI*u/.9),2);
+ for(let i=0;i<120;i++){let u=.90*(1-i/120),q=at(u),offset=84*(1-fs1214(u/.32)),x=q.x-q.tz*offset,z=q.z+q.tx*offset,w=31+152*Math.exp(-Math.pow((u-titan.u)/.20,2))+22*Math.pow(Math.sin(Math.PI*u/.9),2);
   if(i===0)w=48;else w=48+(w-48)*fs1214(i/15);
-  let bend=1-fs1214(i/19);x-=12*bend;
+  let bend=1-fs1214(i/19);x-=12*bend;if(i<25){let q0=away(x,z,Math.min(w,48));x+=(q0.x-x)*(1-fs1214(i/25));}w=Math.min(w,Math.max(9,clearance(x,z)-12));
   if(i&&z<=rows.at(-1).z)continue;
   rows.push({x,z,y:height(u),w,u});
  }
@@ -509,7 +512,7 @@ function cascadePlan1263(plan,ground,shore){
  for(let i=0;i<upper.length;i++){let q=upper[i],a=upper[Math.max(0,i-1)],b=upper[Math.min(upper.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
   if(i)ud+=Math.hypot(q.x-a.x,q.z-a.z);q.d=ud;
   let nx=-dz/L,nz=dx/L;if(i===0){nx=1;nz=0;}
-  q.nx=nx;q.nz=nz;q.w=41-12*fs1214(ud/70);q.y=source.y+ud*.21+3*fs1214(ud/25);
+  q.nx=nx;q.nz=nz;q.w=41-12*fs1214(ud/70);if(i){let a=away(q.x,q.z,q.w);q.x=a.x;q.z=a.z;}q.w=Math.max(9,Math.min(q.w,clearance(q.x,q.z)-14));q.y=source.y+ud*.21+3*fs1214(ud/25);
  }
  function upstream(x,z){
   if(x>source.x+90||z>source.z+45||x<Math.min(...upper.map(q=>q.x))-95||z<Math.min(...upper.map(q=>q.z))-95)return null;
@@ -517,7 +520,9 @@ function cascadePlan1263(plan,ground,shore){
   if(!out||out.edge>46||out.i===1&&out.raw<-.05)return null;return out;
  }
 
- return {rows,source,titan,baseY,pool,sea,channel,upper,upstream};
+ let fall=[];for(let i=0;i<=28;i++){let f=i/28,curve=f*f*.50+f*.50,bottom=rows[0],x=source.x+(bottom.x-source.x)*curve,z=source.z+(bottom.z-source.z)*curve,w=upper[0].w+(bottom.w-upper[0].w)*f;if(i&&i<28){let a=away(x,z,w);x=a.x;z=a.z;}fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottom.y-source.y)*f});}
+ function fallBed(x,z){let best=Infinity,out=null;for(let i=1;i<fall.length;i++){let a=fall[i-1],b=fall[i],dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),d=Math.hypot(x-a.x-dx*f,z-a.z-dz*f);if(d<best){best=d;let w=a.w+(b.w-a.w)*f;out={edge:d-w,y:a.y+(b.y-a.y)*f};}}return out&&out.edge<30?out:null;}
+ return {rows,source,titan,baseY,pool,sea,channel,upper,upstream,fall,fallBed,clearance};
 }
 function cascadeBuild1263(T,host,cascade,ground){
  if(!cascade)return;
@@ -537,11 +542,11 @@ function cascadeBuild1263(T,host,cascade,ground){
   mat.userData.flowSpeed=fall?.86:.22;return mat;
  }
  function sheet(name,v,uv,ix,mat){
-  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));let safe=[];let ok=[];for(let i=0;i<v.length;i+=3)ok.push(cascade.clearance(v[i],v[i+2])>6);for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]])safe.push(ix[i],ix[i+1],ix[i+2]);g.setIndex(safe);g.computeVertexNormals();
   let m=new T.Mesh(g,mat);m.name=name;m.frustumCulled=false;m.onBeforeRender=()=>{mat.map.offset.y=-(time()*mat.userData.flowSpeed)%1;};group.add(m);return m;
  }
  let v=[],uv=[],ix=[],N=18,run=0;
- for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.19*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));if(q.u>=0&&Number.isFinite(actual))y=Math.max(y,actual+1.2);v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.12*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Continuous foaming river to sea',v,uv,ix,material(false));
  for(let side of [-1,1]){
   let bv=[],bi=[],bc=[],R=5,grid=host.userData.fujiOpenTerrain1218;
@@ -557,11 +562,11 @@ function cascadeBuild1263(T,host,cascade,ground){
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(bv,3));g.setAttribute('color',new T.Float32BufferAttribute(bc,3));g.setIndex(bi);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.name='Solid rocky riverbank '+side;group.add(m);
  }
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24;
- for(let i=0;i<=M;i++){let f=i/M,curve=f*f*.50+f*.50;for(let j=0;j<=K;j++){let l=j/K*2-1,w=41+(bottom.w-41)*f,x=source.x+(bottom.x-source.x)*curve+l*w,z=source.z+(bottom.z-source.z)*curve+Math.sin(j*.83+i*.52)*1.5*Math.sin(Math.PI*f),top=source.y;let y=top+(bottom.y-top)*f+.9,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,z);if(Number.isFinite(actual))y=Math.max(y,actual+1.5);fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];for(let j=0;j<=K;j++){let l=j/K*2-1,x=q.x+l*q.w,z=q.z+Math.sin(j*.83+i*.52)*.5*Math.sin(Math.PI*f);let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Giant animated waterfall curtain',fv,fu,fi,material(true));
  // Upper rapids and rock banks sit next to the road, not across or beneath it.
  let up=cascade.upper,grid=host.userData.fujiOpenTerrain1218,uv2=[],v2=[],ix2=[],S=24;
- for(let i=0;i<up.length;i++){let q=up[i];for(let j=0;j<=S;j++){let f=j/S,l=f*2-1,x=q.x+q.nx*l*q.w,z=q.z+q.nz*l*q.w,actual=terrainSample1218(grid,x,z),y=Math.max(q.y+.9,Number.isFinite(actual)?actual+1.5:-Infinity);v2.push(x,y,z);uv2.push(f,-q.d/90);if(i&&j){let a=(i-1)*(S+1)+j-1,b=a+S+1;ix2.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<up.length;i++){let q=up[i];for(let j=0;j<=S;j++){let f=j/S,l=f*2-1,x=q.x+q.nx*l*q.w,z=q.z+q.nz*l*q.w,actual=terrainSample1218(grid,x,z),y=q.y+.65;v2.push(x,y,z);uv2.push(f,-q.d/90);if(i&&j){let a=(i-1)*(S+1)+j-1,b=a+S+1;ix2.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Upstream mountain rapids beside road',v2,uv2,ix2,material(false));
  for(let side of [-1,1]){let vv=[],ii=[],cc=[],R=4;for(let i=0;i<up.length;i++){let q=up[i];for(let j=0;j<R;j++){let off=[0,5,14,30][j],x=q.x+side*q.nx*(q.w+off),z=q.z+side*q.nz*(q.w+off),actual=terrainSample1218(grid,x,z)??ground(x,z).y;
  let y=j===3?actual-.3:Math.max(actual+.15,q.y+[1.1,7,9,0][j]);vv.push(x,y,z);let c=new T.Color(0x514b49).lerp(new T.Color(0x8a8278),.4+.22*Math.sin(i*.72+j*1.6));cc.push(c.r,c.g,c.b);if(i&&j){let a=(i-1)*R+j-1,b=a+R;ii.push(a,b,a+1,a+1,b,b+1);}}}
@@ -570,12 +575,12 @@ function cascadeBuild1263(T,host,cascade,ground){
  let rockGeo=new T.IcosahedronGeometry(1,0),rockMat=new T.MeshLambertMaterial({color:0x716963}),rocks=new T.InstancedMesh(rockGeo,rockMat,Math.floor(up.length/5)),o=new T.Object3D();
  for(let i=0;i<rocks.count;i++){let q=up[Math.min(up.length-2,i*5+3)],l=Math.sin(i*2.7)*q.w*.58;o.position.set(q.x+q.nx*l,q.y-1,q.z+q.nz*l);o.scale.set(6+3*Math.sin(i*1.8)**2,5+2*Math.cos(i*2.1)**2,7+2*Math.cos(i)**2);o.rotation.set(.2*Math.sin(i),i*1.9,.15*Math.cos(i));o.updateMatrix();rocks.setMatrixAt(i,o.matrix);}rocks.instanceMatrix.needsUpdate=true;rocks.name='Upstream rapid boulders';group.add(rocks);
  let positions=[],params=[],sizes=[],seed=1265,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.50+rnd()*.72),.8+rnd()*1.7);sizes.push(3+rnd()*8);}}
- splash(bottom.x,bottom.y,bottom.z,65,30,640,87);
+ function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.50+rnd()*.72),.8+rnd()*1.7);sizes.push(1+rnd()*3);}}
+ splash(bottom.x,bottom.y,bottom.z,55,26,420,17);
  let k=titan.q,s=titan.s,flightGap=k.y-cascade.pool;
- splash(k.x,cascade.pool,k.z,Math.min(105,s*3.5),Math.min(70,s*2.4),650,58);
+ splash(k.x,cascade.pool,k.z,Math.min(145,s*4.6),Math.min(90,s*3),440,12);
  // Tall spray on both sides: the outside edges reach the flight corridor.
- for(let side of [-1,1]){let l=side*Math.min(k.w-16,s*2.9+9),x=k.x-k.tz*l,z=k.z+k.tx*l;splash(x,cascade.pool,z,24,39,480,Math.max(45,flightGap*1.06));}
+ for(let side of [-1,1]){let l=side*Math.min(k.w-16,s*2.9+9),x=k.x-k.tz*l,z=k.z+k.tx*l;splash(x,cascade.pool,z,30,45,240,Math.min(14,Math.max(7,flightGap*.12)));}
  let mouth=rows.at(-2);splash(mouth.x,sea+.4,mouth.z,37,22,150,18);
  for(let i=2;i<up.length;i+=5){let q=up[i];splash(q.x,q.y,q.z,Math.min(12,q.w*.55),8,12,11);}
  for(let i=6;i<rows.length-6;i+=6){let p=rows[i];splash(p.x,p.y,p.z,p.w*.88,8,22,20);}
@@ -583,14 +588,14 @@ function cascadeBuild1263(T,host,cascade,ground){
  let n=32,pixels=new Uint8Array(n*n*4);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let k=(y*n+x)*4,r=Math.hypot((x+.5)/n*2-1,(y+.5)/n*2-1);pixels[k]=238;pixels[k+1]=250;pixels[k+2]=255;pixels[k+3]=Math.round(235*Math.pow(Math.max(0,1-r),1.25));}
  let tex=new T.DataTexture(pixels,n,n,T.RGBAFormat);tex.needsUpdate=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;
- let mat=new T.PointsMaterial({color:0xffffff,map:tex,size:15,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false});
+ let mat=new T.PointsMaterial({color:0xffffff,map:tex,size:4.2,opacity:.30,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false});
  let spray=new T.Points(geo,mat);spray.name='Waterfall impact and Godzilla foot spray';spray.frustumCulled=false;
- let lastFrame=-1;function animate(){let t=time(),frame=Math.floor(t*24);if(frame===lastFrame)return;lastFrame=frame;let a=geo.attributes.position;for(let i=0;i<sizes.length;i++){let p=i*4,k=i*3,f=(t/params[p+3]+params[p])%1,angle=params[p+1],power=params[p+2];a.setXYZ(i,positions[k]+Math.cos(angle)*power*f*.9,positions[k+1]+Math.sin(f*Math.PI)*power+1,positions[k+2]+Math.sin(angle)*power*f*.9);}a.needsUpdate=true;}
+ let lastFrame=-1;function animate(){let t=time(),frame=Math.floor(t*24);if(frame===lastFrame)return;lastFrame=frame;let a=geo.attributes.position;for(let i=0;i<sizes.length;i++){let p=i*4,k=i*3,f=(t/params[p+3]+params[p])%1,angle=params[p+1],power=params[p+2];a.setXYZ(i,positions[k]+Math.cos(angle)*power*f*.9,positions[k+1]+Math.sin(f*Math.PI)*power*.70+.5,positions[k+2]+Math.sin(angle)*power*f*.9);}a.needsUpdate=true;}
  animate();spray.onBeforeRender=animate;group.add(spray);
  let mistGeo=new T.BufferGeometry(),mistN=Math.ceil(sizes.length/4),mistPos=new Float32Array(mistN*3);mistGeo.setAttribute('position',new T.BufferAttribute(mistPos,3));
- let mist=new T.Points(mistGeo,new T.PointsMaterial({color:0xe9f9ff,map:tex,size:48,opacity:.22,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false}));mist.name='Tall soft waterfall spray mist';mist.frustumCulled=false;
- function mistFrame(){animate();let a=geo.attributes.position,b=mistGeo.attributes.position;for(let i=0;i<mistN;i++){let j=Math.min(i*4,a.count-1);b.setXYZ(i,a.getX(j),a.getY(j)+4,a.getZ(j));}b.needsUpdate=true;}mistFrame();mist.onBeforeRender=mistFrame;group.add(mist);
- host.userData.fujiCascade1263={waterfallHeight:source.y-bottom.y,upstreamRows:up.length,upstreamLength:up.at(-1).d,riverRows:rows.length,sprayCount:sizes.length,mistCount:mistN,pool:cascade.pool,waistHeight:titan.floor-3+titan.s*3.85,mouth:{x:mouth.x,y:mouth.y,z:mouth.z}};
+ let mist=new T.Points(mistGeo,new T.PointsMaterial({color:0xe9f9ff,map:tex,size:23,opacity:.12,transparent:true,depthWrite:false,sizeAttenuation:true,fog:false}));mist.name='Tall soft waterfall spray mist';mist.frustumCulled=false;
+ function mistFrame(){animate();let a=geo.attributes.position,b=mistGeo.attributes.position;for(let i=0;i<mistN;i++){let j=Math.min(i*4,a.count-1);b.setXYZ(i,a.getX(j),a.getY(j)+.8,a.getZ(j));}b.needsUpdate=true;}mistFrame();mist.onBeforeRender=mistFrame;group.add(mist);
+ host.userData.fujiCascade1263={waterfallHeight:source.y-bottom.y,upstreamRows:up.length,upstreamLength:up.at(-1).d,riverRows:rows.length,sprayCount:sizes.length,mistCount:mistN,pool:cascade.pool,waistHeight:titan.floor-3+titan.s*4.38,mouth:{x:mouth.x,y:mouth.y,z:mouth.z}};
 }
 
 function environment(T,host,input){let pts=withoutTunnel1227({points:input}).points,last=pts.at(-1),first=pts[0];if(Math.hypot(last.x-first.x,last.z-first.z)<.01)pts.pop();let n=pts.length,seed=1200,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},cl=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=[0],normal=[];for(let i=0;i<n;i++){let a=pts[(i+n-1)%n],b=pts[(i+1)%n],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;normal.push([-dz/L,dx/L]);if(i)dist[i]=dist[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);}
@@ -685,7 +690,7 @@ function quarryLand1263(x,z){
 }
 let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
  function land(x,z){
- let p=quarryLand1263(x,z),up=cascade1263?.upstream(x,z),r=cascade1263?.channel(x,z);
+ let p=quarryLand1263(x,z),up=cascade1263?.upstream(x,z),r=cascade1263?.channel(x,z),fall=cascade1263?.fallBed(x,z);if(fall&&cascade1263.clearance(x,z)>9&&!up&&!r){let f=1-fs1214((fall.edge-2)/23);p={...p,y:p.y+(Math.min(p.y,fall.y-13)-p.y)*f,forest:p.forest*(1-f),gravel:p.gravel*(1-f),quarry:Math.max(p.quarry||0,f)};}
  if(up||r){let n=nearest(x,z);if(!inQuarry1260(n.idx)&&n.d<n.width+8)return p;}
  if(up){let n=nearest(x,z),safe=fs1214((n.d-n.width-7)/14);
   let edge=up.edge,weight=(1-fs1214((edge-4)/37))*safe,target=edge<0?up.y-9:up.y+4+8*fs1214(edge/20);
