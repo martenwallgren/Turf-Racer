@@ -520,10 +520,10 @@ function cascadePlan1263(plan,ground,shore){
   if(!out||out.edge>46||out.i===1&&out.raw<-.05)return null;return out;
  }
 
- // v1274: retain the marked source and basin but form a rounded crest and a steep free-falling curtain.
+ // v1275: short approach to the lip, then an almost vertical waterfall down into the original basin.
  let fall=[],bottomFall=rows[0],horizontal=Math.hypot(bottomFall.x-source.x,bottomFall.z-source.z);
  for(let i=0;i<=28;i++){
-  let f=i/28,curve=.98*(1-Math.pow(1-f,2.7))+.02*f,drop=Math.pow(f,1.8);
+  let f=i/28,curve=.995*(1-Math.pow(1-f,9))+.005*f,drop=Math.pow(f,2.1);
   let x=source.x+(bottomFall.x-source.x)*curve,z=source.z+(bottomFall.z-source.z)*curve,w=upper[0].w+(bottomFall.w-upper[0].w)*fs1214(f);
   if(i&&i<28){let a=away(x,z,w);x+=(a.x-x)*(1-fs1214((curve-.88)/.12));}
   fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottomFall.y-source.y)*drop,drop});
@@ -572,7 +572,7 @@ function cascadeBuild1263(T,host,cascade,ground){
  }
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24,fallRun=0;
  for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];if(i){let p=cascade.fall[i-1];fallRun+=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);}for(let j=0;j<=K;j++){let l=j/K*2-1,flutter=Math.sin(j*.83+i*.52)*.65*Math.sin(Math.PI*f),x=q.x+l*q.w*q.nx-flutter*q.nz,z=q.z+l*q.w*q.nz+flutter*q.nx;let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,fallRun/100);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
- sheet('Steep free-falling waterfall curtain',fv,fu,fi,material(true));
+ sheet('Near-vertical free-falling waterfall curtain',fv,fu,fi,material(true));
  // Upper rapids and rock banks sit next to the road, not across or beneath it.
  let up=cascade.upper,grid=host.userData.fujiOpenTerrain1218,uv2=[],v2=[],ix2=[],S=24;
  for(let i=0;i<up.length;i++){let q=up[i];for(let j=0;j<=S;j++){let f=j/S,l=f*2-1,x=q.x+q.nx*l*q.w,z=q.z+q.nz*l*q.w,actual=terrainSample1218(grid,x,z),y=q.y+.65;v2.push(x,y,z);uv2.push(f,-q.d/90);if(i&&j){let a=(i-1)*(S+1)+j-1,b=a+S+1;ix2.push(a,b,a+1,a+1,b,b+1);}}}
