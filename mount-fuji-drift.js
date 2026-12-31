@@ -261,7 +261,23 @@ function gravelLanes1301(plan,d,titan){
  if(near<200){let l=Math.min(w-6,Math.max(9,titan.pass||30));return [-l,l];}
  return [-Math.min(12,w*.48),Math.min(12,w*.48)];
 }
+function waterSurface1303(plan,d){let p=sampleWater1234(plan,d);return p.y-3.4*fs1214((plan.land-d)/35);}
+function buildMountainWater1303(T,host,plan){
+ let lo=plan.gravelStart1301,hi=plan.land,steps=Math.max(1,Math.ceil((hi-lo)/3)),v=[],uv=[],ix=[];
+ let cv=document.createElement('canvas');cv.width=cv.height=128;let ctx=cv.getContext('2d'),im=ctx.createImageData(128,128);
+ for(let j=0;j<128;j++)for(let i=0;i<128;i++){let x=i*Math.PI/64,z=j*Math.PI/64,w=.5+.24*Math.sin(x*5+Math.sin(z*3)*1.3)+.15*Math.sin(z*9+x*3)+.09*Math.cos(x*13-z*7),f=Math.pow(Math.max(0,(w-.69)/.31),2),k=(j*128+i)*4;im.data[k]=24+35*w+145*f;im.data[k+1]=80+53*w+95*f;im.data[k+2]=99+64*w+82*f;im.data[k+3]=255;}
+ ctx.putImageData(im,0,0);let tex=new T.CanvasTexture(cv);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
+ let edgeV=[],edgeI=[];
+ for(let i=0;i<=steps;i++){let d=lo+(hi-lo)*i/steps,p=sampleWater1234(plan,d),y=waterSurface1303(plan,d);
+  for(let j=0;j<=8;j++){let l=p.w*(j/4-1),q=sampleWater1234(plan,d,l);v.push(q.x,y,q.z);uv.push(l/32,d/42);if(i&&j){let a=(i-1)*9+j-1,b=i*9+j-1;ix.push(a,a+1,b,a+1,b+1,b);}}
+  for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*p.w);edgeV.push(q.x,y+.25,q.z,q.x,y-13,q.z);}if(i)for(let k of [0,2]){let a=(i-1)*4+k,b=i*4+k;edgeI.push(a,a+1,b,a+1,b+1,b);}
+ }
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
+ let mat=new T.MeshPhongMaterial({map:tex,color:0xffffff,specular:0x9bd6e2,shininess:85,side:T.DoubleSide});let m=new T.Mesh(geo,mat);m.name='Low flowing mountain river racing surface';m.onBeforeRender=()=>{tex.offset.y=(performance.now()*.00033)%1;};host.add(m);
+ let eg=new T.BufferGeometry();eg.setAttribute('position',new T.Float32BufferAttribute(edgeV,3));eg.setIndex(edgeI);eg.computeVertexNormals();let edge=new T.Mesh(eg,new T.MeshLambertMaterial({color:0x494542,side:T.DoubleSide}));edge.name='Rocky river bed sides';host.add(edge);
+}
 function buildGravel1301(T,host,plan){
+ if(plan.mountainWater1303){buildMountainWater1303(T,host,plan);return;}
  const lo=plan.gravelStart1301,hi=plan.land;
  let cv=document.createElement('canvas');cv.width=cv.height=128;let ctx=cv.getContext('2d');ctx.fillStyle='#41403e';ctx.fillRect(0,0,128,128);
  let seed=1301;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -276,12 +292,12 @@ function buildGravel1301(T,host,plan){
 function gravelRocksBuild1302(T,host,plan){
  if(!plan?.gravelRocks1302?.length)return;
  let geo=new T.IcosahedronGeometry(1,1);
- for(let [i,p] of plan.gravelRocks1302.entries()){let m=new T.Mesh(geo,new T.MeshLambertMaterial({color:[0x57524d,0x6a625c,0x464448][i%3],flatShading:true}));m.position.set(p.x,p.y+p.r*.45,p.z);m.scale.set(p.r,p.r*.95,p.r*.86);m.rotation.set(.16+i*.3,i*1.9,.25-i*.13);m.name='Solid gravel obstacle '+(i+1);host.add(m);}
+ for(let [i,p] of plan.gravelRocks1302.entries()){let m=new T.Mesh(geo,new T.MeshLambertMaterial({color:[0x57524d,0x6a625c,0x464448][i%3],flatShading:true}));m.position.set(p.x,p.y+p.r*.45,p.z);m.scale.set(p.r,p.r*.95,p.r*.86);m.rotation.set(.16+i*.3,i*1.9,.25-i*.13);m.name='Solid river boulder '+(i+1);host.add(m);}
 }
 function gravelBoostBuild1301(T,host,plan,titan){
  if(!plan||!Number.isFinite(plan.gravelStart1301))return;
  let v=[],ix=[],lo=plan.gravelStart1301,hi=plan.land;plan.gravelBoosts1301=[];
- for(let d=lo+23;d<hi-25;d+=48){for(let lane of gravelLanes1301(plan,d,titan)){if(plan.gravelRocks1302?.some(r=>Math.abs(r.d-d-10)<r.r+18&&Math.abs(r.lane-lane)<r.r+7))continue;let w=4.5,len=7;plan.gravelBoosts1301.push({d,lane,w});for(let j=0;j<3;j++){let k=v.length/3;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let q=sampleWater1234(plan,d+j*8+a*len,lane+b*w);v.push(q.x,q.y+.16,q.z);}ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}}}
+ for(let d=lo+23;d<hi-25;d+=48){for(let lane of gravelLanes1301(plan,d,titan)){if(plan.gravelRocks1302?.some(r=>Math.abs(r.d-d-10)<r.r+18&&Math.abs(r.lane-lane)<r.r+7))continue;let w=4.5,len=7;plan.gravelBoosts1301.push({d,lane,w});for(let j=0;j<3;j++){let k=v.length/3;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let q=sampleWater1234(plan,d+j*8+a*len,lane+b*w);v.push(q.x,(plan.mountainWater1303?waterSurface1303(plan,d+j*8+a*len):q.y)+.16,q.z);}ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}}}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);let m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));m.name='Functional gravel boost arrow rows';host.add(m);
 }
 function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
@@ -767,7 +783,7 @@ let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
   plan.originalTitan1302=cascade1263.titan;
   function riverHeight(u){for(let i=1;i<rows.length;i++)if(u<=rows[i].u){let a=rows[i-1],b=rows[i],f=fcl1214((u-a.u)/Math.max(.0001,b.u-a.u));return a.y+(b.y-a.y)*f;}return rows.at(-1).y;}
   for(let p of plan.samples){if(p.d<lo||p.d>plan.land)continue;let u=(p.d-lo)/span,entry=fs1214(u/.13),exit=fs1214((1-u)/.24),old=p.y,target=riverHeight(u)+2.4; p.y=old+(Math.min(old,target)-old)*entry*exit;}
-  plan.gravelLow1302=true;
+  plan.gravelLow1302=true;plan.mountainWater1303=true;
   plan.gravelRocks1302=[];
   for(let [u,side,radius] of [[.20,-1,10],[.32,1,13],[.44,-1,11],[.76,1,13],[.85,-1,10]]){
    let d=lo+span*u,q=sampleWater1234(plan,d);if(Math.abs(u-cascade1263.titan.u)<.115||q.w<radius*2+12)continue;
@@ -1112,5 +1128,5 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 return shadow;
 }
-G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301};
+G.FujiDrift1200={ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
 })(window);
