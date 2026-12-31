@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1261"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1262"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -1638,7 +1638,7 @@ function emitDriftFX(m,c,dt){
       p.spark=spark;p.boosted=boosted;
       p.vx=(Math.random()-0.5)*3-Math.sin(c.h)*(boosted?10:3);
       p.vz=(Math.random()-0.5)*3-Math.cos(c.h)*(boosted?10:3);p.vy=spark?2+Math.random()*4:boosted?0.8:1.6;
-      p.m.material.color.setHex(customId==='islands-773'&&!spark?(boosted?0xb0b0b0:0xc9c9c9):neonFlightTrack1055?(spark?0xe2e2e2:boosted?0xb0b0b0:0xc9c9c9):color);if(nurb&&!boosted&&!spark&&!charged)p.m.material.color.lerp(new THREE.Color(0xc9c9c4),c.drift?.68*(1-charge):.68);p.m.material.opacity=spark?1:rust?.55:0.85;p.m.visible=true;p.m.scale.setScalar(spark?0.55:rust?.95:boosted?2.3:1.5);
+      p.m.material.color.setHex(customId==='mount-fuji-drift-1200'?(c.drift?color:spark?0xe2e2e2:boosted?0xb0b0b0:0xc9c9c9):customId==='islands-773'&&!spark?(boosted?0xb0b0b0:0xc9c9c9):neonFlightTrack1055?(spark?0xe2e2e2:boosted?0xb0b0b0:0xc9c9c9):color);if(nurb&&!boosted&&!spark&&!charged)p.m.material.color.lerp(new THREE.Color(0xc9c9c4),c.drift?.68*(1-charge):.68);p.m.material.opacity=spark?1:rust?.55:0.85;p.m.visible=true;p.m.scale.setScalar(spark?0.55:rust?.95:boosted?2.3:1.5);
     }
   }
 }
@@ -1984,7 +1984,7 @@ function frame(t){
   var sky=scene.getObjectByName('sky'); sky.position.copy(cam.position);
   // hud
   var rk2=rank(); elPos.textContent=((state==='done'||state==='finishRide')?finishPos:rk2)+'/'+total;
-  elLap.textContent=clamp(pl.lap+1,1,LAPS)+'/'+LAPS;let bestEl967=document.getElementById('bestLap967');if(bestEl967){bestEl967.parentElement.style.display=customId==='powder-928'||neonFlightTrack1055?'none':'';let bestText967=raceClock967(world.record967);if(bestEl967.textContent!==bestText967)bestEl967.textContent=bestText967;}if(state==='done'&&performance.now()>(world.resultUpdate967||0)){world.resultUpdate967=performance.now()+400;refreshResults967(world);}if(state==='done'&&world.watch969)watchInventory972(world);
+  elLap.textContent=clamp(pl.lap+1,1,LAPS)+'/'+LAPS;let bestEl967=document.getElementById('bestLap967');if(bestEl967){bestEl967.parentElement.style.display=customId==='powder-928'||customId==='mount-fuji-drift-1200'||neonFlightTrack1055?'none':'';let bestText967=raceClock967(world.record967);if(bestEl967.textContent!==bestText967)bestEl967.textContent=bestText967;}if(state==='done'&&performance.now()>(world.resultUpdate967||0)){world.resultUpdate967=performance.now()+400;refreshResults967(world);}if(state==='done'&&world.watch969)watchInventory972(world);
   if(!weaponLab&&pl.lap===LAPS-1 && pl.lap>lastAnnouncedLap){lastAnnouncedLap=pl.lap;lapNotice.textContent='Sista varvet!';lapNotice.classList.remove('show');void lapNotice.offsetWidth;lapNotice.classList.add('show');}
   db.style.setProperty('--c', clamp(pl.charge/2.4,0,1)*100+'%');
   ib.classList.toggle('has',!!pl.item);
