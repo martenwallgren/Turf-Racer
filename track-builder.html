@@ -171,17 +171,12 @@ function waterPlan1234(T,input,originalMarina=false){
  function bez(a,b,c,d){let q=new T.CubicBezierCurve3(a,b,c,d);q.arcLengthDivisions=1200;q.updateArcLengths();return q;}
  let h1=Math.min(38,Math.hypot(A.x-a.x,A.z-a.z)*.30),h2=Math.min(38,Math.hypot(B.x-c.x,B.z-c.z)*.30);
  let first=bez(V(a.x,a.z),V(a.x+ta.x*h1,a.z+ta.z*h1),V(A.x,A.z-h1),A),last=bez(B,V(B.x,B.z-h2),V(c.x-tc.x*h2,c.z-tc.z*h2),V(c.x,c.z));
- // Broad U: straight outward legs, rounded ninety-degree ends, nearly flat outer sweep.
- let flight=new T.CurvePath(),L=V(A.x,deep-radius),R=V(B.x,deep-radius),C=V(A.x+sign*radius,deep),D=V(B.x-sign*radius,deep),k=.5522847498;
- flight.add(new T.LineCurve3(A,L));
- flight.add(bez(L,V(L.x,L.z+radius*k),V(C.x-sign*radius*k,C.z),C));
- flight.add(new T.LineCurve3(C,D));
- flight.add(bez(D,V(D.x+sign*radius*k,D.z),V(R.x,R.z+radius*k),R));
- flight.add(new T.LineCurve3(R,B));
+ // Winding harbor course: alternating sweepers and a long final ramp approach.
+ let flight=new T.CatmullRomCurve3([A,V(A.x, A.z+reach*.48),V(A.x+sign*gap*.18,deep),V(A.x+sign*gap*.39,deep-reach*.29),V(A.x+sign*gap*.65,deep+reach*.13),V(B.x+sign*gap*.12,deep-reach*.12),V(B.x-sign*gap*.09,B.z+reach*.52),B],false,'centripetal');flight.arcLengthDivisions=1600;flight.updateArcLengths();
  let crash=Math.min(j-3,originalMarina?Math.max(oldEntry+3,best.i+1):i+3);
  // The truck sits after the branch has separated, not across the wooden deck.
  for(let k=crash;originalMarina&&k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
- let flightWidth=Math.min(53,radius*.68,gap*.22);
+ let flightWidth=Math.min(38,radius*.56,gap*.16);
  let samples=[],length=0;const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
  // Keep the launch deck high, but make the return pier a continuous submerged slipway.
  function deckHeight1239(curve,exit){let h=exit?c.y:a.y;for(let k=0;k<=80;k++){let p=curve.getPointAt(exit?1-k/80:k/80),q=roadEdge1237(pts,p.x,p.z);if(q.signed>=0){h=q.y;break;}}return Math.max(waterY+5,h);}
@@ -271,7 +266,7 @@ function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
   const A=sampleWater1234(plan,plan.launch),B=sampleWater1234(plan,plan.land),left=Math.min(A.x,B.x),right=Math.max(A.x,B.x),deep=Math.max(...plan.samples.filter(p=>p.phase===1).map(p=>p.z)),docks=[],boats=[],quay=[];
   function clear(x,z,pad=0){return plan.samples.every(p=>Math.hypot(x-p.x,z-p.z)>p.w+pad+5);}
   function safe(x,z,rx,rz){for(let dx of [-rx,0,rx])for(let dz of [-rz,0,rz])if(!clear(x+dx,z+dz,2))return false;return true;}
-  for(let f of [.20,.40,.60,.80]){
+  for(let f of [.12,.26,.40,.54,.68,.82,.92]){
    let x=left+(right-left)*f,s=shore(x);if(s===null||!Number.isFinite(s))continue;
    let start=s+6,end=start;for(let z=start;z<Math.min(start+120,deep-15);z+=2){if(!safe(x,z,5,1))break;end=z;}
    if(end-start>=34)docks.push({x,start,end,w:7.6});
@@ -285,6 +280,9 @@ function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
    }
   }
   if(docks.length>1){let l=docks[0].x-7,r=docks.at(-1).x+7;for(let x=l;x<r;x+=5){let nx=Math.min(r,x+5),s=shore(x),t=shore(nx);if(Number.isFinite(s)&&Number.isFinite(t)&&safe((x+nx)/2,(s+t)/2+6,3,7))quay.push({x,z:s+6,nx,nz:t+6});}}
+  // Populate both sides of the course with moored and offshore vessels.
+  let types=['ferry','fishing','sail','motor','ferry','motor'],seed=1277,rr=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let k=0;k<260&&boats.length<32;k++){let x=left-85+rr()*(right-left+170),z=Math.min(A.z,B.z)-10+rr()*(deep-Math.min(A.z,B.z)+90),type=types[k%types.length],large=k%4===0,w=large?18:type==='ferry'?12:7,l=large?48:type==='ferry'?32:18,s=shore(x);if(!Number.isFinite(s)||z-l/2<s+8||!safe(x,z,w/2+5,l/2+5)||docks.some(p=>Math.abs(p.x-x)<w/2+p.w/2+5&&z+l/2>p.start&&z-l/2<p.end)||boats.some(p=>Math.abs(p.x-x)<(p.w+w)/2+5&&Math.abs(p.z-z)<(p.l+l)/2+6))continue;boats.push({x,z,w,l,type,side:k%2?1:-1});}
   return {docks,boats,quay};
  }
 
@@ -758,7 +756,7 @@ let trees=[],maples=[],rocks=[],posts=[],lamps=[],dummy=new T.Object3D();for(let
 for(let i=0;i<1350;i++){let x=minX+rnd()*(maxX-minX),z=minZ+rnd()*(maxZ-minZ),p=land(x,z);if(p.d<(pts[nearest(x,z).idx]?.w||14)+9||p.d>230)continue;let row=[x,p.y,z,14+rnd()*26,rnd()*6.28];(rnd()<.09?maples:trees).push(row);if(rnd()<.18)rocks.push([x,p.y-3,z,9+rnd()*24,rnd()*6.28]);}
 // Filter after the seeded generation, preserving the existing layout outside the summit.
 function clearSummit(p,rock){if(!templeClear1244(p[0],p[2],rock?p[3]*1.3:p[3]*.5))return false;let near=nearest(p[0],p[2]),radius=rock?p[3]*1.05:p[3]*.50;if(summitSnow(near.idx)>.08&&near.d<near.width+(rock?radius+8:105+radius))return false;for(let i=Math.max(0,summitStart-20);i<n-1&&dist[i]-summitD<850;i++){if(summitSnow(i)<.08)continue;let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,t=cl(((p[0]-a.x)*dx+(p[2]-a.z)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(p[0]-a.x-dx*t,p[2]-a.z-dz*t),w=(a.w||14)*(1-t)+(b.w||14)*t;if(d<w+radius+(rock?7:75))return false;}return true;}function returnClear1214(p,rock){let r=nearest(p[0],p[2]);return r.d>r.width+(rock?p[3]*1.05+3:Math.max(4,p[3]*.26));}// Clear the complete meadow including canopy overhang and rocks; preserve forest outside.
-function trailClear1217(p,rock){if(land(p[0],p[2]).quarry>.08)return false;if(!pierClear1234(p[0],p[2],rock?Math.min(30,p[3]):4))return false;if(wet1229(p[0],p[2],rock?Math.min(35,p[3]):5)||village1229.some(h=>Math.hypot(h.x-p[0],h.z-p[2])<h.radius+(rock?p[3]*.65:3)))return false;let q=fieldInfo1219(field1219,p[0],p[2]);return !q||q.signed>(rock?p[3]*1.05+9:Math.max(7,p[3]*.35));}
+function trailClear1217(p,rock){let shore=shoreZ1229(p[0]);if(shore!==null&&p[2]>shore-110&&p[2]<shore+20)return false;if(land(p[0],p[2]).quarry>.08)return false;if(!pierClear1234(p[0],p[2],rock?Math.min(30,p[3]):4))return false;if(wet1229(p[0],p[2],rock?Math.min(35,p[3]):5)||village1229.some(h=>Math.hypot(h.x-p[0],h.z-p[2])<h.radius+(rock?p[3]*.65:3)))return false;let q=fieldInfo1219(field1219,p[0],p[2]);return !q||q.signed>(rock?p[3]*1.05+9:Math.max(7,p[3]*.35));}
 let originalTrees=trees,originalMaples=maples,originalRocks=rocks;trees=trees.filter(p=>clearSummit(p,false)&&returnClear1214(p,false)&&trailClear1217(p,false));maples=maples.filter(p=>clearSummit(p,false)&&returnClear1214(p,false)&&trailClear1217(p,false));rocks=rocks.filter(p=>clearSummit(p,true)&&returnClear1214(p,true)&&trailClear1217(p,true));
 // Isolated trees with matching trunk colliders.
 let fieldTrees1219=[],grid1219=host.userData.fujiOpenTerrain1218;
@@ -924,7 +922,7 @@ let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229
 
  // Low-poly working harbor: one instanced batch per material and geometry, no dynamic lights.
  let marina1243=harborLayout1243(waterPlan1234(T,pts,true),shoreZ1229);
- if(marina1243.docks.length){
+ if(marina1243.docks.length||marina1243.boats.length){
   let y=waterY1229,parts=new Map(),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.5,1,8),ring=new T.TorusGeometry(.5,.12,5,12);
   let hv=[],hi=[],outline=[[-.36,-.5],[.36,-.5],[.5,-.22],[.48,.13],[.32,.37],[0,.5],[-.32,.37],[-.48,.13],[-.5,-.22]];
   for(let [scale,yy] of [[.67,-.5],[1,.5]])for(let [x,z] of outline)hv.push(x*scale,yy,z*scale);
@@ -933,6 +931,7 @@ let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229
   let sail=new T.BufferGeometry();sail.setAttribute('position',new T.Float32BufferAttribute([0,0,-.52,0,1,.02,.15,.22,-.22,0,0,.62,0,.88,.04,.12,.17,.34],3));sail.setIndex([0,2,1,1,2,0,3,4,5,5,4,3]);sail.computeVertexNormals();
   function add(geo,color,x,yy,z,w,h,d,yaw=0,rx=0,rz=0,lit=false){let key=geo.uuid+':'+color+':'+lit;if(!parts.has(key))parts.set(key,{geo,color,lit,rows:[]});parts.get(key).rows.push([x,yy,z,w,h,d,yaw,rx,rz]);}
   const timber=0x9c6a43,edge=0x5b4032,cream=0xffe6c6,steel=0x45535e,glass=0x29495d;
+  for(let j=0;j<marina1243.quay.length;j+=5){let q=marina1243.quay[j],x=q.x,z=q.z;if(marina1243.docks.some(p=>Math.abs(p.x-x)<10))continue;add(box,0xb99875,x,y+4.8,z,12,5,8);add(box,0x394550,x,y+7.6,z,13,.7,9);for(let dx of [-3,3])add(box,0xffd39b,x+dx,y+5.1,z+4.1,2,2,.15,0,0,0,true);}
   for(let q of marina1243.quay){let dx=q.nx-q.x,dz=q.nz-q.z,L=Math.hypot(dx,dz),a=Math.atan2(dx,dz),x=(q.x+q.nx)/2,z=(q.z+q.nz)/2;add(box,0x776b66,x,y+.55,z,12,3,L+.2,a);add(box,0xc5a17b,x,y+2.15,z,12.5,.4,L+.25,a);add(box,edge,x,y+2.4,z+5.5,1,.22,L+.3,a+Math.PI/2);}
   for(let [i,p] of marina1243.docks.entries()){
    dockRows1229.push({x:p.x,z:p.start,length:p.end-p.start});
@@ -943,7 +942,7 @@ let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229
    }
    for(let k=0;k<3;k++)add(box,[0x9d6943,0x476976,0xb77b38][k],p.x-1.6+k*1.35,y+2.9,p.start+4,1.15,1.4,1.4);
    // Small harbor office and fish market on the shore promenade, outside the pier entrances.
-   if(i%2===0){let xx=p.x+11,zz=shoreZ1229(xx)+6;if(marina1243.quay.some(q=>Math.abs(q.x-xx)<5)){add(box,0xbd9370,xx,y+4.85,zz,10,5,8);add(box,0x3c4656,xx,y+7.7,zz-2.1,10.8,.5,4.8,0,.32);add(box,0x3c4656,xx,y+7.7,zz+2.1,10.8,.5,4.8,0,-.32);for(let dx of [-3,0,3])add(box,0xffc583,xx+dx,y+5.3,zz+4.04,1.8,1.8,.13,0,0,0,true);add(box,0x674634,xx,y+3.9,zz+4.08,1.6,3.2,.18);}}
+   if(true){let xx=p.x+11,zz=shoreZ1229(xx)+6;if(marina1243.quay.some(q=>Math.abs(q.x-xx)<5)){add(box,0xbd9370,xx,y+4.85,zz,10,5,8);add(box,0x3c4656,xx,y+7.7,zz-2.1,10.8,.5,4.8,0,.32);add(box,0x3c4656,xx,y+7.7,zz+2.1,10.8,.5,4.8,0,-.32);for(let dx of [-3,0,3])add(box,0xffc583,xx+dx,y+5.3,zz+4.04,1.8,1.8,.13,0,0,0,true);add(box,0x674634,xx,y+3.9,zz+4.08,1.6,3.2,.18);}}
   }
   for(let [i,b] of marina1243.boats.entries()){
    let {x,z,w,l,type}=b,heading=b.side>0?Math.PI:0,col=[0x235f8b,0x9e473a,0x3e766a,0xe3aa54,0x457a9f][i%5];
