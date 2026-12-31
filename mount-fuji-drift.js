@@ -232,8 +232,8 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
   let touch=Math.min(pts.length-6,base.end+106),end=touch+3,c=pts[touch],a=pts[touch-1],b=pts[touch+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
   let B=sampleWater1234(base,base.land),curve=new T.CubicBezierCurve3(new T.Vector3(B.x,0,B.z),new T.Vector3(B.x+B.tx*330+105,0,B.z+B.tz*330),new T.Vector3(c.x-dx/L*255,0,c.z-dz/L*255),new T.Vector3(c.x,0,c.z));
   curve.arcLengthDivisions=1200;curve.updateArcLengths();
-  let total=curve.getLength(),n=Math.ceil(total/3),samples=base.samples.filter(p=>p.d<=base.land).map(p=>({...p})),start=samples.at(-1),startY=Math.max(start.y,base.waterY+42),climbStart=base.land-110;
-  for(let p of samples)if(p.d>climbStart)p.y+= (startY-start.y)*fs1214((p.d-climbStart)/110);
+  let total=curve.getLength(),n=Math.ceil(total/3),samples=base.samples.filter(p=>p.d<=base.land).map(p=>({...p})),start=samples.at(-1),startY=Math.max(start.y,base.waterY+42),climbStart=base.land-155;
+  let rampLow=base.waterY+3.4;for(let p of samples)if(p.d>=climbStart){let u=fcl1214((p.d-climbStart)/155);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}
   start.y=startY;
   let d=start.d,land=0;
   for(let k=1;k<=n;k++){
@@ -253,7 +253,7 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
   // Final approach converges to the exact road altitude, without a last-frame drop.
   let mergeLen=100;for(let k=last-1;k>=first&&land-samples[k].d<mergeLen;k--){let q=samples[k],f=fs1214((land-q.d)/mergeLen),roadY=c.y-(land-q.d)*.24;q.y=roadY+(q.y-roadY)*f;}
   for(let k=touch+1;k<=end;k++){let p=pts[k],prev=samples.at(-1),a=pts[k-1],b=pts[k+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;d+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,z:p.z,y:p.y,d,w:p.w||15,phase:2,tx:dx/L,tz:dz/L,heading:Math.atan2(dx,dz)});}
-  let plan={...base,samples,length:d,land,end,climbStart,lakeLand:base.land,flightClimb:true,exitY:pts[end].y,roadPoints:pts,oldLakePlan:base};
+  for(let p of samples)if(p.d>=climbStart&&p.d<=base.land){let u=fcl1214((p.d-climbStart)/155);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}let plan={...base,samples,length:d,land,end,climbStart,rampStart:climbStart,rampEnd:base.land,lakeLand:base.land,flightClimb:true,exitY:pts[end].y,roadPoints:pts,oldLakePlan:base};
   let gates=base.gates.filter(g=>g.d<climbStart-20).map(g=>({...g}));for(let [u,offset] of [[.13,-10],[.29,38],[.46,-46],[.63,38],[.79,-18],[.91,0]]){let dd=base.land+(land-base.land)*u,p=sampleWater1234(plan,dd);gates.push({...p,d:dd,offset,alt:0});}
   plan.gates=gates;return plan;
  }
@@ -317,7 +317,15 @@ function buildWater1234(T,host,pts,plan){
  let barricade=plan.closure1257?.barrier||pts[Math.min(pts.length-2,plan.crash+1)],bt=pts[Math.min(pts.length-1,plan.crash+2)],ba=plan.closure1257?Math.atan2(barricade.tx,barricade.tz):Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
  for(let l=-bw+1;l<bw;l+=3.8){let x=barricade.x+Math.cos(ba)*l,z=barricade.z-Math.sin(ba)*l;part(0x323236,box,x,barricade.y+.45,z,3.8,.9,1.7,ba);part(Math.round((l+bw)/3.8)%2?0xff542b:0xffe6c6,box,x,barricade.y+1.6,z,3.8,1.4,.65,ba);part(0xff9f22,box,x,barricade.y+2.55,z,.55,.5,.55,0,0,true);}
  for(let [key,g] of batches){let m=new T.InstancedMesh(g.geo,g.mat,g.rows.length);g.rows.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;group.add(m);}
- if(activePlan.flightClimb){let marks=[],geo=new T.SphereGeometry(1,8,6),mat=new T.MeshBasicMaterial({color:0x75eeff,transparent:true,opacity:.88});for(let d=activePlan.climbStart+10;d<activePlan.land-8;d+=18){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*p.w);marks.push(q);}}let m=new T.InstancedMesh(geo,mat,marks.length);for(let i=0;i<marks.length;i++){let p=marks[i];dummy.position.set(p.x,p.y+1,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1.7,1.7,1.7);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);}m.instanceMatrix.needsUpdate=true;m.name='Wide climbing air corridor boundaries';group.add(m);}
+ if(activePlan.flightClimb){
+ let v=[],ix=[],colors=[],lo=activePlan.rampStart,hi=activePlan.rampEnd;
+ for(let d=lo;d<hi-.001;d=Math.min(hi,d+2.2)){let next=Math.min(hi,d+2.2),col=new T.Color(plankColors[Math.floor((d-lo)/2.2)%3]),k=v.length/3;
+ for(let [dd,side] of [[d,-1],[d,1],[next,1],[next,-1]]){let p=sampleWater1234(activePlan,dd),q=sampleWater1234(activePlan,dd,side*p.w);v.push(q.x,q.y+.075,q.z);colors.push(col.r,col.g,col.b);}
+ ix.push(k,k+1,k+2,k,k+2,k+3);
+ }
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));deck.name='Extended wooden takeoff ramp';group.add(deck);
+ for(let d=lo+8;d<hi;d+=12){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*(p.w-1));let height=Math.max(2,q.y-waterY+4),post=new T.Mesh(cyl,new T.MeshLambertMaterial({color:wood}));post.position.set(q.x,q.y-height/2,q.z);post.scale.set(1.5,height,1.5);group.add(post);}}
+ }
  activePlan.portalModels=activePlan.gates.map((p,i)=>{let q=sampleWater1234(activePlan,p.d,p.offset);return gateModel1234(T,group,q.x,q.y+2+p.alt,q.z,q.tx,q.tz,i,p.alt);});host.userData.fujiWater1234=activePlan;
 }
 
