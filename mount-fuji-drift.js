@@ -479,24 +479,24 @@ function cascadePlan1263(plan,ground,shore){
  if(!titan)return null;
  let end=at(1),sea=plan.waterY,pool=titan.floor-3+titan.s*4.38,base=at(.90),baseY=Math.max(pool+18,Math.min(base.y-45,ground(base.x,base.z).y+7)),source=null;
  // Red-line route: the stream runs diagonally away from the hairpin on the mountain side.
- let road=plan.roadPoints,tip=road[Math.min(road.length-2,plan.end+2)],originX=tip.x-128,originZ=tip.z-20;
+ let road=plan.roadPoints,tip=road[Math.min(road.length-2,plan.end+2)],originX=base.x+205,originZ=base.z-310;
  source={x:originX,z:originZ,y:Math.max(baseY+145,ground(originX,originZ).y+3)};
  // Measure clearance to every surviving road segment, including the first landing bend.
  let live=[];for(let i=0;i<road.length-1;i++){if(i>=plan.oldLakePlan.end+1&&i<plan.end-3)continue;
-  let a=road[i],b=road[i+1];if(Math.max(a.x,b.x)<originX-520||Math.min(a.x,b.x)>originX+220||Math.max(a.z,b.z)<originZ-300||Math.min(a.z,b.z)>originZ+290)continue;
+  let a=road[i],b=road[i+1];if(Math.max(a.x,b.x)<Math.min(originX,base.x)-460||Math.min(a.x,b.x)>Math.max(originX,base.x)+380||Math.max(a.z,b.z)<originZ-250||Math.min(a.z,b.z)>Math.max(base.z,titan.q.z)+380)continue;
   live.push([a,b]);
  }
  function clearance(x,z){let best=Infinity;for(let [a,b] of live){let dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));best=Math.min(best,Math.hypot(x-a.x-dx*f,z-a.z-dz*f)-(a.w||15)*(1-f)-(b.w||15)*f);}return best;}
 
  // Keep the fall and upper rapids on the mountain side of every retained road.
- function away(x,z,w){let best={x,z},score=clearance(x,z);for(let j=1;j<=28&&score<w+17;j++){let xx=x-j*8,c=clearance(xx,z);if(c>score){best={x:xx,z};score=c;}}return {...best,room:score};}
+ function away(x,z,w){let best={x,z},score=clearance(x,z);for(let j=1;j<=28&&score<w+17;j++){let xx=x+j*8,c=clearance(xx,z);if(c>score){best={x:xx,z};score=c;}}return {...best,room:score};}
  let safeSource=away(source.x,source.z,41);source.x=safeSource.x;source.z=safeSource.z;source.y=Math.max(baseY+145,ground(source.x,source.z).y+3);
  let anchors=[[0,sea+.35],[.08,sea+5],[.16,sea+11],[.24,sea+30],[titan.u-.075,pool-7],[titan.u,pool],[titan.u+.075,pool+5],[.90,baseY]];
  function height(u){for(let i=1;i<anchors.length;i++)if(u<=anchors[i][0]){let a=anchors[i-1],b=anchors[i],f=fcl1214((u-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*f;}return baseY;}
  let rows=[];
  for(let i=0;i<120;i++){let u=.90*(1-i/120),q=at(u),offset=84*(1-fs1214(u/.32)),x=q.x-q.tz*offset,z=q.z+q.tx*offset,w=31+152*Math.exp(-Math.pow((u-titan.u)/.20,2))+22*Math.pow(Math.sin(Math.PI*u/.9),2);
   if(i===0)w=48;else w=48+(w-48)*fs1214(i/15);
-  let bend=1-fs1214(i/19);x-=12*bend;if(i<25){let q0=away(x,z,Math.min(w,48));x+=(q0.x-x)*(1-fs1214(i/25));}w=Math.min(w,Math.max(9,clearance(x,z)-12));
+  let bend=1-fs1214(i/19);x+=18*bend;if(i<15){let q0=away(x,z,Math.min(w,48));x+=(q0.x-x)*(1-fs1214(i/15));}w=Math.min(w,Math.max(9,clearance(x,z)-12));
   if(i&&z<=rows.at(-1).z)continue;
   rows.push({x,z,y:height(u),w,u});
  }
@@ -504,23 +504,24 @@ function cascadePlan1263(plan,ground,shore){
  function channel(x,z){if(z<rows[0].z-2||z>rows.at(-1).z+2)return null;let lo=0,hi=rows.length-1;while(hi-lo>1){let mid=(lo+hi)>>1;if(rows[mid].z<z)lo=mid;else hi=mid;}let a=rows[lo],b=rows[hi],f=fcl1214((z-a.z)/Math.max(.001,b.z-a.z)),cx=a.x+(b.x-a.x)*f,w=a.w+(b.w-a.w)*f,y=a.y+(b.y-a.y)*f,edge=Math.abs(x-cx)-w;if(edge>275)return null;return {y,w,edge,cx,u:a.u+(b.u-a.u)*f,weight:1-fs1214((edge-4)/14)};}
  
  // Follow the annotated diagonal: stay on one side of the road, not the two hairpin interiors.
- let upper=[],anchorsUp=[[0,0],[-8,-17],[-42,-20],[-90,-23],[-145,-26],[-202,-39],[-258,-65],[-310,-100],[-352,-125]].map(([x,z])=>({x:source.x+x,z:source.z+z}));
+ let upper=[],anchorsUp=[[0,0],[12,-18],[29,-42],[49,-73],[64,-105]].map(([x,z])=>({x:source.x+x,z:source.z+z}));
  for(let i=0;i<anchorsUp.length-1;i++){let a=anchorsUp[i],b=anchorsUp[i+1],n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/4));for(let j=0;j<n;j++){let f=j/n;upper.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f});}}
  upper.push({...anchorsUp.at(-1)});
  for(let pass=0;pass<4;pass++){let copy=upper.map(q=>({...q}));for(let i=2;i<upper.length-1;i++){upper[i].x=(copy[i-1].x+copy[i].x*2+copy[i+1].x)/4;upper[i].z=(copy[i-1].z+copy[i].z*2+copy[i+1].z)/4;}}
  let ud=0;
  for(let i=0;i<upper.length;i++){let q=upper[i],a=upper[Math.max(0,i-1)],b=upper[Math.min(upper.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
   if(i)ud+=Math.hypot(q.x-a.x,q.z-a.z);q.d=ud;
-  let nx=-dz/L,nz=dx/L;if(i===0){nx=1;nz=0;}
+  let nx=-dz/L,nz=dx/L;if(i===0){let dx=source.x-rows[0].x,dz=source.z-rows[0].z,L=Math.hypot(dx,dz)||1;nx=-dz/L;nz=dx/L;}
   q.nx=nx;q.nz=nz;q.w=41-12*fs1214(ud/70);if(i){let a=away(q.x,q.z,q.w);q.x=a.x;q.z=a.z;}q.w=Math.max(9,Math.min(q.w,clearance(q.x,q.z)-14));q.y=source.y+ud*.21+3*fs1214(ud/25);
  }
  function upstream(x,z){
-  if(x>source.x+90||z>source.z+45||x<Math.min(...upper.map(q=>q.x))-95||z<Math.min(...upper.map(q=>q.z))-95)return null;
+  if(x>Math.max(...upper.map(q=>q.x))+95||z>source.z+45||x<Math.min(...upper.map(q=>q.x))-95||z<Math.min(...upper.map(q=>q.z))-95)return null;
   let best=Infinity,out=null;for(let i=1;i<upper.length;i++){let a=upper[i-1],b=upper[i],dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1,raw=((x-a.x)*dx+(z-a.z)*dz)/L,f=fcl1214(raw),xx=a.x+dx*f,zz=a.z+dz*f,d=Math.hypot(x-xx,z-zz);if(d>=best)continue;best=d;let w=a.w+(b.w-a.w)*f;out={y:a.y+(b.y-a.y)*f,w,edge:d-w,raw,i};}
   if(!out||out.edge>46||out.i===1&&out.raw<-.05)return null;return out;
  }
 
- let fall=[];for(let i=0;i<=28;i++){let f=i/28,curve=f*f*.50+f*.50,bottom=rows[0],x=source.x+(bottom.x-source.x)*curve,z=source.z+(bottom.z-source.z)*curve,w=upper[0].w+(bottom.w-upper[0].w)*f;if(i&&i<28){let a=away(x,z,w);x=a.x;z=a.z;}fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottom.y-source.y)*f});}
+ let fall=[];for(let i=0;i<=28;i++){let f=i/28,curve=f,bottom=rows[0],x=source.x+(bottom.x-source.x)*curve,z=source.z+(bottom.z-source.z)*curve,w=upper[0].w+(bottom.w-upper[0].w)*f;if(i&&i<28){let a=away(x,z,w);x=a.x;z=a.z;}fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottom.y-source.y)*f});}
+ for(let i=0;i<fall.length;i++){let a=fall[Math.max(0,i-1)],b=fall[Math.min(fall.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,blend=fs1214((i-24)/4);let nx=-dz/L,nz=dx/L;fall[i].nx=nx+(1-nx)*blend;fall[i].nz=nz*(1-blend);}
  function fallBed(x,z){let best=Infinity,out=null;for(let i=1;i<fall.length;i++){let a=fall[i-1],b=fall[i],dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),d=Math.hypot(x-a.x-dx*f,z-a.z-dz*f);if(d<best){best=d;let w=a.w+(b.w-a.w)*f;out={edge:d-w,y:a.y+(b.y-a.y)*f,cx:a.x+dx*f,cz:a.z+dz*f};}}return out&&out.edge<255?out:null;}
  return {rows,source,titan,baseY,pool,sea,channel,upper,upstream,fall,fallBed,clearance};
 }
@@ -562,7 +563,7 @@ function cascadeBuild1263(T,host,cascade,ground){
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(bv,3));g.setAttribute('color',new T.Float32BufferAttribute(bc,3));g.setIndex(bi);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.name='Solid rocky riverbank '+side;group.add(m);
  }
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24;
- for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];for(let j=0;j<=K;j++){let l=j/K*2-1,x=q.x+l*q.w,z=q.z+Math.sin(j*.83+i*.52)*.5*Math.sin(Math.PI*f);let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
+ for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];for(let j=0;j<=K;j++){let l=j/K*2-1,x=q.x+l*q.w*q.nx,z=q.z+l*q.w*q.nz+Math.sin(j*.83+i*.52)*.5*Math.sin(Math.PI*f);let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
  sheet('Giant animated waterfall curtain',fv,fu,fi,material(true));
  // Upper rapids and rock banks sit next to the road, not across or beneath it.
  let up=cascade.upper,grid=host.userData.fujiOpenTerrain1218,uv2=[],v2=[],ix2=[],S=24;
@@ -710,7 +711,7 @@ let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
   if(lift<.01)return p;
   return {...p,y:p.y+lift,forest:p.forest*(1-wall),gravel:p.gravel*(1-wall),quarry:Math.max(p.quarry||0,wall)};
  }
- function land(x,z){
+ function landBefore1273(x,z){
  let p=quarryLand1263(x,z),up=cascade1263?.upstream(x,z),r=cascade1263?.channel(x,z),fall=cascade1263?.fallBed(x,z);if(fall&&fall.edge<30&&cascade1263.clearance(x,z)>9&&!up&&!r){let f=1-fs1214((fall.edge-2)/23);p={...p,y:p.y+(Math.min(p.y,fall.y-13)-p.y)*f,forest:p.forest*(1-f),gravel:p.gravel*(1-f),quarry:Math.max(p.quarry||0,f)};}
  if(up||r){let n=nearest(x,z);if(!inQuarry1260(n.idx)&&n.d<n.width+8)return p;}
  if(up){let n=nearest(x,z),safe=fs1214((n.d-n.width-7)/14);
@@ -732,6 +733,8 @@ let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
  let rock=(1-fs1214((r.edge-8)/75))*coast;
  return gorge1271({...p,y,forest:p.forest*(1-Math.max(r.weight,rock)),gravel:p.gravel*(1-Math.max(r.weight,rock)),river:r.weight,quarry:Math.max(p.quarry||0,rock)},x,z,r,fall);
 }
+ // Finish the terrain after all gorge shaping, so neither the waterfall nor the fixed hovering pagoda gets buried.
+ function land(x,z){let p=landBefore1273(x,z),n=nearest(x,z),safe=inQuarry1260(n.idx)?1:fs1214((n.d-n.width-5)/14);if(cascade1263&&safe>0){let fall=cascade1263.fallBed(x,z);if(fall&&fall.edge<22&&cascade1263.clearance(x,z)>9){let f=(1-fs1214((fall.edge-2)/20))*safe;p={...p,y:p.y-Math.max(0,p.y-(fall.y-15))*f,forest:p.forest*(1-f),gravel:p.gravel*(1-f),quarry:Math.max(p.quarry||0,f)};}}for(let t of temples1246){if(!t.floating)continue;let dx=x-t.x,dz=z-t.z,ca=Math.cos(t.angle),sa=Math.sin(t.angle),lx=dx*ca-dz*sa,lz=dx*sa+dz*ca,edge=Math.max(Math.abs(lx)-49,Math.abs(lz)-45),f=(1-fs1214((edge-4)/32))*safe;if(f>0){p={...p,y:p.y-Math.max(0,p.y-(t.y-85))*f,forest:p.forest*(1-f),gravel:p.gravel*(1-f)};}}return p;}
  let terrain=new T.PlaneGeometry(maxX-minX,maxZ-minZ,180,210);terrain.rotateX(-Math.PI/2);terrain.translate((maxX+minX)/2,0,(minZ+maxZ)/2);let pa=terrain.attributes.position,colors=[],heightSamples1218=new Float32Array(pa.count);for(let i=0;i<pa.count;i++){let x=pa.getX(i),z=pa.getZ(i),p=land(x,z);pa.setY(i,p.y);heightSamples1218[i]=p.y;let f=.45+.21*Math.sin(x*.047+z*.032)+.20*Math.cos(z*.063-x*.041)+.13*Math.sin(x*.27+z*.18),col=new T.Color(0x172b20).lerp(new T.Color(0x46523a),cl(f,0,1));if(p.d>65||p.ridgeMask>.15){let rock=cl(.52+.28*Math.sin(x*.013+z*.009)+.22*Math.sin(x*.12-z*.058),0,1);col.lerp(new T.Color(0x303a40).lerp(new T.Color(0x596068),cl(f,0,1)),rock*(.32+.54*p.ridgeMask));}if(p.forest>0)col.lerp(new T.Color(0x526c39).lerp(new T.Color(0x80914e),cl(f,0,1)),p.forest);if(p.gravel>0)col.lerp(new T.Color(0x9b8669).lerp(new T.Color(0xb7a58a),cl(f,0,1)),p.gravel);let sn=summitSnow(p.idx)*cl(1-(p.d-p.width-30)/130,0,1);let frost=new T.Color(0xc3d6e5).lerp(new T.Color(0xf4f8fc),cl(f,0,1));col.lerp(frost,sn*(1-p.gravel));if(p.quarry)col.lerp(new T.Color(0x454448).lerp(new T.Color(0x87817c),cl(f,0,1)),p.quarry);if(p.river)col.lerp(new T.Color(0x354a4b),p.river);colors.push(col.r,col.g,col.b);}host.userData.fujiOpenTerrain1218={minX,maxX,minZ,maxZ,nx:180,nz:210,heights:heightSamples1218};terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.computeVertexNormals();let gc=document.createElement('canvas');gc.width=gc.height=128;let gx=gc.getContext('2d'),gi=gx.createImageData(128,128);for(let i=0;i<gi.data.length;i+=4){let v=126+rnd()*85+24*Math.sin(i*.04);gi.data[i]=v;gi.data[i+1]=v;gi.data[i+2]=v;gi.data[i+3]=255;}gx.putImageData(gi,0,0);let gt=new T.CanvasTexture(gc);gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(78,100);host.add(new T.Mesh(terrain,new T.MeshLambertMaterial({map:gt,vertexColors:true,side:T.DoubleSide})));
 for(let s of [-1,1]){let v=[],ix=[],snowColors=[];for(let i=0;i<=n;i++){for(let off of [16,20,27,40]){let q=point(i,s*off,-.27),h=land(q[0],q[2]).y;q[1]=off===16?q[1]:off===20?q[1]-.7:Math.min(q[1]+(off-20)*.4,h+.1);v.push(...q);let c=new T.Color(0x4c5540).lerp(new T.Color(off===16?0xf1f6fc:off===20?0xe1eaf2:0xc9dce9),summitSnow(i%n));snowColors.push(c.r,c.g,c.b);}if(i&&!pts[i%n].editGap735&&!airRoad1214(i-1)&&!pts[i%n].fujiJump1207&&!pts[(i-1)%n].fujiJump1207&&!trailOpening1217(i%n,s*20)&&!trailOpening1217((i-1)%n,s*20))for(let k=0;k<3;k++){let a=(i-1)*4+k;ix.push(a,a+4,a+1,a+1,a+4,a+5);}}let m=mesh(v,ix,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.geometry.setAttribute('color',new T.Float32BufferAttribute(snowColors,3));}
 let trees=[],maples=[],rocks=[],posts=[],lamps=[],dummy=new T.Object3D();for(let i=0;i<n;i+=2)for(let s of [-1,1])for(let j=0;j<2;j++){if(pts[i].fujiJump1207||pts[i].fujiTunnel1207)continue;let q=point(i,s*(21+j*26+rnd()*12),0),p=land(q[0],q[2]);if(p.d<20)continue;let row=[q[0],p.y,q[2],20+rnd()*25,rnd()*6.28];(rnd()<(i>=45&&i<field1219.bottom?.56:pts[i].fujiForest1207?.72:.10)?maples:trees).push(row);}
@@ -846,7 +849,7 @@ host.traverse(o=>{let mat=o.material;if(!mat?.userData?.fujiRoad1206)return;mat.
     function detail(geo,mat,y){let m=new T.Mesh(geo,mat);m.position.y=y;pod.add(m);return m;}
     detail(new T.CylinderGeometry(6.7,5.8,9,16),metalMat,-3);detail(bellGeo,nozzleMat,-8.5);
     detail(new T.CylinderGeometry(4.65,4.65,.45,16),glowMat,-11.4);
-    for(let inner of [false,true]){let mat=flameMaterial(inner),m=detail(inner?coreGeo:jetGeo,mat,-11.5-(inner?15.5:22));m.name=inner?'Jet white-hot core':'Jet blue exhaust';mat.uniforms.phase.value=(ix+1)*1.3+(iz+1)*2.1;m.onBeforeRender=function(){mat.uniforms.clock.value=performance.now()*.001;};}
+    for(let inner of [false,true]){let mat=flameMaterial(inner),m=detail(inner?coreGeo:jetGeo,mat,-11.5-(inner?15.5:22));m.name=inner?'Jet white-hot core':'Jet blue exhaust';mat.uniforms.phase.value=(ix+1)*1.3+(iz+1)*2.1;m.onBeforeRender=function(){let now=performance.now()*.001;mat.uniforms.clock.value=now;m.scale.y=.94+.09*Math.sin(now*12+mat.uniforms.phase.value);m.scale.x=m.scale.z=1+.07*Math.sin(now*16+mat.uniforms.phase.value);};}
    }
   }
   let localDummy=new T.Object3D();for(let {g,c,lit,parts} of rows.values()){let mat=lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c});let m=new T.InstancedMesh(g,mat,parts.length);for(let [i,p] of parts.entries()){localDummy.position.set(p[0],p[1],p[2]);localDummy.scale.set(p[3],p[4],p[5]);localDummy.rotation.order='YXZ';localDummy.rotation.set(p[7],p[6],p[8]);localDummy.updateMatrix();m.setMatrixAt(i,localDummy.matrix);}m.instanceMatrix.needsUpdate=true;group.add(m);}
