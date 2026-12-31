@@ -273,10 +273,15 @@ function buildGravel1301(T,host,plan){
  mesh(v,ix,new T.MeshLambertMaterial({map:tex,color:0x999590,side:T.DoubleSide}),'Dark compact gravel raceway',uv);
  mesh(rv,ri,new T.MeshLambertMaterial({color:0x363434,side:T.DoubleSide}),'Gravel retaining rock edges');
 }
+function gravelRocksBuild1302(T,host,plan){
+ if(!plan?.gravelRocks1302?.length)return;
+ let geo=new T.IcosahedronGeometry(1,1);
+ for(let [i,p] of plan.gravelRocks1302.entries()){let m=new T.Mesh(geo,new T.MeshLambertMaterial({color:[0x57524d,0x6a625c,0x464448][i%3],flatShading:true}));m.position.set(p.x,p.y+p.r*.45,p.z);m.scale.set(p.r,p.r*.95,p.r*.86);m.rotation.set(.16+i*.3,i*1.9,.25-i*.13);m.name='Solid gravel obstacle '+(i+1);host.add(m);}
+}
 function gravelBoostBuild1301(T,host,plan,titan){
  if(!plan||!Number.isFinite(plan.gravelStart1301))return;
  let v=[],ix=[],lo=plan.gravelStart1301,hi=plan.land;plan.gravelBoosts1301=[];
- for(let d=lo+23;d<hi-25;d+=48){for(let lane of gravelLanes1301(plan,d,titan)){let w=4.5,len=7;plan.gravelBoosts1301.push({d,lane,w});for(let j=0;j<3;j++){let k=v.length/3;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let q=sampleWater1234(plan,d+j*8+a*len,lane+b*w);v.push(q.x,q.y+.16,q.z);}ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}}}
+ for(let d=lo+23;d<hi-25;d+=48){for(let lane of gravelLanes1301(plan,d,titan)){if(plan.gravelRocks1302?.some(r=>Math.abs(r.d-d-10)<r.r+18&&Math.abs(r.lane-lane)<r.r+7))continue;let w=4.5,len=7;plan.gravelBoosts1301.push({d,lane,w});for(let j=0;j<3;j++){let k=v.length/3;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let q=sampleWater1234(plan,d+j*8+a*len,lane+b*w);v.push(q.x,q.y+.16,q.z);}ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}}}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);let m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));m.name='Functional gravel boost arrow rows';host.add(m);
 }
 function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
@@ -431,6 +436,7 @@ function kaiju1261(T,host,plan,ground){
   scale=(q.y-floor+36)/10.25;radius=scale*2.7;
   if(Number.isFinite(scale)&&scale>=8&&q.w-radius>=40){found=true;break;}
  }
+ if(plan.originalTitan1302){let old=plan.originalTitan1302;d=plan.lakeLand+(plan.land-plan.lakeLand)*old.u;q=sampleWater1234(plan,d);floor=old.floor;scale=old.s;radius=scale*2.7;found=true;}
  if(!found)return;
  // Open-ended cavern spanning both titan bypass lanes.
  let cavern=new T.Group();cavern.name='Godzilla mountain cavern';cavern.position.set(q.x,floor,q.z);cavern.rotation.y=Math.atan2(q.tx,q.tz);host.add(cavern);
@@ -612,6 +618,8 @@ function cascadeBuild1263(T,host,cascade,ground){
  let v=[],uv=[],ix=[],N=18,run=0;
  for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.12*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
  let riverMesh=sheet('Continuous foaming river to sea',v,uv,ix,material(false)),riverPos=riverMesh.geometry.attributes.position,riverBase=Float32Array.from(riverPos.array),riverTick=riverMesh.onBeforeRender;riverMesh.onBeforeRender=function(){riverTick();let t=time();for(let i=0;i<rows.length;i++){let q=rows[i],amp=2.8*Math.exp(-Math.pow((q.u-titan.u)/.12,2));for(let j=0;j<=N;j++){let k=i*(N+1)+j;riverPos.setY(k,riverBase[k*3+1]+amp*Math.sin(i*.48+j*.31-t*3.1)*Math.sin(Math.PI*j/N));}}riverPos.needsUpdate=true;};
+ let gravelPlan=host.userData.fujiWater1234;
+ if(gravelPlan?.gravelLow1302){let road=gravelPlan.samples.filter(p=>p.d>=gravelPlan.gravelStart1301&&p.d<=gravelPlan.land);function clearTri(v,a,b,c){let x=(v[a*3]+v[b*3]+v[c*3])/3,z=(v[a*3+2]+v[b*3+2]+v[c*3+2])/3;return !road.some(p=>Math.abs((x-p.x)*p.tx+(z-p.z)*p.tz)<9&&Math.abs((x-p.x)*p.tz-(z-p.z)*p.tx)<p.w+3);}let keep=[];for(let i=0;i<ix.length;i+=3)if(clearTri(v,ix[i],ix[i+1],ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2]);riverMesh.geometry.setIndex(keep);}
  for(let side of [-1,1]){
   let bv=[],bi=[],bc=[],R=5,grid=host.userData.fujiOpenTerrain1218;
   for(let i=0;i<rows.length;i++){let q=rows[i],fade=fs1214((q.u-.035)/.15);
@@ -623,7 +631,7 @@ function cascadeBuild1263(T,host,cascade,ground){
     if(i&&j){let a=(i-1)*R+j-1,b=a+R;bi.push(a,b,a+1,a+1,b,b+1);}
    }
   }
-  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(bv,3));g.setAttribute('color',new T.Float32BufferAttribute(bc,3));g.setIndex(bi);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.name='Solid rocky riverbank '+side;group.add(m);
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(bv,3));g.setAttribute('color',new T.Float32BufferAttribute(bc,3));g.setIndex(bi);g.computeVertexNormals();if(gravelPlan?.gravelLow1302){let road=gravelPlan.samples.filter(p=>p.d>=gravelPlan.gravelStart1301&&p.d<=gravelPlan.land),keep=[];for(let i=0;i<bi.length;i+=3){let a=bi[i],b=bi[i+1],c=bi[i+2],x=(bv[a*3]+bv[b*3]+bv[c*3])/3,z=(bv[a*3+2]+bv[b*3+2]+bv[c*3+2])/3;if(!road.some(p=>Math.abs((x-p.x)*p.tx+(z-p.z)*p.tz)<12&&Math.abs((x-p.x)*p.tz-(z-p.z)*p.tx)<p.w+4))keep.push(a,b,c);}g.setIndex(keep);}let m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.name='Solid rocky riverbank '+side;group.add(m);
  }
  let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24,fallRun=0;
  for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];if(i){let p=cascade.fall[i-1];fallRun+=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);}for(let j=0;j<=K;j++){let l=j/K*2-1,flutter=Math.sin(j*.83+i*.52)*.65*Math.sin(Math.PI*f),x=q.x+l*q.w*q.nx-flutter*q.nz,z=q.z+l*q.w*q.nz+flutter*q.nx;let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,fallRun/100);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
@@ -754,6 +762,18 @@ function quarryLand1263(x,z){
  let y=p.y*(1-weight)+Math.min(p.y,bottom)*weight;return {...p,y,forest:p.forest*(1-weight),gravel:p.gravel*(1-weight),quarry:weight};
 }
 let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
+ if(cascade1263&&Number.isFinite(flight1260?.gravelStart1301)){
+  let plan=flight1260,lo=plan.gravelStart1301,span=plan.land-lo,rows=cascade1263.rows.filter(r=>r.u>=0).slice().sort((a,b)=>a.u-b.u);
+  plan.originalTitan1302=cascade1263.titan;
+  function riverHeight(u){for(let i=1;i<rows.length;i++)if(u<=rows[i].u){let a=rows[i-1],b=rows[i],f=fcl1214((u-a.u)/Math.max(.0001,b.u-a.u));return a.y+(b.y-a.y)*f;}return rows.at(-1).y;}
+  for(let p of plan.samples){if(p.d<lo||p.d>plan.land)continue;let u=(p.d-lo)/span,entry=fs1214(u/.13),exit=fs1214((1-u)/.24),old=p.y,target=riverHeight(u)+2.4; p.y=old+(Math.min(old,target)-old)*entry*exit;}
+  plan.gravelLow1302=true;
+  plan.gravelRocks1302=[];
+  for(let [u,side,radius] of [[.20,-1,10],[.32,1,13],[.44,-1,11],[.76,1,13],[.85,-1,10]]){
+   let d=lo+span*u,q=sampleWater1234(plan,d);if(Math.abs(u-cascade1263.titan.u)<.115||q.w<radius*2+12)continue;
+   let lane=side*Math.min(q.w-radius-5,Math.max(radius+2,q.w*.36)),p=sampleWater1234(plan,d,lane);plan.gravelRocks1302.push({d,lane,x:p.x,y:p.y,z:p.z,r:radius});
+  }
+ }
  // v1271: steep mountain gorge, with the largest wall on the marked positive-X bank.
  // Massive continuous rock shoulders on both sides of the kaiju basin.
  let caveSpine1284=cascade1263?Array.from({length:25},(_,i)=>{let u=cascade1263.titan.u-.23+i*.39/24;return sampleWater1234(flight1260,flight1260.lakeLand+(flight1260.land-flight1260.lakeLand)*u);}):[];
@@ -1058,6 +1078,7 @@ if(quarry1260&&flight1260?.flightClimb){
  let cliff=mesh(v,ix,new T.MeshLambertMaterial({color:0x5d5558,side:T.DoubleSide}));cliff.name='Sheer quarry landing cliff';host.userData.fujiQuarry1260={rocks:rows.reduce((n,r)=>n+r.length,0),range:quarry1260,cliff:true};
 }
 kaiju1261(T,host,host.userData.fujiWater1234,quarryLand1263);
+ gravelRocksBuild1302(T,host,flight1260);
  gravelBoostBuild1301(T,host,flight1260,host.userData.fujiKaiju1261);
 cascadeBuild1263(T,host,cascade1263,quarryLand1263);
 // Broad, smooth Fuji silhouette with radially eroded snow gullies.
