@@ -521,8 +521,16 @@ function cascadePlan1263(plan,ground,shore){
   if(!out||out.edge>46||out.i===1&&out.raw<-.05)return null;return out;
  }
 
- let fall=[];for(let i=0;i<=28;i++){let f=i/28,curve=f,bottom=rows[0],x=source.x+(bottom.x-source.x)*curve,z=source.z+(bottom.z-source.z)*curve,w=upper[0].w+(bottom.w-upper[0].w)*f;if(i&&i<28){let a=away(x,z,w);x=a.x;z=a.z;}fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottom.y-source.y)*f});}
- for(let i=0;i<fall.length;i++){let a=fall[Math.max(0,i-1)],b=fall[Math.min(fall.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,blend=fs1214((i-24)/4);let nx=-dz/L,nz=dx/L;fall[i].nx=nx+(1-nx)*blend;fall[i].nz=nz*(1-blend);}
+ // v1274: retain the marked source and basin but form a rounded crest and a steep free-falling curtain.
+ let fall=[],bottomFall=rows[0],horizontal=Math.hypot(bottomFall.x-source.x,bottomFall.z-source.z);
+ for(let i=0;i<=28;i++){
+  let f=i/28,curve=.98*(1-Math.pow(1-f,2.7))+.02*f,drop=Math.pow(f,1.8);
+  let x=source.x+(bottomFall.x-source.x)*curve,z=source.z+(bottomFall.z-source.z)*curve,w=upper[0].w+(bottomFall.w-upper[0].w)*fs1214(f);
+  if(i&&i<28){let a=away(x,z,w);x+=(a.x-x)*(1-fs1214((curve-.88)/.12));}
+  fall.push({x,z,w:Math.max(8,Math.min(w,clearance(x,z)-12)),y:source.y+(bottomFall.y-source.y)*drop,drop});
+ }
+ for(let i=0;i<fall.length;i++){let a=fall[Math.max(0,i-1)],b=fall[Math.min(fall.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,blend=fs1214((i-23)/5);let nx=-dz/L,nz=dx/L;if(nx<0){nx=-nx;nz=-nz;}nx=nx+(1-nx)*blend;nz*=1-blend;let len=Math.hypot(nx,nz)||1;fall[i].nx=nx/len;fall[i].nz=nz/len;}
+
  function fallBed(x,z){let best=Infinity,out=null;for(let i=1;i<fall.length;i++){let a=fall[i-1],b=fall[i],dx=b.x-a.x,dz=b.z-a.z,f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),d=Math.hypot(x-a.x-dx*f,z-a.z-dz*f);if(d<best){best=d;let w=a.w+(b.w-a.w)*f;out={edge:d-w,y:a.y+(b.y-a.y)*f,cx:a.x+dx*f,cz:a.z+dz*f};}}return out&&out.edge<255?out:null;}
  return {rows,source,titan,baseY,pool,sea,channel,upper,upstream,fall,fallBed,clearance};
 }
@@ -541,7 +549,7 @@ function cascadeBuild1263(T,host,cascade,ground){
   let tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;
   if(T.SRGBColorSpace)tex.colorSpace=T.SRGBColorSpace;else if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
   let mat=new T.MeshBasicMaterial({map:tex,color:0xffffff,side:T.DoubleSide,fog:false,depthWrite:true});
-  mat.userData.flowSpeed=fall?.86:.22;return mat;
+  mat.userData.flowSpeed=fall?1.18:.22;return mat;
  }
  function sheet(name,v,uv,ix,mat){
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));let safe=[];let ok=[];for(let i=0;i<v.length;i+=3)ok.push(cascade.clearance(v[i],v[i+2])>6);for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]])safe.push(ix[i],ix[i+1],ix[i+2]);g.setIndex(safe);g.computeVertexNormals();
@@ -563,9 +571,9 @@ function cascadeBuild1263(T,host,cascade,ground){
   }
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(bv,3));g.setAttribute('color',new T.Float32BufferAttribute(bc,3));g.setIndex(bi);g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.name='Solid rocky riverbank '+side;group.add(m);
  }
- let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24;
- for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];for(let j=0;j<=K;j++){let l=j/K*2-1,x=q.x+l*q.w*q.nx,z=q.z+l*q.w*q.nz+Math.sin(j*.83+i*.52)*.5*Math.sin(Math.PI*f);let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,f*2.8);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
- sheet('Giant animated waterfall curtain',fv,fu,fi,material(true));
+ let bottom=rows[0],fv=[],fu=[],fi=[],M=28,K=24,fallRun=0;
+ for(let i=0;i<=M;i++){let f=i/M,q=cascade.fall[i];if(i){let p=cascade.fall[i-1];fallRun+=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);}for(let j=0;j<=K;j++){let l=j/K*2-1,flutter=Math.sin(j*.83+i*.52)*.65*Math.sin(Math.PI*f),x=q.x+l*q.w*q.nx-flutter*q.nz,z=q.z+l*q.w*q.nz+flutter*q.nx;let y=q.y+.65;fv.push(x,y,z);fu.push(j/K,fallRun/100);if(i&&j){let a=(i-1)*(K+1)+j-1,b=a+K+1;fi.push(a,b,a+1,a+1,b,b+1);}}}
+ sheet('Steep free-falling waterfall curtain',fv,fu,fi,material(true));
  // Upper rapids and rock banks sit next to the road, not across or beneath it.
  let up=cascade.upper,grid=host.userData.fujiOpenTerrain1218,uv2=[],v2=[],ix2=[],S=24;
  for(let i=0;i<up.length;i++){let q=up[i];for(let j=0;j<=S;j++){let f=j/S,l=f*2-1,x=q.x+q.nx*l*q.w,z=q.z+q.nz*l*q.w,actual=terrainSample1218(grid,x,z),y=q.y+.65;v2.push(x,y,z);uv2.push(f,-q.d/90);if(i&&j){let a=(i-1)*(S+1)+j-1,b=a+S+1;ix2.push(a,b,a+1,a+1,b,b+1);}}}
