@@ -171,7 +171,7 @@ function waterPlan1234(T,input,originalMarina=false){
  let h1=Math.min(38,Math.hypot(A.x-a.x,A.z-a.z)*.30),h2=Math.min(38,Math.hypot(B.x-c.x,B.z-c.z)*.30);
  let first=bez(V(a.x,a.z),V(a.x+ta.x*h1,a.z+ta.z*h1),V(A.x,A.z-h1),A),last=bez(B,V(B.x,B.z-h2),V(c.x-tc.x*h2,c.z-tc.z*h2),V(c.x,c.z));
  // Winding harbor course: alternating sweepers and a long final ramp approach.
- let flight=new T.CatmullRomCurve3([A,V(A.x-sign*gap*.12,A.z+reach*.48),V(A.x+sign*gap*.16,deep),V(A.x+sign*gap*.43,deep-reach*.18),V(A.x+sign*gap*.72,deep+reach*.14),V(B.x+sign*gap*.22,deep-reach*.10),V(B.x,B.z+reach*.58),V(B.x,B.z+reach*.27),B],false,'centripetal');flight.arcLengthDivisions=1600;flight.updateArcLengths();
+ let flight=new T.CatmullRomCurve3([A,V(A.x,A.z+reach*.43),V(A.x+sign*gap*.06,deep-reach*.12),V(A.x+sign*gap*.22,deep+reach*.12),V(A.x+sign*gap*.36,deep-reach*.06),V(A.x+sign*gap*.48,deep-reach*.43),V(A.x+sign*gap*.60,deep-reach*.32),V(A.x+sign*gap*.73,deep+reach*.10),V(A.x+sign*gap*.87,deep+reach*.06),V(B.x,B.z+reach*.45),V(B.x,B.z+reach*.22),B],false,'centripetal');flight.arcLengthDivisions=1600;flight.updateArcLengths();
  let crash=Math.min(j-3,originalMarina?Math.max(oldEntry+3,best.i+1):i+3);
  // The truck sits after the branch has separated, not across the wooden deck.
  for(let k=crash;originalMarina&&k<Math.min(j-2,best.i+7);k++){let p=pts[k],clear=Infinity;for(let q of first.getSpacedPoints(35))clear=Math.min(clear,Math.hypot(q.x-p.x,q.z-p.z));if(clear>Math.max(a.w||14,18)+13){crash=k;break;}crash=k;}
@@ -227,8 +227,8 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
   let touch=Math.min(pts.length-6,base.end+106),end=touch+3,c=pts[touch],a=pts[touch-1],b=pts[touch+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
   let B=sampleWater1234(base,base.land),curve=new T.CubicBezierCurve3(new T.Vector3(B.x,0,B.z),new T.Vector3(B.x+B.tx*330,0,B.z+B.tz*330),new T.Vector3(c.x-dx/L*255,0,c.z-dz/L*255),new T.Vector3(c.x,0,c.z));
   curve.arcLengthDivisions=1200;curve.updateArcLengths();
-  let total=curve.getLength(),n=Math.ceil(total/3),samples=base.samples.filter(p=>p.d<=base.land).map(p=>({...p})),start=samples.at(-1),startY=Math.max(start.y,base.waterY+42),climbStart=base.land-155;
-  let rampLow=base.waterY+3.4;for(let p of samples)if(p.d>=climbStart){let u=fcl1214((p.d-climbStart)/155);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}
+  let total=curve.getLength(),n=Math.ceil(total/3),samples=base.samples.filter(p=>p.d<=base.land).map(p=>({...p})),start=samples.at(-1),startY=Math.max(start.y,base.waterY+42),climbStart=base.land-120;
+  let rampLow=base.waterY+3.4;for(let p of samples)if(p.d>=climbStart){let u=fcl1214((p.d-climbStart)/120);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}
   start.y=startY;
   let d=start.d,land=0;
   for(let k=1;k<=n;k++){
@@ -248,7 +248,7 @@ function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min
   // Final approach converges to the exact road altitude, without a last-frame drop.
   let mergeLen=100;for(let k=last-1;k>=first&&land-samples[k].d<mergeLen;k--){let q=samples[k],f=fs1214((land-q.d)/mergeLen),roadY=c.y-(land-q.d)*.24;q.y=roadY+(q.y-roadY)*f;}
   for(let k=touch+1;k<=end;k++){let p=pts[k],prev=samples.at(-1),a=pts[k-1],b=pts[k+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;d+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,z:p.z,y:p.y,d,w:p.w||15,phase:2,tx:dx/L,tz:dz/L,heading:Math.atan2(dx,dz)});}
-  for(let p of samples)if(p.d>=climbStart&&p.d<=base.land){let u=fcl1214((p.d-climbStart)/155);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}let plan={...base,samples,length:d,land,end,climbStart,rampStart:climbStart,rampEnd:base.land,lakeLand:base.land,flightClimb:true,exitY:pts[end].y,roadPoints:pts,oldLakePlan:base};
+  for(let p of samples)if(p.d>=climbStart&&p.d<=base.land){let u=fcl1214((p.d-climbStart)/120);p.y=rampLow+(startY-rampLow)*u*u*(2-u);}let plan={...base,samples,length:d,land,end,climbStart,rampStart:climbStart,rampEnd:base.land,lakeLand:base.land,flightClimb:true,exitY:pts[end].y,roadPoints:pts,oldLakePlan:base};
   let gates=base.gates.filter(g=>g.d<climbStart-20).map(g=>({...g}));for(let [u,offset] of [[.13,-10],[.29,38],[.46,-46],[.63,38],[.79,-18],[.91,0]]){let dd=base.land+(land-base.land)*u,p=sampleWater1234(plan,dd);gates.push({...p,d:dd,offset,alt:0});}
   plan.gates=gates;return plan;
  }
@@ -279,6 +279,8 @@ function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
    }
   }
   if(docks.length>1){let l=docks[0].x-7,r=docks.at(-1).x+7;for(let x=l;x<r;x+=5){let nx=Math.min(r,x+5),s=shore(x),t=shore(nx);if(Number.isFinite(s)&&Number.isFinite(t)&&safe((x+nx)/2,(s+t)/2+6,3,7))quay.push({x,z:s+6,nx,nz:t+6});}}
+  // Follow the racing contour with a spaced fleet, leaving the full driving corridor clear.
+  for(let d=plan.launch+65;d<plan.land-125;d+=48){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let w=10,l=24,x=p.x-p.tz*side*(p.w+22),z=p.z+p.tx*side*(p.w+22);if(z-l/2<shore(x)+6||!clear(x,z,17)||boats.some(b=>Math.hypot(b.x-x,b.z-z)<30)||docks.some(b=>Math.abs(b.x-x)<18&&z>b.start-15&&z<b.end+15))continue;boats.push({x,z,w,l,type:Math.floor(d/48)%3===0?'ferry':'fishing',side,heading:p.heading});}}
   // Populate both sides of the course with moored and offshore vessels.
   let types=['ferry','fishing','sail','motor','ferry','motor'],seed=1277,rr=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   for(let k=0;k<260&&boats.length<32;k++){let x=left-85+rr()*(right-left+170),z=Math.min(A.z,B.z)-10+rr()*(deep-Math.min(A.z,B.z)+90),type=types[k%types.length],large=k%4===0,w=large?18:type==='ferry'?12:7,l=large?48:type==='ferry'?32:18,s=shore(x);if(!Number.isFinite(s)||z-l/2<s+8||!safe(x,z,w/2+5,l/2+5)||docks.some(p=>Math.abs(p.x-x)<w/2+p.w/2+5&&z+l/2>p.start&&z-l/2<p.end)||boats.some(p=>Math.abs(p.x-x)<(p.w+w)/2+5&&Math.abs(p.z-z)<(p.l+l)/2+6))continue;boats.push({x,z,w,l,type,side:k%2?1:-1});}
@@ -324,6 +326,10 @@ function buildWater1234(T,host,pts,plan){
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeVertexNormals();let deck=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));deck.name='Extended wooden takeoff ramp';group.add(deck);
  for(let d=lo+8;d<hi;d+=12){let p=sampleWater1234(activePlan,d);for(let side of [-1,1]){let q=sampleWater1234(activePlan,d,side*(p.w-1));let height=Math.max(2,q.y-waterY+4),post=new T.Mesh(cyl,new T.MeshLambertMaterial({color:wood}));post.position.set(q.x,q.y-height/2,q.z);post.scale.set(1.5,height,1.5);group.add(post);}}
  }
+ if(activePlan.flightClimb){let vv=[],ii=[];function arrow(d,l,w,len){let k=vv.length/3;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let q=sampleWater1234(activePlan,d+a*len,l+b*w);vv.push(q.x,q.y+.24,q.z);}ii.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}
+ activePlan.rampBoosts=[];for(let d=activePlan.rampStart+12;d<activePlan.rampEnd-12;d+=18){activePlan.rampBoosts.push(d);for(let l of [-7,7])arrow(d,l,5,9);}
+ for(let d=activePlan.land;d<Math.min(activePlan.length-3,activePlan.land+35);d+=8)for(let l of [-7,7])arrow(d,l,5,6);
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vv,3));g.setIndex(ii);let m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));m.name='Ramp boost and landing guidance arrows';group.add(m);}
  activePlan.portalModels=activePlan.gates.map((p,i)=>{let q=sampleWater1234(activePlan,p.d,p.offset);return gateModel1234(T,group,q.x,q.y+2+p.alt,q.z,q.tx,q.tz,i,p.alt);});host.userData.fujiWater1234=activePlan;
 }
 
@@ -944,7 +950,7 @@ let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229
    if(true){let xx=p.x+11,zz=shoreZ1229(xx)+6;if(marina1243.quay.some(q=>Math.abs(q.x-xx)<5)){add(box,0xbd9370,xx,y+4.85,zz,10,5,8);add(box,0x3c4656,xx,y+7.7,zz-2.1,10.8,.5,4.8,0,.32);add(box,0x3c4656,xx,y+7.7,zz+2.1,10.8,.5,4.8,0,-.32);for(let dx of [-3,0,3])add(box,0xffc583,xx+dx,y+5.3,zz+4.04,1.8,1.8,.13,0,0,0,true);add(box,0x674634,xx,y+3.9,zz+4.08,1.6,3.2,.18);}}
   }
   for(let [i,b] of marina1243.boats.entries()){
-   let {x,z,w,l,type}=b,heading=b.side>0?Math.PI:0,col=[0x235f8b,0x9e473a,0x3e766a,0xe3aa54,0x457a9f][i%5];
+   let {x,z,w,l,type}=b,heading=b.heading??(b.side>0?Math.PI:0),col=[0x235f8b,0x9e473a,0x3e766a,0xe3aa54,0x457a9f][i%5];
    function B(g,c,xx,yy,zz,ww,hh,dd,rx=0,rz=0,lit=false){let s=Math.sin(heading),co=Math.cos(heading);add(g,c,x+co*xx+s*zz,y+yy,z-s*xx+co*zz,ww,hh,dd,heading,rx,rz,lit);}
    B(hull,col,0,.55,0,w,2.15,l);B(hull,cream,0,1.7,0,w*.95,.35,l*.97);B(hull,0xb58a5c,0,1.96,0,w*.76,.16,l*.79);
    if(type==='sail'){
@@ -961,6 +967,7 @@ let dockParts1229=[],dockPosts1229=[],dockRails1229=[],boats1229=[],lastDock1229
     for(let side of [-1,1])for(let zz of [-l*.34,l*.31])B(cyl,0xe98845,side*w*.47,1.9,zz,.72,.72,.72);
    }
    for(let zz of [-l*.30,l*.28])B(cyl,steel,0,2.2,zz,.28,.7,.28);
+   let team=[0x16f5e5,0xff4444,0xffd52a][i%3];B(cyl,steel,0,6,-l*.38,.18,8,.18);B(box,team,1.3,9,-l*.38,2.6,1.5,.12);for(let side of [-1,1])B(box,team,side*w*.48,2.3,0,.18,.35,l*.65,0,0,true);
   }
   for(let g of parts.values()){let mat=g.lit?new T.MeshBasicMaterial({color:g.color,side:T.DoubleSide}):new T.MeshLambertMaterial({color:g.color,side:T.DoubleSide});batch(g.rows,g.geo,mat,(p,o)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[4],p[5]);o.rotation.order='YXZ';o.rotation.set(p[7],p[6],p[8]);});host.children.at(-1).name='Fuji marina 1243';}
   host.userData.fujiMarina1243={docks:marina1243.docks.length,boats:marina1243.boats.map(b=>b.type)};
