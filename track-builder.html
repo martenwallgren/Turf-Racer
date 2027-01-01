@@ -236,6 +236,8 @@ function waterMirrorOverlay1326(mat,u){
   shader.fragmentShader='varying vec3 mirrorWP1326;varying vec4 mirrorRP1326;uniform sampler2D reflection1319;uniform float clock1319,reflectEnabled1319,mirrorLocal1326;uniform vec3 mirrorAnchor1326;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`if(reflectEnabled1319>.5&&mirrorRP1326.w>0.){float nearCar=1.-smoothstep(18.,65.,distance(mirrorWP1326.xz,mirrorAnchor1326.xz));float nearLevel=1.-smoothstep(4.,22.,abs(mirrorWP1326.y-mirrorAnchor1326.y));vec2 rip=vec2(sin(mirrorWP1326.z*.31-clock1319*1.7),cos(mirrorWP1326.x*.27+clock1319*1.4))*.0012;vec2 uv=mirrorRP1326.xy/mirrorRP1326.w*.5+.5+rip;if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);gl_FragColor.rgb=mix(gl_FragColor.rgb,r.rgb*.98,clamp(r.a*nearCar*nearLevel*.96,0.,1.));}}\n#include <fog_fragment>`);
  };mat.customProgramCacheKey=()=>key+'|fuji-water-mirror-1326';mat.needsUpdate=true;
 }
+// A small isolated mirror scene avoids traversing the entire track and changing the main scene's fog/clipping shaders.
+function mirrorProxy1327(T,state,src,dynamic){let p=state.proxies.get(src);if(!p){p=src.isInstancedMesh?new T.InstancedMesh(src.geometry,src.material,src.count):new T.Mesh(src.geometry,src.material);if(src.isInstancedMesh){p.instanceMatrix=src.instanceMatrix;p.instanceColor=src.instanceColor;}p.matrixAutoUpdate=false;p.frustumCulled=src.isInstancedMesh?false:src.frustumCulled;p.castShadow=p.receiveShadow=false;p.name=src.name;state.proxies.set(src,p);state.scene.add(p);src.updateWorldMatrix(true,false);p.matrix.copy(src.matrixWorld);p.matrixWorldNeedsUpdate=true;}if(dynamic){p.matrix.copy(src.matrixWorld);p.matrixWorldNeedsUpdate=true;}p.material=src.material;p.visible=true;state.activeMeshes.push(p);}
 // A single adaptive planar reflection pass: flat lake or the local sloped water surface.
 function lakeReflection1319(T,renderer,scene,cam,car,player,dt,cars=[],racers=[],budget=1){
  let lake=scene.userData.fujiLake1319;if(!lake)return;let u=lake.material.uniforms;u.clock1319.value+=Math.min(.06,Math.max(0,dt||0));
@@ -248,29 +250,28 @@ function lakeReflection1319(T,renderer,scene,cam,car,player,dt,cars=[],racers=[]
  let normal=new T.Vector3(0,1,0),point=new T.Vector3(player?.x||0,y,player?.z||0);
  if(river){let q=sampleWater1234(plan,run.d,run.lane||0),lo=Math.max(plan.gravelStart1301,run.d-3),hi=Math.min(plan.land,run.d+3),grade=(waterSurface1303(plan,hi,run.lane||0)-waterSurface1303(plan,lo,run.lane||0))/Math.max(.1,hi-lo);let sideGrade=(waterSurface1303(plan,run.d,(run.lane||0)+1)-waterSurface1303(plan,run.d,(run.lane||0)-1))*.5;normal.set(-q.tx*grade+q.tz*sideGrade,1,-q.tz*grade-q.tx*sideGrade).normalize();point.set(q.x,y,q.z);}
  let cameraHeight=normal.dot(cam.position)-normal.dot(point);
- let near=onWater||!!(run&&run.d>=plan.launch-100&&run.d<=plan.land+100)||plan.boats1312?.some(b=>Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<1300);
- if(!near||cameraHeight<=.1||(!onWater&&cameraHeight>480)){disable();return;}
- let state=lake.reflection;if(!state){state=lake.reflection={target:new T.WebGLRenderTarget(384,Math.max(128,Math.round(384/(cam.aspect||1.8))),{format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false}),camera:new T.PerspectiveCamera(),forward:new T.Vector3(),up:new T.Vector3(),clear:new T.Color(),plane:new T.Plane()};}
- let interval=onWater?(budget<.85?1/24:1/40):(budget<.85?1/18:1/30);
+ let near=onWater||!!(run&&run.d>=plan.launch-65&&run.d<=plan.land+65)||((cameraHeight<105)&&plan.boats1312?.some(b=>Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<480));
+ if(!near||cameraHeight<=.1||(!onWater&&cameraHeight>120)){disable();return;}
+ let state=lake.reflection;if(!state){state=lake.reflection={target:new T.WebGLRenderTarget(384,Math.max(128,Math.round(384/(cam.aspect||1.8))),{format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false}),camera:new T.PerspectiveCamera(),forward:new T.Vector3(),up:new T.Vector3(),clear:new T.Color(),scene:new T.Scene(),proxies:new Map(),activeMeshes:[],lights:new Map()};state.scene.matrixAutoUpdate=false;}
+ let interval=onWater?(budget<.72?1/20:1/30):1/12;
  state.elapsed=(state.elapsed||0)+Math.max(0,dt||0);
  if(state.active&&state.river===river&&state.onWater===onWater&&state.elapsed<interval)return;
  state.elapsed=0;state.active=true;state.river=river;state.onWater=onWater;
- let size=budget<.85?320:448;if(state.target.width!==size)state.target.setSize(size,Math.max(128,Math.round(size/(cam.aspect||1.8))));
+ let size=budget<.72?224:320;if(state.target.width!==size)state.target.setSize(size,Math.max(128,Math.round(size/(cam.aspect||1.8))));
  cam.updateMatrixWorld(true);let mirror=state.camera;
  mirror.position.copy(cam.position).addScaledVector(normal,-2*cameraHeight);
  cam.getWorldDirection(state.forward);state.forward.reflect(normal);
  state.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(normal);mirror.up.copy(state.up);
- mirror.lookAt(mirror.position.clone().add(state.forward));mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mirror.layers.set(7);mirror.updateMatrixWorld(true);
- state.plane.setFromNormalAndCoplanarPoint(normal,point);state.plane.constant+=.35;
- let changed=new Map(),enable=o=>{if(!changed.has(o)){changed.set(o,o.layers.mask);o.layers.enable(7);}};
- let model=o=>{if(!o||!o.visible)return;o.traverseVisible(m=>{if(m.isMesh&&m!==o.userData.shadow&&(!m.material?.transparent||m.material?.opacity>=.8))enable(m);});};
+ mirror.lookAt(mirror.position.clone().add(state.forward));mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mirror.layers.set(0);mirror.updateMatrixWorld(true);
+ for(let p of state.activeMeshes)p.visible=false;state.activeMeshes.length=0;state.scene.fog=scene.fog;
+ let model=o=>{if(!o||!o.visible)return;o.updateWorldMatrix(true,true);o.traverseVisible(m=>{if(m.isMesh&&m!==o.userData.shadow&&(!m.material?.transparent||m.material?.opacity>=.8))mirrorProxy1327(T,state,m,true);});};
  // The player's actual car is always included while surfing, irrespective of its height above the lake.
- for(let k=0;k<cars.length;k++){let c=racers[k],m=cars[k];if(m&&c&&m!==car&&Math.abs(c.y-y)<35&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<(river?140:1100))model(m);}
  if(car&&player&&(onWater||Math.abs(player.y-y)<35))model(car);
- if(!river){for(let b of plan.boats1312||[])if(Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<1300)model(b.model);for(let m of lake.harborMeshes||[])if(m.visible)enable(m);}
- scene.children.forEach(o=>{if(o.isLight)enable(o);});
- let target=renderer.getRenderTarget(),bg=scene.background,fog=scene.fog,alpha=renderer.getClearAlpha(),auto=renderer.autoClear,planes=renderer.clippingPlanes;renderer.getClearColor(state.clear);
- try{scene.background=null;scene.fog=null;renderer.clippingPlanes=[state.plane];renderer.setRenderTarget(state.target);renderer.setClearColor(0x000000,0);renderer.autoClear=true;renderer.render(scene,mirror);u.reflection1319.value=state.target.texture;u.reflectionMatrix1319.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);u.mirrorAnchor1326.value.copy(point);u.mirrorLocal1326.value=river?1:0;u.reflectEnabled1319.value=1;}finally{changed.forEach((mask,o)=>o.layers.mask=mask);scene.background=bg;scene.fog=fog;renderer.clippingPlanes=planes;renderer.setRenderTarget(target);renderer.setClearColor(state.clear,alpha);renderer.autoClear=auto;}
+ let rivals=[];for(let k=0;k<cars.length;k++){let c=racers[k],m=cars[k];if(m&&c&&m!==car&&Math.abs(c.y-y)<25){let d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(d<115)rivals.push({m,d});}}rivals.sort((a,b)=>a.d-b.d);for(let q of rivals.slice(0,budget<.72?1:3))model(q.m);
+ if(!river){let boats=(plan.boats1312||[]).map(b=>({b,d:Math.hypot(b.x-cam.position.x,b.z-cam.position.z)})).filter(q=>q.d<420).sort((a,b)=>a.d-b.d);for(let q of boats.slice(0,budget<.72?2:5))model(q.b.model);for(let m of lake.harborMeshes||[])if(m.visible)mirrorProxy1327(T,state,m,false);}
+ for(let o of scene.children){if(!o.isLight)continue;let l=state.lights.get(o);if(!l){l=o.clone(false);l.castShadow=false;state.lights.set(o,l);state.scene.add(l);if(l.target)state.scene.add(l.target);}l.color.copy(o.color);l.intensity=o.intensity;l.visible=o.visible;l.position.copy(o.position);if(l.groundColor&&o.groundColor)l.groundColor.copy(o.groundColor);if(l.target&&o.target)l.target.position.copy(o.target.position);}
+ let target=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),auto=renderer.autoClear;renderer.getClearColor(state.clear);
+ try{renderer.setRenderTarget(state.target);renderer.setClearColor(0x000000,0);renderer.autoClear=true;renderer.render(state.scene,mirror);u.reflection1319.value=state.target.texture;u.reflectionMatrix1319.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);u.mirrorAnchor1326.value.copy(point);u.mirrorLocal1326.value=river?1:0;u.reflectEnabled1319.value=1;}finally{renderer.setRenderTarget(target);renderer.setClearColor(state.clear,alpha);renderer.autoClear=auto;}
 }
 // Desaturate non-emissive environment surfaces without flattening the light and shadow contrast.
 function gradeFuji1321(host){
@@ -993,7 +994,7 @@ function cascadeBuild1263(T,host,cascade,ground){
  }
  let v=[],uv=[],ix=[],N=18,run=0;
  for(let i=0;i<rows.length;i++){let q=rows[i];if(i)run+=Math.hypot(q.x-rows[i-1].x,q.z-rows[i-1].z);for(let j=0;j<=N;j++){let f=j/N,l=f*2-1;let x=q.x+l*q.w,actual=terrainSample1218(host.userData.fujiOpenTerrain1218,x,q.z);let y=q.y+.65+.12*Math.sin(i*.8+j*1.7)*(1-Math.abs(l));v.push(x,y,q.z);uv.push(f,run/115);if(i&&j){let a=(i-1)*(N+1)+j-1,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1);}}}
- let riverMesh=sheet('Continuous foaming river to sea',v,uv,ix,material(false)),riverPos=riverMesh.geometry.attributes.position,riverBase=Float32Array.from(riverPos.array),riverTick=riverMesh.onBeforeRender;riverMesh.onBeforeRender=function(){riverTick();let t=time();for(let i=0;i<rows.length;i++){let q=rows[i],amp=2.8*Math.exp(-Math.pow((q.u-titan.u)/.12,2));for(let j=0;j<=N;j++){let k=i*(N+1)+j;riverPos.setY(k,riverBase[k*3+1]+amp*Math.sin(i*.48+j*.31-t*3.1)*Math.sin(Math.PI*j/N));}}riverPos.needsUpdate=true;};
+ let riverMesh=sheet('Continuous foaming river to sea',v,uv,ix,material(false)),riverPos=riverMesh.geometry.attributes.position,riverBase=Float32Array.from(riverPos.array),riverTick=riverMesh.onBeforeRender;let riverFrame1327=-1,animatedRows1327=rows.map((q,i)=>({i,amp:2.8*Math.exp(-Math.pow((q.u-titan.u)/.12,2))})).filter(q=>q.amp>.018),across1327=Array.from({length:N+1},(_,j)=>Math.sin(Math.PI*j/N));riverMesh.onBeforeRender=function(){riverTick();let t=time(),f=Math.floor(t*24);if(f===riverFrame1327)return;riverFrame1327=f;for(let {i,amp} of animatedRows1327){for(let j=0;j<=N;j++){let k=i*(N+1)+j;riverPos.setY(k,riverBase[k*3+1]+amp*Math.sin(i*.48+j*.31-t*3.1)*across1327[j]);}}riverPos.needsUpdate=true;};
  let gravelPlan=host.userData.fujiWater1234;
  if(gravelPlan?.gravelLow1302){let road=gravelPlan.samples.filter(p=>p.d>=gravelPlan.gravelStart1301&&p.d<=gravelPlan.land);function clearTri(v,a,b,c){let x=(v[a*3]+v[b*3]+v[c*3])/3,z=(v[a*3+2]+v[b*3+2]+v[c*3+2])/3;return !road.some(p=>Math.abs((x-p.x)*p.tx+(z-p.z)*p.tz)<9&&Math.abs((x-p.x)*p.tz-(z-p.z)*p.tx)<p.w+3);}let keep=[];for(let i=0;i<ix.length;i+=3)if(clearTri(v,ix[i],ix[i+1],ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2]);riverMesh.geometry.setIndex(keep);}
  for(let side of [-1,1]){
