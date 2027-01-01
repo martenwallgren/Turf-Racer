@@ -468,31 +468,34 @@ function kaiju1261(T,host,plan,ground){
  let shellG=new T.BufferGeometry();shellG.setAttribute('position',new T.Float32BufferAttribute(shellV,3));shellG.setIndex(shellI);shellG.computeVertexNormals();let shell=new T.Mesh(shellG,new T.MeshLambertMaterial({color:0x514b49,side:T.DoubleSide,flatShading:true}));shell.name='Continuous cavern rock backing';cavern.add(shell);}
  let root=new T.Group();root.name='Godzilla evolved quarry titan';root.position.set(q.x,floor-9,q.z);root.rotation.y=Math.atan2(-q.tx,-q.tz);root.scale.setScalar(scale);host.add(root);
  let body=new T.Group();root.add(body);
- let skin=new T.MeshLambertMaterial({color:0x303138}),scales=new T.MeshLambertMaterial({color:0x4c494f}),belly=new T.MeshLambertMaterial({color:0x575054}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0x303138}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0x16f5e5}),mouthMat=new T.MeshLambertMaterial({color:0x16f5e5,emissive:0x16f5e5,emissiveIntensity:.75});
+ let skin=new T.MeshLambertMaterial({color:0x292b29}),scales=new T.MeshLambertMaterial({color:0x353833}),belly=new T.MeshLambertMaterial({color:0x464038}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0x292b29}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0x16f5e5}),mouthMat=new T.MeshLambertMaterial({color:0x16f5e5,emissive:0x16f5e5,emissiveIntensity:.75});
  let sphere=new T.IcosahedronGeometry(1,2),faceted=new T.IcosahedronGeometry(1,0),cone=new T.ConeGeometry(1,1,7);
  function part(parent,geo,mat,x,y,z,sx,sy,sz){let m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
  function oval(p,mat,x,y,z,a,b,c){return part(p,sphere,mat,x,y,z,a,b,c);}
  function limb(p,a,b,r1,r2,mat){let A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),m=part(p,new T.CylinderGeometry(r2,r1,v.length(),10,3),mat,...A.clone().add(B).multiplyScalar(.5).toArray(),1,1,1);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;}
- oval(body,skin,0,4.0,-.12,2.0,2.65,1.58);oval(body,skin,0,6.45,.12,2.15,2.25,1.52);oval(body,belly,0,5.48,1.05,1.44,2.45,.67);oval(body,skin,0,7.88,.55,1.38,1.55,1.13);
+ oval(body,skin,0,4.0,-.20,1.90,2.65,1.60);oval(body,skin,0,6.45,-.12,2.32,2.28,1.66);oval(body,belly,0,5.48,1.06,1.48,2.35,.69);oval(body,skin,0,7.82,.20,1.47,1.64,1.20);
+ // Organic sculpted chest and throat, not cybernetic armour.
+ for(let s of [-1,1]){let chest=oval(body,skin,s*.88,6.70,.88,1.24,1.15,.82);chest.rotation.z=-s*.20;oval(body,skin,s*1.72,6.92,.03,.79,.94,.99);}
+ for(let i=0;i<8;i++){let y=4.0+i*.38,w=1.19+.25*Math.sin(i*Math.PI/8);for(let s of [-1,1]){let rib=oval(body,belly,s*w*.40,y,1.52-.06*Math.abs(i-4),w*.55,.19,.19);rib.rotation.z=s*.13;}}
  let legs=[],arms=[];
  for(let side of [-1,1]){
-  let leg=new T.Group();leg.position.set(side*1.12,3.8,-.25);body.add(leg);legs.push(leg);
+  let leg=new T.Group();leg.position.set(side*1.12,3.8,-.25+side*.34);leg.rotation.y=side*.13;body.add(leg);legs.push(leg);
   oval(leg,skin,side*.30,-.95,.05,1.03,1.42,.97);
   limb(leg,[side*.26,-1.45,.10],[side*.40,-2.85,.30],.76,.64,skin);
   oval(leg,skin,side*.40,-3.15,.62,.86,.54,1.23);
   for(let k=-1;k<=1;k++){let claw=part(leg,cone,tooth,side*.40+k*.39,-3.23,1.55,.20,.63,.24);claw.rotation.x=Math.PI/2;}
-  let arm=new T.Group();arm.position.set(side*1.6,6.95,.65);body.add(arm);arms.push(arm);
-  oval(arm,skin,side*.45,-.60,.3,.76,1.07,.72);limb(arm,[side*.54,-1,.37],[side*.71,-1.70,1.28],.62,.42,skin);
+  let arm=new T.Group();arm.position.set(side*1.72,6.98,.34);arm.rotation.set(side===1?-.27:.18,side*.13,side===1?.35:-.24);body.add(arm);arms.push(arm);
+  oval(arm,skin,side*.37,-.60,.27,.83,1.13,.77);limb(arm,[side*.48,-1,.37],[side*.71,-1.70,1.28],.66,.45,skin);
   oval(arm,skin,side*.72,-1.72,1.44,.55,.42,.65);
   for(let k=-1;k<=1;k++){let m=part(arm,cone,tooth,side*.72+k*.27,-1.77,1.96,.14,.56,.14);m.rotation.x=1.86;}
  }
  // Articulated head with a separate lower jaw, broad reptile snout and teeth.
- let neck=new T.Group();neck.position.set(0,8.15,.64);body.add(neck);oval(neck,skin,0,.26,.38,1.12,1.18,1.09);
- let head=new T.Group();head.position.set(0,1.05,.65);neck.add(head);
- oval(head,skin,0,.26,.25,1.13,.91,1.37);oval(head,skin,0,.06,1.22,.84,.48,1.16);oval(head,dark,0,-.19,1.13,.72,.24,1.04);
+ let neck=new T.Group();neck.position.set(0,8.16,.32);body.add(neck);oval(neck,skin,0,.29,.24,1.10,1.29,1.06);oval(neck,belly,0,.28,.93,.68,.95,.36);
+ let head=new T.Group();head.position.set(0,1.19,.50);head.scale.set(.87,.90,.94);head.rotation.x=-.28;neck.add(head);
+ oval(head,skin,0,.26,.25,1.04,.83,1.37);oval(head,skin,0,.06,1.22,.79,.43,1.16);oval(head,dark,0,-.19,1.13,.72,.24,1.04);
  let jaw=new T.Group();jaw.position.set(0,-.35,.04);head.add(jaw);oval(jaw,skin,0,-.13,1.01,.81,.30,1.23);oval(jaw,mouthMat,0,.10,1.02,.66,.08,1.06);oval(head,mouthMat,0,-.29,1.04,.52,.24,.63);let eyeBeams=[],eyeGlow=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending}),eyeCore=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.94,depthWrite:false});
  for(let side of [-1,1]){
-  oval(head,eye,side*.92,.34,1.02,.24,.17,.28);oval(head,eyeGlow,side*.93,.34,1.03,.34,.25,.38);let laser=new T.Group();laser.position.set(side*.94,.34,1.20);laser.rotation.x=Math.PI/2;head.add(laser);for(let [r,mat] of [[.13,eyeGlow],[.048,eyeCore]]){let m=new T.Mesh(new T.CylinderGeometry(r*.55,r,1,7),mat);m.position.y=.5;laser.add(m);}laser.visible=false;eyeBeams.push(laser);let brow=oval(head,skin,side*.77,.53,.74,.34,.21,.53);brow.rotation.z=side*-.22;
+  oval(head,eye,side*.88,.34,1.02,.18,.12,.23);oval(head,eyeGlow,side*.89,.34,1.03,.25,.18,.29);let laser=new T.Group();laser.position.set(side*.94,.34,1.20);laser.rotation.x=Math.PI/2;head.add(laser);for(let [r,mat] of [[.13,eyeGlow],[.048,eyeCore]]){let m=new T.Mesh(new T.CylinderGeometry(r*.55,r,1,7),mat);m.position.y=.5;laser.add(m);}laser.visible=false;eyeBeams.push(laser);let brow=oval(head,skin,side*.77,.53,.74,.34,.21,.53);brow.rotation.z=side*-.36;
   for(let k=0;k<8;k++){let z=.35+k*.23,x=side*(.66-.10*k/7);let u=part(head,cone,tooth,x,-.36,z,.11,.29,.12);u.rotation.z=Math.PI;part(jaw,cone,tooth,x,.20,z,.10,.26,.11);}
   for(let k=0;k<2;k++)oval(head,dark,side*(.25+k*.11),.18,2.18,.08,.08,.13);
  }
@@ -502,11 +505,11 @@ function kaiju1261(T,host,plan,ground){
  for(let k=0;k<11;k++){let g=new T.Group();if(k)g.position.set(0,0,-1.05);prev.add(g);let r=1.14*Math.pow(1-k/12,1.12)+.08;oval(g,skin,0,0,-.45,r,r*.79,.94);g.rotation.x=k<3?-.20:k>7?.18:0;joints.push(g);prev=g;}
  // Blade-shaped jagged evolved dorsal plates, rather than simple cones.
  let pv=[-.20,0,-.46,.20,0,-.46,.18,0,.45,-.18,0,.45,0,.46,.91,0,.93,.42,0,.73,.02,0,1.55,-.64,0,1.12,-.84,0,.51,-1.04],pi=[0,1,5,0,5,8,0,8,9,1,2,4,1,4,5,2,3,4,3,0,9,3,9,4,4,6,5,4,9,8,4,8,7,4,7,6,5,6,7,5,7,8];let blade=new T.BufferGeometry();blade.setAttribute('position',new T.Float32BufferAttribute(pv,3));blade.setIndex(pi);blade.computeVertexNormals();pink.side=T.DoubleSide;
- for(let k=0;k<10;k++){let y=3.0+k*.62,z=-1.52+.08*k,m=part(body,blade,pink,0,y,z,.85,1.03,1.0);m.rotation.x=-1.18;m.scale.multiplyScalar(.72+.58*Math.sin(Math.PI*k/11));for(let side of [-1,1]){let m=part(body,blade,pink,side*.73,y-.18,z+.19,.47,.59,.63);m.rotation.x=-1.12;m.rotation.z=side*-.40;}}
+ for(let k=0;k<10;k++){let y=3.0+k*.62,z=-1.52+.08*k,m=part(body,blade,pink,0,y,z,.85,1.03,1.0);m.rotation.x=-1.18;m.scale.multiplyScalar(.76+.79*Math.sin(Math.PI*k/11));for(let side of [-1,1]){let m=part(body,blade,pink,side*.73,y-.18,z+.19,.47,.59,.63);m.rotation.x=-1.12;m.rotation.z=side*-.40;}}
  for(let k=0;k<joints.length;k++){let r=1-k/12;let m=part(joints[k],blade,pink,0,r*.86,-.35,.5*r,.77*r,.6*r);m.rotation.x=-.26;}
  // Instanced armour scales across torso, shoulders and back.
  let rows=[],seed=1261,rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- for(let k=0;k<240;k++){let y=2.8+rnd()*5.0,a=rnd()*Math.PI*2,r=1.55+.48*Math.sin((y-3)/5*Math.PI);let x=Math.sin(a)*r,z=Math.cos(a)*r*.77;rows.push([x,y,z,.13+rnd()*.22,a]);}
+ for(let k=0;k<360;k++){let y=2.8+rnd()*5.65,a=rnd()*Math.PI*2,r=1.55+.70*Math.sin((y-2.8)/5.65*Math.PI);let x=Math.sin(a)*r,z=Math.cos(a)*r*.73-.10;rows.push([x,y,z,.12+rnd()*.23,a]);}
  let armor=new T.InstancedMesh(faceted,scales,rows.length),o=new T.Object3D();rows.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[3]*.71,p[3]*.52);o.rotation.set(0,p[4],.15);o.updateMatrix();armor.setMatrixAt(i,o.matrix);});armor.instanceMatrix.needsUpdate=true;body.add(armor);
  let beam=new T.Group();beam.name='Godzilla atomic breath';host.add(beam);beam.visible=false;
  let glow=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.34,depthWrite:false,blending:T.AdditiveBlending}),core=new T.MeshBasicMaterial({color:0x16f5e5,transparent:true,opacity:.90,depthWrite:false});
@@ -521,8 +524,8 @@ function kaiju1261(T,host,plan,ground){
 function kaijuTick1261(T,host,cars,dt){
  let k=host.userData.fujiKaiju1261;if(!k)return;
  k.time+=Math.min(.1,Math.max(0,dt||0));let t=k.time;let leader=null;for(let c of cars||[])if(!leader||(c.prog??-Infinity)>(leader.prog??-Infinity))leader=c;let color=leader?.teamColor??0x16f5e5;for(let mat of [k.eye,k.eyeGlow,k.eyeCore,k.glow,k.core,k.tip,k.mouthMat])mat.color.setHex(color);k.mouthMat.emissive.setHex(color);k.mouthMat.emissiveIntensity=k.phase===2?1.8:.75;k.core.color.lerp(k.white,.35);k.eyeCore.color.lerp(k.white,.22);
- k.body.rotation.z=.025*Math.sin(t*1.15);k.body.position.y=.055*Math.sin(t*1.7);
- k.arms.forEach((a,i)=>{a.rotation.x=.16*Math.sin(t*1.25+i*1.8);a.rotation.z=(i?1:-1)*.07*Math.sin(t*.9);});
+ k.body.rotation.z=-.045+.018*Math.sin(t*1.15);k.body.rotation.x=-.035+.018*Math.sin(t*1.3);k.body.position.y=.055*Math.sin(t*1.7);
+ k.arms.forEach((a,i)=>{let attack=k.phase===2?.10:k.phase===1?.05:0;a.rotation.x=(i?-.27:.18)+.10*Math.sin(t*1.25+i*1.8)-attack;a.rotation.z=(i?.35:-.24)+(i?1:-1)*(.045*Math.sin(t*.9)+attack);});
  k.joints.forEach((j,i)=>{j.rotation.y=.12*Math.sin(t*1.35-i*.48);});
  let target=null,best=Infinity;for(let c of cars||[]){let run=c.waterRun1234||((c.fujiDeck1266?.gravel)?c.fujiDeck1266:null);if(!run)continue;let delta=Math.abs(run.d-k.d);if(delta<245&&delta<best){best=delta;target=c;}}
  if(target&&k.phase===0&&(k.next===undefined||t>=k.next)){k.phase=1;k.start=t;k.attackId++;k.aim.set(target.x,target.y+1,target.z);}
@@ -530,8 +533,8 @@ function kaijuTick1261(T,host,cars,dt){
  if(k.phase===1&&elapsed>1.3){k.phase=2;k.start=t;elapsed=0;}
  if(k.phase===2&&elapsed>1.05){k.phase=0;k.next=t+2.6;}
  k.root.updateMatrixWorld(true);
- let local=k.root.worldToLocal(k.tmp.copy(k.phase?k.aim:target?k.dir.set(target.x,target.y,target.z):k.dir.set(k.root.position.x,k.root.position.y+180,k.root.position.z+200)));
- let yaw=Math.max(-1.6,Math.min(1.6,Math.atan2(local.x,local.z-.7))),pitch=Math.max(-.62,Math.min(.48,-Math.atan2(local.y-9.2,Math.hypot(local.x,local.z-.7))));
+ let local=k.body.worldToLocal(k.tmp.copy(k.phase?k.aim:target?k.dir.set(target.x,target.y,target.z):k.body.localToWorld(k.dir.set(2.5,13,12))));
+ let yaw=Math.max(-1.6,Math.min(1.6,Math.atan2(local.x,local.z-.32))),pitch=Math.max(-.62,Math.min(.48,-Math.atan2(local.y-9.35,Math.hypot(local.x,local.z-.32))));
  k.neck.rotation.y+=(yaw-k.neck.rotation.y)*(1-Math.exp(-4*dt));k.head.rotation.x+=(pitch-k.head.rotation.x)*(1-Math.exp(-4*dt));k.jaw.rotation.x=(k.phase===2?.62:k.phase===1?.26:.12)+.04*Math.sin(t*3);
  k.charge.visible=true;k.charge.scale.setScalar(k.phase===1?.24+.27*Math.min(1.3,Math.max(0,elapsed)):k.phase===2?.52:.16);k.beam.visible=k.phase===2;k.eyeBeams.forEach((g,i)=>{g.visible=k.phase===2;g.scale.set(1+.15*Math.sin(t*37+i),170/k.scale,1+.12*Math.cos(t*33+i));});k.flames.forEach((m,i)=>{let a=t*24+i*2.39,r=3.5+3*Math.sin(t*17+i);m.position.set(Math.sin(a)*r,.07+i*.085,Math.cos(a)*r);m.scale.set(3.5+i*.48,.14+.03*Math.sin(t*26+i),3.5+i*.48);});
  if(k.beam.visible){k.root.updateMatrixWorld(true);k.muzzle.getWorldPosition(k.beamA);k.muzzle.getWorldQuaternion(k.beam.quaternion);k.dir.set(0,0,1).applyQuaternion(k.beam.quaternion);k.beamB.copy(k.beamA).addScaledVector(k.dir,235);k.beam.position.copy(k.beamA);k.beam.quaternion.setFromUnitVectors(k.tmp.set(0,1,0),k.dir);k.beam.scale.set(1+.15*Math.sin(t*47),235,1+.12*Math.sin(t*36));}
