@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1338"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1339"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -521,14 +521,14 @@ function fujiDeckSurface1266(c,x,z){
  if(!p)return surfaceAt(c.idx,x,z);
  return FujiDrift1200.deckSurface(plan,Math.min(plan.launch,p.d),p.lane).y;
 }
+function fujiRailLimit1339(q,heading,pier=false){let a=wrapA(heading-q.heading),body=2.1*Math.abs(Math.cos(a))+3.9*Math.abs(Math.sin(a));return Math.max(2,q.w-(pier?2.05:.10)-body-.35);}
 function fujiDeckGround1266(c,plan,dt){
  if(c.fujiDeck1266?.gravel)return gravelGround1301(c,plan,dt);
  let deck=c.fujiDeck1266,p=fujiDeckProject1266(plan,c.x,c.z,deck.d);if(!p)return false;
- let center=FujiDrift1200.sampleWater(plan,Math.min(p.d,plan.launch)),limit=center.w+4;
- // Union of asphalt and deck at the mouth, followed by ordinary road-edge behavior.
- let nearRoad=FujiDrift1200.roadEdge(plan.roadPoints,c.x,c.z),join=p.d<24&&nearRoad.signed<2;
- if(!join&&Math.abs(p.lane)>center.w+3)c.v*=Math.exp(-1.25*dt);
- if(!join&&Math.abs(p.lane)>limit){let ex=p.lane-clamp(p.lane,-limit,limit);c.x+=center.tz*ex;c.z-=center.tx*ex;c.v*=1-1.6*dt;p=fujiDeckProject1266(plan,c.x,c.z,p.d)||p;}
+ let center=FujiDrift1200.sampleWater(plan,Math.min(p.d,plan.launch)),limit=fujiRailLimit1339(center,c.h,true);
+ // At the road junction leave the opening unobstructed; once alongside the wooden rail clamp to its inner face.
+ let side=Math.sign(p.lane)||1,rail=FujiDrift1200.sampleWater(plan,Math.min(p.d,plan.launch),side*(center.w-1.6)),join=p.d<(plan.entryEdge1307??24)+4&&FujiDrift1200.roadEdge(plan.roadPoints,rail.x,rail.z).signed<2;
+ if(!join&&Math.abs(p.lane)>limit){let ex=p.lane-clamp(p.lane,-limit,limit);c.x+=center.tz*ex;c.z-=center.tx*ex;c.v*=Math.exp(-5.4*dt);let outward=(Math.sin(c.h)*(-center.tz)+Math.cos(c.h)*center.tx)*side;if(outward>0)c.h+=wrapA(center.heading-c.h)*(1-Math.exp(-7*dt));p=fujiDeckProject1266(plan,c.x,c.z,p.d)||p;p.lane=clamp(p.lane,-limit,limit);}
  deck.d=p.d;deck.lane=p.lane;c.y=fujiDeckSurface1266(c,c.x,c.z);
  c.idx=Math.min(plan.start+2,plan.start+Math.floor(p.d/Math.max(1,plan.launch)*3));c.prog=c.lap*N+(plan.start-FINISH+N)%N+(plan.end-plan.start)*p.d/plan.length;
  if(c.hopV||c.hop>0){c.hopV-=68*dt;c.hop=Math.max(0,c.hop+c.hopV*dt);if(c.hop===0&&c.hopV<0)c.hopV=0;}
@@ -540,11 +540,20 @@ function fujiDeckGround1266(c,plan,dt){
  }return true;
 }
 
+// Swept rectangle in course coordinates, expanded for the car and relative boat motion.
+function fujiBoatSweep1339(plan,run,old,oldLane,limit,dt){let hit=false;for(let pass=0;pass<3;pass++){let best=null;for(let b of plan.boats1312||[]){let hd=b.len*.61+4.4,hl=b.w*.5+3.1,bd0=b.prevD1339??b.d,bl0=b.prevLane1339??b.lane,x0=old-bd0,y0=oldLane-bl0,x1=run.d-b.d,y1=run.lane-b.lane;if(Math.min(x0,x1)>hd||Math.max(x0,x1)<-hd||Math.min(y0,y1)>hl||Math.max(y0,y1)<-hl)continue;
+ let enter=0,exit=1,inside=Math.abs(x0)<hd&&Math.abs(y0)<hl;for(let [p,v,h] of [[x0,x1-x0,hd],[y0,y1-y0,hl]]){if(Math.abs(v)<1e-8){if(Math.abs(p)>=h){enter=2;break;}}else{let a=(-h-p)/v,c=(h-p)/v;enter=Math.max(enter,Math.min(a,c));exit=Math.min(exit,Math.max(a,c));}}
+ if(enter>exit||enter>1||exit<0)continue;if(!best||enter<best.enter)best={b,hd,hl,enter,inside};}
+ if(!best)break;hit=true;let {b,hd,hl,enter,inside}=best,ad=run.d,al=run.lane;if(!inside){let f=Math.max(0,enter-.025);run.d=old+(ad-old)*f;run.lane=oldLane+(al-oldLane)*f;}
+ // Resolve against the boat's final pose as well, so moving boats cannot push through a stationary car.
+ let dd=run.d-b.d,dl=run.lane-b.lane;if(Math.abs(dd)<hd+.08&&Math.abs(dl)<hl+.08){let left=b.lane-hl-.12,right=b.lane+hl+.12,choices=[left,right].filter(l=>Math.abs(l)<=limit);let target=choices.sort((a,b)=>Math.abs(a-run.lane)-Math.abs(b-run.lane))[0],back=b.d-hd-.12;if(target!==undefined&&(Math.abs(target-run.lane)<Math.abs(run.d-back)||old>b.d+hd)){run.lane=target;}else run.d=Math.max(plan.launch,back);}
+ old=run.d;oldLane=run.lane;
+ }if(hit){run.speed*=Math.exp(-8*dt);run.speed=Math.min(run.speed,Math.max(7,run.speed*.72));}return hit;}
 function waterStep1234(c,inp,dt,world){
  let plan=scene.userData.fujiWater1234;if(customId!=='mount-fuji-drift-1200'||!plan||c.lap<0)return false;
  let run=c.waterRun1234;
  if(!run)return false;
- let titan=scene.userData.fujiKaiju1261;if(titan&&Math.abs(run.d-titan.d)<225&&!run.kaijuSide)run.kaijuSide=Math.abs(run.lane)>7?Math.sign(run.lane):c.isBot?((world.cars?.indexOf(c)||0)%2?1:-1):((inp?.steer||0)>0?-1:1);let old=run.d,hover=old>=plan.launch&&old<plan.land&&!(plan.flightClimb&&old>=plan.rampStart&&old<plan.rampEnd),stick=clamp(inp?.steer||0,-1,1),q=FujiDrift1200.sampleWater(plan,old,run.lane);
+ let titan=scene.userData.fujiKaiju1261;if(titan&&Math.abs(run.d-titan.d)<225&&!run.kaijuSide)run.kaijuSide=Math.abs(run.lane)>7?Math.sign(run.lane):c.isBot?((world.cars?.indexOf(c)||0)%2?1:-1):((inp?.steer||0)>0?-1:1);let old=run.d,oldLane1339=run.lane,hover=old>=plan.launch&&old<plan.land&&!(plan.flightClimb&&old>=plan.rampStart&&old<plan.rampEnd),stick=clamp(inp?.steer||0,-1,1),q=FujiDrift1200.sampleWater(plan,old,run.lane);
  let surfing=hover&&(plan.waterOnly1300||old<(plan.lakeLand??plan.land)),flying=hover&&!surfing,returnRamp=plan.waterOnly1300&&old>=plan.land,driveSurface=surfing||returnRamp;let hitWater1334=c.spin>0;if(hitWater1334){c.spin=Math.max(0,c.spin-dt);c.shotFlip=Math.max(0,(c.shotFlip||0)-dt);c.mineFlip=Math.max(0,(c.mineFlip||0)-dt);c.blastTime=Math.max(0,(c.blastTime||0)-dt);run.surfDir=run.surfCharge=run.surfTime=0;run.speed=Math.min(run.speed,c.v);stick*=.2;}else if(c.shotStartV!==undefined)delete c.shotStartV;
  if(driveSurface&&!c.isBot){
   let pressed=!!inp?.drift;if((pressed&&!run.surfHeld)||inp?.hopPending>0){if(inp.hopPending>0)inp.hopPending--;c.hopV=12.8;c.hop=Math.min(c.hop||0,.35);run.surfHold=0;run.surfExit=0;}
@@ -569,9 +578,9 @@ function waterStep1234(c,inp,dt,world){
   run.turn=(run.turn||0)+(clamp(rate,-3.0,3.0)-(run.turn||0))*(1-Math.exp(-17*dt));
   let h=c.h-run.turn*dt;run.surfSlip=(run.surfSlip||0)+((surf?stick*(run.surfDir?.13:.025):stick*.10)-(run.surfSlip||0))*(1-Math.exp(-12*dt));let x=c.x+Math.sin(h+run.surfSlip)*run.speed*dt,z=c.z+Math.cos(h+run.surfSlip)*run.speed*dt,proj=waterProject1240(plan,x,z,old,maxD);
   // Keep the soft wooden-pile boundaries and preserve race progress at the exit.
-  run.d=clamp(plan.flightClimb&&old>plan.climbStart?Math.max(proj.d,old+run.speed*dt*.22):Math.max(proj.d,returnRamp?old+run.speed*dt*.16:old),old,maxD);let next=FujiDrift1200.sampleWater(plan,run.d),limit=next.w-3;
-  run.lane=clamp(proj.lane,-limit,limit);if(surfing){for(let boat of plan.boats1312||[]){let along=boat.len*.58+3.1,across=boat.w*.5+2.8,dd=Math.max(old,Math.min(run.d,boat.d))-boat.d;if(Math.abs(dd)>=along)continue;let edge=across*Math.sqrt(Math.max(0,1-(dd/along)**2)),delta=run.lane-boat.lane;if(Math.abs(delta)<edge){let side=Math.abs(delta)>.25?Math.sign(delta):(boat.lane>=0?-1:1),target=boat.lane+side*(edge+.3);if(Math.abs(target)>limit)target=boat.lane-side*(edge+.3);run.lane=clamp(target,-limit,limit);run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading-side*.26-h)*(1-Math.exp(-4*dt));}}}if(titan)FujiDrift1200.kaijuAvoid(titan,run,old,dt,run.kaijuSide||Math.sign(run.lane)||1);if(plan.mountainWater1303){for(let rock of plan.gravelRocks1302||[]){let gap=run.d-rock.d,r=rock.r+2.6;if(Math.abs(gap)>=r)continue;let edge=Math.sqrt(Math.max(0,r*r-gap*gap)),delta=run.lane-rock.lane;if(Math.abs(delta)<edge){let side=Math.abs(delta)>.25?Math.sign(delta):-Math.sign(rock.lane),safe=rock.lane+side*(edge+.15);if(Math.abs(safe)>limit)safe=rock.lane-side*(edge+.15);run.lane=clamp(safe,-limit,limit);run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading+side*.38-h)*(1-Math.exp(-7*dt));}}}
-  if(align>0)run.lane*=Math.exp(-(returnRamp?.65:2.2)*align*dt);
+  run.d=clamp(plan.flightClimb&&old>plan.climbStart?Math.max(proj.d,old+run.speed*dt*.22):Math.max(proj.d,returnRamp?old+run.speed*dt*.16:old),old,maxD);let next=FujiDrift1200.sampleWater(plan,run.d),limit=fujiRailLimit1339(next,h,false);
+  run.lane=clamp(proj.lane,-limit,limit);if(Math.abs(proj.lane)>limit){run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading-h)*(1-Math.exp(-6*dt));}if(surfing&&fujiBoatSweep1339(plan,run,old,oldLane1339,limit,dt)){next=FujiDrift1200.sampleWater(plan,run.d);limit=fujiRailLimit1339(next,h,false);h+=wrapA(next.heading-h)*(1-Math.exp(-4*dt));}if(titan)FujiDrift1200.kaijuAvoid(titan,run,old,dt,run.kaijuSide||Math.sign(run.lane)||1);if(plan.mountainWater1303){for(let rock of plan.gravelRocks1302||[]){let gap=run.d-rock.d,r=rock.r+2.6;if(Math.abs(gap)>=r)continue;let edge=Math.sqrt(Math.max(0,r*r-gap*gap)),delta=run.lane-rock.lane;if(Math.abs(delta)<edge){let side=Math.abs(delta)>.25?Math.sign(delta):-Math.sign(rock.lane),safe=rock.lane+side*(edge+.15);if(Math.abs(safe)>limit)safe=rock.lane-side*(edge+.15);run.lane=clamp(safe,-limit,limit);run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading+side*.38-h)*(1-Math.exp(-7*dt));}}}
+  if(align>0)run.lane*=Math.exp(-(returnRamp?.65:2.2)*align*dt);run.lane=clamp(run.lane,-limit,limit);if(surfing)fujiBoatSweep1339(plan,run,run.d,run.lane,limit,dt);
   run.yaw=wrapA(h-next.heading);
   if(!returnRamp&&run.d>=plan.land-.65){run.d=plan.land;run.lane=clamp(run.lane,-next.w+3,next.w-3);}
   let caveFree=!!titan&&Math.abs(old-titan.d)<280;let vertical=c.isBot?0:clamp(tLift775*(invertFlying926?-1:1),-1,1),floor=plan.waterY+2.6-q.y,goalLift=c.isBot?(plan.gates.find(g=>g.d>old)?.alt||0):vertical*(caveFree?75:plan.flightClimb&&old>plan.climbStart?19:11);
@@ -579,7 +588,7 @@ function waterStep1234(c,inp,dt,world){
 
  }else{
   run.yaw*=Math.exp(-8*dt);run.lift*=Math.exp(-12*dt);
-  let exitAlign=old>=plan.land?landingEase1195(1-clamp((plan.length-old)/75,0,1)):0;run.lane=clamp(run.lane+stick*run.speed*.42*dt*control*(1-exitAlign),-maxLane,maxLane);run.lane*=Math.exp(-dt*(5*(1-landing)+3*exitAlign));run.d=Math.min(plan.length,old+Math.max(5,run.speed)*dt);
+  let exitAlign=old>=plan.land?landingEase1195(1-clamp((plan.length-old)/75,0,1)):0;let hardLimit=fujiRailLimit1339(ahead,c.h,old<plan.launch),wish=run.lane+stick*run.speed*.42*dt*control*(1-exitAlign);run.lane=clamp(wish,-hardLimit,hardLimit);if(Math.abs(wish)>hardLimit)run.speed*=Math.exp(-5.4*dt);run.lane*=Math.exp(-dt*(5*(1-landing)+3*exitAlign));run.d=Math.min(plan.length,old+Math.max(5,run.speed)*dt);
  }
 
  if(plan.mountainWater1303){let pad=plan.gravelBoosts1301?.some(g=>run.d>=g.d-1&&run.d<=g.d+23&&Math.abs(run.lane-g.lane)<=g.w+.5);if(pad&&!run.onWaterPad1303)c.boost=Math.max(c.boost||0,1.6);run.onWaterPad1303=!!pad;}
