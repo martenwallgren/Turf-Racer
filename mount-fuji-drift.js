@@ -67,6 +67,41 @@ function valleyBounds1310(v,x,z){
  return {signed,side,cap,fade,center,half,u};
 }
 // v1311: continuous irregular mountain ridges outside the open driving valley.
+// v1315: two natural mountain spurs and a freestanding hill at the three marked locations.
+function valleyMountains1315(v,x,z,road){
+ let box=valleyBounds1310(v,x,z),u=box.u,L=v.z0-v.z1;
+ if(u<.045||u>.99)return {block:-999,lift:0};
+ let best=-999,lift=0;
+ for(let [at,side,offset,rx,rz,H] of [[.76,-1,205,151,192,132],[.43,1,218,148,174,146],[.215,-1,100,61,72,65]]){
+  let cz=v.z0-L*at,c=valleyBounds1310(v,0,cz),cx=c.center+side*offset,dx=(x-cx)/rx,dz=(z-cz)/rz;
+  let a=Math.atan2(dz,dx),rough=1+.095*Math.sin(a*3+at*19)+.055*Math.cos(a*5-at*8);
+  let edge=(rough-Math.hypot(dx,dz))*Math.min(rx,rz);
+  // Never occupy the asphalt, curb or its immediate runoff. Collision and terrain use the same footprint.
+  let block=Math.min(edge,road.d-road.width-18);
+  if(block>best)best=block;
+  let rise=fs1214(block/Math.min(50,rx*.70)),cap=.66+.22*Math.sin(u*39+at*7)**2+.12*Math.cos(x*.037+z*.022);
+  lift=Math.max(lift,H*rise*Math.max(.35,cap));
+ }
+ return {block:best,lift};
+}
+// Carve the actual road triangles out of the heightfield, not just its nearest centerline.
+// Every grid cell touched by a road triangle has all four corners below that triangle's plane.
+function protectRoad1315(pts,grid,attribute){
+ let n=pts.length;if(n>1&&Math.hypot(pts[0].x-pts[n-1].x,pts[0].z-pts[n-1].z)<.01)n--;
+ let dx=(grid.maxX-grid.minX)/grid.nx,dz=(grid.maxZ-grid.minZ)/grid.nz,edges=[];
+ for(let i=0;i<n;i++){let p=pts[i],a=pts[(i+n-1)%n],b=pts[(i+1)%n],tx=b.x-a.x,tz=b.z-a.z,L=Math.hypot(tx,tz)||1,w=p.w||14;edges.push([-1,1].map(s=>({x:p.x-tz/L*w*s,y:p.y+(p.b||0)*w*s,z:p.z+tx/L*w*s})));}
+ let cells=0,lowered=0;
+ function clip(poly,key,limit,sign){let out=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],da=(a[key]-limit)*sign,db=(b[key]-limit)*sign;if(da>=0)out.push(a);if((da>=0)!==(db>=0)){let t=da/(da-db);out.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});}}return out;}
+ function triangle(a,b,c){let ux=b.x-a.x,uz=b.z-a.z,vx=c.x-a.x,vz=c.z-a.z,det=ux*vz-uz*vx;if(Math.abs(det)<.00001)return;
+  let gy=((b.y-a.y)*vz-(c.y-a.y)*uz)/det,gz=(ux*(c.y-a.y)-vx*(b.y-a.y))/det;
+  let i0=Math.max(0,Math.floor((Math.min(a.x,b.x,c.x)-grid.minX)/dx)),i1=Math.min(grid.nx-1,Math.floor((Math.max(a.x,b.x,c.x)-grid.minX)/dx)),j0=Math.max(0,Math.floor((Math.min(a.z,b.z,c.z)-grid.minZ)/dz)),j1=Math.min(grid.nz-1,Math.floor((Math.max(a.z,b.z,c.z)-grid.minZ)/dz));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){let x=grid.minX+i*dx,z=grid.minZ+j*dz,poly=clip(clip(clip(clip([a,b,c],'x',x,1),'x',x+dx,-1),'z',z,1),'z',z+dz,-1);if(poly.length<3)continue;cells++;
+   for(let j2=j;j2<=j+1;j2++)for(let i2=i;i2<=i+1;i2++){let k=j2*(grid.nx+1)+i2,xx=grid.minX+i2*dx,zz=grid.minZ+j2*dz,limit=a.y+gy*(xx-a.x)+gz*(zz-a.z)-.65;if(grid.heights[k]>limit){grid.heights[k]=limit;if(attribute)attribute.setY(k,limit);lowered++;}}
+  }
+ }
+ for(let i=0;i<n;i++){let k=(i+1)%n,[a,b]=edges[i],[c,d]=edges[k];if(pts[i].editGap735||pts[k].editGap735||pts[i].fujiJump1207||pts[k].fujiJump1207)continue;triangle(a,c,b);triangle(b,c,d);}
+ return {cells,lowered};
+}
 function valleyRidge1311(v,x,z){
  let box=valleyBounds1310(v,x,z),u=box.u,side=x<box.center?-1:1,dist=box.side;
  if(dist<0||u<-.075||u>1.075)return null;
@@ -121,7 +156,9 @@ function fieldInfo1219(f,x,z){if(x<f.minX||x>f.maxX||z<f.minZ||z>f.maxZ)return n
   if(box.u>=0&&box.u<=1&&box.side<=0){signed=Math.min(signed,box.side);height=valleyPlane1308(v,z);valleyWeight=1;green=true;}
   else if(pos>=v.entry-.8&&pos<=v.end+2&&signed<=1&&valleyWeight>.1){green=true;if(pos<v.start)height=roadY+(height-roadY)*.18;}
  }
- return {signed,idx,pos,road:r,width:w,lat,roadY,height,meadow,extra,valleyWeight,valleySide,green};}
+ let mountain=-999;
+ if(f.valley?.grass1313){let o=valleyMountains1315(f.valley,x,z,{d:r.d,width:w});mountain=o.block;if(o.block>0){signed=Math.max(signed,o.block);green=false;}}
+ return {signed,idx,pos,road:r,width:w,lat,roadY,height,meadow,extra,valleyWeight,valleySide,green,mountain};}
 // Pink and lavender sunset, procedural cloud layers, shared between race and preview.
 function sunset1220(T){return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -507,7 +544,7 @@ function waterBoats1312(T,group,plan,part,box,cyl){
  for(let [k,y] of [[.72,-.50],[1,.50]])for(let [x,z] of outline)hullV.push(x*k,y,z*k);
  let N=outline.length;for(let i=0;i<N;i++){let j=(i+1)%N;hullI.push(i,j,i+N,j,j+N,i+N);}for(let i=1;i<N-1;i++)hullI.push(N,N+i,N+i+1,0,i+1,i);
  let hull=new T.BufferGeometry();hull.setAttribute('position',new T.Float32BufferAttribute(hullV,3));hull.setIndex(hullI);hull.computeVertexNormals();
- plan.boats1312=[];let gates=plan.gates,sites=[[0,1,-7,11,23],[1,2,7,13,28],[2,3,-7,11,24],[3,4,0,12,25],[4,5,-8,10,20],[2,3,9,10,19,.78],[3,4,11,10,20,.78]];
+ plan.boats1312=[];let gates=plan.gates,sites=[[0,1,-7,11,23],[1,2,7,13,28],[2,3,-7,11,24],[3,4,0,12,25],[4,5,-8,10,20],[2,3,9,10,19,.78],[3,4,11,10,20,.78],[0,1,8,9,18,.80],[1,2,-9,10,20,.82],[4,5,8,9,19,.82]];
  for(let [i,j,l,w,len,u=.5] of sites){if(!gates[i]||!gates[j])continue;let d=gates[i].d+(gates[j].d-gates[i].d)*u,p=sampleWater1234(plan,d,l);if(p.w-Math.abs(l)-w/2<11)continue;let yaw=p.heading+.12*Math.sin(i+1),y=plan.waterY,paint=[0x336d9e,0xd66c3b,0xeee7d4,0x268b87][plan.boats1312.length%4];
   plan.boats1312.push({d,lane:l,w,len,x:p.x,z:p.z});
   function add(col,geo,x,yy,z,sx,sy,sz,lit=false){part(col,geo,p.x+Math.cos(yaw)*x+Math.sin(yaw)*z,y+yy,p.z-Math.sin(yaw)*x+Math.cos(yaw)*z,sx,sy,sz,yaw,0,lit);}
@@ -1002,8 +1039,9 @@ let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
   // Raise from the valley floor, never excavate the current ground or leave a trench.
   p={...p,y:p.y+Math.max(0,ridge.target-p.y)*w,forest:p.forest*(1-w*.85),gravel:p.gravel*(1-w),valleyGrass:(p.valleyGrass||0)*(1-w),valleyRock:ridge.profile*w};
  }}
+ if(field1219.valley?.grass1313){let o=valleyMountains1315(field1219.valley,x,z,n);if(o.lift>0){let weight=fs1214(o.block/22),base=valleyPlane1308(field1219.valley,z);p={...p,y:Math.max(p.y,base+o.lift),forest:p.forest*(1-weight*.9),gravel:p.gravel*(1-weight),valleyGrass:(p.valleyGrass||0)*(1-weight),valleyRock:Math.max(p.valleyRock||0,weight)};}}
  return caveWalls1284(p,x,z);}
- let terrain=new T.PlaneGeometry(maxX-minX,maxZ-minZ,180,210);terrain.rotateX(-Math.PI/2);terrain.translate((maxX+minX)/2,0,(minZ+maxZ)/2);let pa=terrain.attributes.position,colors=[],heightSamples1218=new Float32Array(pa.count);for(let i=0;i<pa.count;i++){let x=pa.getX(i),z=pa.getZ(i),p=land(x,z),nr=nearest(x,z);let clearance=1.5+Math.abs(nr.bank)*2;let seam=1-fs1214((nr.d-nr.width-2)/18);if(seam>0){let road=nr.y+nr.bank*cl(nr.lat,-nr.width,nr.width);p.y=Math.min(p.y,p.y+(road-clearance-p.y)*seam);}pa.setY(i,p.y);heightSamples1218[i]=p.y;let f=.45+.21*Math.sin(x*.047+z*.032)+.20*Math.cos(z*.063-x*.041)+.13*Math.sin(x*.27+z*.18),col=new T.Color(0x172b20).lerp(new T.Color(0x46523a),cl(f,0,1));if(p.d>65||p.ridgeMask>.15){let rock=cl(.52+.28*Math.sin(x*.013+z*.009)+.22*Math.sin(x*.12-z*.058),0,1);col.lerp(new T.Color(0x303a40).lerp(new T.Color(0x596068),cl(f,0,1)),rock*(.32+.54*p.ridgeMask));}if(p.forest>0)col.lerp(new T.Color(0x526c39).lerp(new T.Color(0x80914e),cl(f,0,1)),p.forest);if(p.gravel>0)col.lerp(new T.Color(0x9b8669).lerp(new T.Color(0xb7a58a),cl(f,0,1)),p.gravel);if(p.valleyGrass>0){let green=new T.Color(0x3f7732).lerp(new T.Color(0x82a84d),cl(.30+.55*f,0,1));col.lerp(green,p.valleyGrass);}if(p.valleyRock>0)col.lerp(new T.Color(0x45473c).lerp(new T.Color(0x77756a),cl(f,0,1)),Math.min(1,p.valleyRock*1.35));let sn=summitSnow(p.idx)*cl(1-(p.d-p.width-30)/130,0,1);let frost=new T.Color(0xc3d6e5).lerp(new T.Color(0xf4f8fc),cl(f,0,1));col.lerp(frost,sn*(1-p.gravel));if(p.quarry)col.lerp(new T.Color(0x454448).lerp(new T.Color(0x87817c),cl(f,0,1)),p.quarry);if(p.river)col.lerp(new T.Color(0x354a4b),p.river);colors.push(col.r,col.g,col.b);}host.userData.fujiOpenTerrain1218={minX,maxX,minZ,maxZ,nx:180,nz:210,heights:heightSamples1218};terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.computeVertexNormals();let gc=document.createElement('canvas');gc.width=gc.height=128;let gx=gc.getContext('2d'),gi=gx.createImageData(128,128);for(let i=0;i<gi.data.length;i+=4){let v=126+rnd()*85+24*Math.sin(i*.04);gi.data[i]=v;gi.data[i+1]=v;gi.data[i+2]=v;gi.data[i+3]=255;}gx.putImageData(gi,0,0);let gt=new T.CanvasTexture(gc);gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(78,100);host.add(new T.Mesh(terrain,new T.MeshLambertMaterial({map:gt,vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4})));
+ let terrain=new T.PlaneGeometry(maxX-minX,maxZ-minZ,180,210);terrain.rotateX(-Math.PI/2);terrain.translate((maxX+minX)/2,0,(minZ+maxZ)/2);let pa=terrain.attributes.position,colors=[],heightSamples1218=new Float32Array(pa.count);for(let i=0;i<pa.count;i++){let x=pa.getX(i),z=pa.getZ(i),p=land(x,z),nr=nearest(x,z);let clearance=1.5+Math.abs(nr.bank)*2;let seam=1-fs1214((nr.d-nr.width-2)/18);if(seam>0){let road=nr.y+nr.bank*cl(nr.lat,-nr.width,nr.width);p.y=Math.min(p.y,p.y+(road-clearance-p.y)*seam);}pa.setY(i,p.y);heightSamples1218[i]=p.y;let f=.45+.21*Math.sin(x*.047+z*.032)+.20*Math.cos(z*.063-x*.041)+.13*Math.sin(x*.27+z*.18),col=new T.Color(0x172b20).lerp(new T.Color(0x46523a),cl(f,0,1));if(p.d>65||p.ridgeMask>.15){let rock=cl(.52+.28*Math.sin(x*.013+z*.009)+.22*Math.sin(x*.12-z*.058),0,1);col.lerp(new T.Color(0x303a40).lerp(new T.Color(0x596068),cl(f,0,1)),rock*(.32+.54*p.ridgeMask));}if(p.forest>0)col.lerp(new T.Color(0x526c39).lerp(new T.Color(0x80914e),cl(f,0,1)),p.forest);if(p.gravel>0)col.lerp(new T.Color(0x9b8669).lerp(new T.Color(0xb7a58a),cl(f,0,1)),p.gravel);if(p.valleyGrass>0){let green=new T.Color(0x3f7732).lerp(new T.Color(0x82a84d),cl(.30+.55*f,0,1));col.lerp(green,p.valleyGrass);}if(p.valleyRock>0)col.lerp(new T.Color(0x45473c).lerp(new T.Color(0x77756a),cl(f,0,1)),Math.min(1,p.valleyRock*1.35));let sn=summitSnow(p.idx)*cl(1-(p.d-p.width-30)/130,0,1);let frost=new T.Color(0xc3d6e5).lerp(new T.Color(0xf4f8fc),cl(f,0,1));col.lerp(frost,sn*(1-p.gravel));if(p.quarry)col.lerp(new T.Color(0x454448).lerp(new T.Color(0x87817c),cl(f,0,1)),p.quarry);if(p.river)col.lerp(new T.Color(0x354a4b),p.river);colors.push(col.r,col.g,col.b);}host.userData.fujiOpenTerrain1218={minX,maxX,minZ,maxZ,nx:180,nz:210,heights:heightSamples1218};host.userData.fujiRoadClearance1315=protectRoad1315(pts,host.userData.fujiOpenTerrain1218,pa);terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.computeVertexNormals();let gc=document.createElement('canvas');gc.width=gc.height=128;let gx=gc.getContext('2d'),gi=gx.createImageData(128,128);for(let i=0;i<gi.data.length;i+=4){let v=126+rnd()*85+24*Math.sin(i*.04);gi.data[i]=v;gi.data[i+1]=v;gi.data[i+2]=v;gi.data[i+3]=255;}gx.putImageData(gi,0,0);let gt=new T.CanvasTexture(gc);gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(78,100);host.add(new T.Mesh(terrain,new T.MeshLambertMaterial({map:gt,vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4})));
 for(let s of [-1,1]){let v=[],ix=[],snowColors=[];for(let i=0;i<=n;i++){for(let off of [16,20,27,40]){let q=point(i,s*off,-.27),h=land(q[0],q[2]).y;q[1]=off===16?q[1]:off===20?q[1]-.7:Math.min(q[1]+(off-20)*.4,h+.1);v.push(...q);let c=new T.Color(0x4c5540).lerp(new T.Color(off===16?0xf1f6fc:off===20?0xe1eaf2:0xc9dce9),summitSnow(i%n));snowColors.push(c.r,c.g,c.b);}if(i&&!(field1219.valley&&i>=field1219.valley.entry-1&&i<=field1219.valley.end+2)&&!pts[i%n].editGap735&&!airRoad1214(i-1)&&!pts[i%n].fujiJump1207&&!pts[(i-1)%n].fujiJump1207&&!trailOpening1217(i%n,s*20)&&!trailOpening1217((i-1)%n,s*20))for(let k=0;k<3;k++){let a=(i-1)*4+k;ix.push(a,a+4,a+1,a+1,a+4,a+5);}}let m=mesh(v,ix,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.geometry.setAttribute('color',new T.Float32BufferAttribute(snowColors,3));}
 let trees=[],maples=[],rocks=[],posts=[],lamps=[],dummy=new T.Object3D();for(let i=0;i<n;i+=1)for(let s of [-1,1])for(let j=0;j<2;j++){if(pts[i].fujiJump1207||pts[i].fujiTunnel1207)continue;let q=point(i,s*(21+j*26+rnd()*12),0),p=land(q[0],q[2]);if(p.d<20)continue;let row=[q[0],p.y,q[2],20+rnd()*25,rnd()*6.28];(rnd()<(i>=45&&i<field1219.bottom?.82:pts[i].fujiForest1207?.88:.28)?maples:trees).push(row);}
 for(let i=0;i<1350;i++){let x=minX+rnd()*(maxX-minX),z=minZ+rnd()*(maxZ-minZ),p=land(x,z);if(p.d<(pts[nearest(x,z).idx]?.w||14)+9||p.d>230)continue;let row=[x,p.y,z,14+rnd()*26,rnd()*6.28];(rnd()<.22?maples:trees).push(row);if(rnd()<.18)rocks.push([x,p.y-3,z,9+rnd()*24,rnd()*6.28]);}
@@ -1286,7 +1324,7 @@ for(let side of [-1,1]){let v=[],ix=[],uv=[];for(let i=field1219.bottom;i<=field
 let wallV=[],wallI=[],wallC=[],grassV=[],grassI=[],step=6,field=field1219;
 function signed(x,z){return fieldInfo1219(field,x,z)?.signed??60;}
 function contour(a,b){let t=a.s/(a.s-b.s);return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};}
-function wallSeg(a,b){let mx=(a.x+b.x)*.5,mz=(a.z+b.z)*.5,r=nearest(mx,mz);if(field.valley?.rev>=1310){let q=valleyBounds1310(field.valley,mx,mz);if(q.u>-.08&&q.u<1.08&&q.cap>q.side&&q.side<0)return;}if(inQuarry1260(r.idx)||land(mx,mz).quarry>.08||r.d<r.width+4||r.idx<field.bottom-1||r.idx>field.end+1)return;let dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);if(L<.1)return;let nx=-dz/L,nz=dx/L;if(signed(mx+nx*2,mz+nz*2)<signed(mx-nx*2,mz-nz*2)){nx=-nx;nz=-nz;}
+function wallSeg(a,b){let mx=(a.x+b.x)*.5,mz=(a.z+b.z)*.5,r=nearest(mx,mz);if(field.valley?.rev>=1310){let q=valleyBounds1310(field.valley,mx,mz);if(q.u>-.08&&q.u<1.08&&q.cap>q.side&&q.side<0)return;let o=fieldInfo1219(field,mx,mz);if(o&&o.mountain>-8)return;}if(inQuarry1260(r.idx)||land(mx,mz).quarry>.08||r.d<r.width+4||r.idx<field.bottom-1||r.idx>field.end+1)return;let dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);if(L<.1)return;let nx=-dz/L,nz=dx/L;if(signed(mx+nx*2,mz+nz*2)<signed(mx-nx*2,mz-nz*2)){nx=-nx;nz=-nz;}
  let g=grassV.length/3,k=wallV.length/3;for(let p of [a,b]){let yy=terrainSample1218(grid1219,p.x,p.z);for(let off of [-1,0]){let x=p.x+nx*off,z=p.z+nz*off;grassV.push(x,terrainSample1218(grid1219,x,z)+.09,z);}let h=2.6+.55*Math.sin(p.x*.15+p.z*.1)+.35*Math.cos(p.z*.19);for(let [off,y] of [[-.08,yy-.20],[.18,yy+h*.53],[.50,yy+h],[1.35,yy+h*.92],[1.7,yy-.1]]){wallV.push(p.x+nx*off,y,p.z+nz*off);let c=new T.Color(0x666762).lerp(new T.Color(0x9a9488),.5+.25*Math.sin(p.x*.21+p.z*.17+off*3));wallC.push(c.r,c.g,c.b);}}
  grassI.push(g,g+1,g+2,g+1,g+3,g+2);for(let j=0;j<4;j++)wallI.push(k+j,k+j+5,k+j+1,k+j+1,k+j+5,k+j+6);}
 let gx0=Math.floor(field.minX/step)*step,gz0=Math.floor(field.minZ/step)*step,gxn=Math.ceil((field.maxX-gx0)/step),gzn=Math.ceil((field.maxZ-gz0)/step),sv=new Float32Array((gxn+1)*(gzn+1));for(let j=0;j<=gzn;j++)for(let i=0;i<=gxn;i++)sv[j*(gxn+1)+i]=signed(gx0+i*step,gz0+j*step);for(let j=0;j<gzn;j++)for(let i=0;i<gxn;i++){let k=j*(gxn+1)+i,x=gx0+i*step,z=gz0+j*step,cs=[{x,z,s:sv[k]},{x:x+step,z,s:sv[k+1]},{x:x+step,z:z+step,s:sv[k+gxn+2]},{x,z:z+step,s:sv[k+gxn+1]}],hits=[];for(let e=0;e<4;e++){let a=cs[e],b=cs[(e+1)%4];if((a.s<0)!==(b.s<0))hits.push(contour(a,b));}if(hits.length===2)wallSeg(hits[0],hits[1]);else if(hits.length===4){wallSeg(hits[0],hits[1]);wallSeg(hits[2],hits[3]);}}
