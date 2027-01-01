@@ -187,12 +187,12 @@ function volumeClouds1329(T){
 }
 function sunset1220(T){return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:{volumeCloud1329:{value:volumeClouds1329(T)}},vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',fragmentShader:`varying vec3 v;uniform sampler2D volumeCloud1329;
 void main(){vec3 d=normalize(v),sd=normalize(vec3(.38,.10,.919));float h=max(0.,d.y),g=max(0.,dot(d,sd));
- vec3 horizon=mix(vec3(.68,.72,.74),vec3(.91,.82,.73),pow(g,3.));
- vec3 c=mix(horizon,vec3(.51,.61,.68),smoothstep(.0,.48,h));c=mix(c,vec3(.36,.47,.56),smoothstep(.40,1.,h));
- float rad=acos(clamp(dot(d,sd),-1.,1.));c+=vec3(.14,.090,.045)*exp(-rad*5.);
- if(d.y>0.){vec2 cuv=vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,0.,1.))/1.5707963);vec4 cloud=texture2D(volumeCloud1329,cuv);c=mix(c,cloud.rgb,cloud.a*.70);}
+ vec3 horizon=mix(vec3(.47,.75,.88),vec3(.85,.83,.77),pow(g,7.)*.60);
+ vec3 c=mix(horizon,vec3(.16,.55,.80),smoothstep(.0,.42,h));c=mix(c,vec3(.075,.35,.64),smoothstep(.38,1.,h));
+ float rad=acos(clamp(dot(d,sd),-1.,1.));c+=vec3(.10,.065,.028)*exp(-rad*6.);
+ if(d.y>0.){vec2 cuv=vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,0.,1.))/1.5707963);vec4 cloud=texture2D(volumeCloud1329,cuv);c=mix(c,cloud.rgb,cloud.a*.48);}
  float disc=1.-smoothstep(.010,.019,rad);c=mix(c,vec3(1.,.98,.93),disc*.86);
- c=mix(c,vec3(.69,.72,.74),smoothstep(0.,.20,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
+ c=mix(c,vec3(.46,.66,.77),smoothstep(0.,.20,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
 // Clip painted shapes against the exact two asphalt triangles of every segment.
  // The paint is offset only after projecting onto the real triangle plane.
 function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
@@ -216,12 +216,12 @@ void main(){vec2 p=wp1319.xz;vec3 V=normalize(cameraPosition-wp1319),S=normalize
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y)),R=reflect(-V,N);
  float fres=.16+.84*pow(1.-clamp(dot(N,V),0.,1.),3.0);
  float h=max(0.,R.y),g=max(0.,dot(R,S));
- vec3 sky=mix(vec3(.78,.76,.72),vec3(.48,.59,.66),smoothstep(.0,.45,h));sky=mix(sky,vec3(.95,.83,.72),exp(-pow((h-.095)/.14,2.))*(.16+.30*pow(g,3.)));sky=mix(sky,vec3(1.,.90,.69),pow(g,18.)*.70);
+ vec3 sky=mix(vec3(.43,.72,.87),vec3(.12,.48,.75),smoothstep(.0,.45,h));sky=mix(sky,vec3(.92,.85,.73),exp(-pow((h-.095)/.14,2.))*.35*pow(g,5.));sky=mix(sky,vec3(1.,.91,.73),pow(g,24.)*.55);
  float ripple=.5+.5*sin(p.x*.095+p.y*.23+sin(p.y*.067+t*.6)*2.1+t*.9);
- vec3 water=mix(vec3(.075,.12,.15),vec3(.17,.22,.24),ripple*.18*(1.-smoothstep(180.,950.,dist)));
- vec3 col=mix(water,sky,.30+.58*fres);vec2 rh=normalize(R.xz+vec2(.0001)),sh=normalize(S.xz);float az=1.-clamp(dot(rh,sh),0.,1.);float sunPath=exp(-az*110.)*exp(-abs(R.y-S.y)*5.5);float micro=.75+.25*cos(a*3.+b*2.);float glint=pow(max(0.,dot(R,S)),155.)*.90+sunPath*.66*micro;col+=vec3(1.,.85,.56)*glint*(1.-smoothstep(700.,4300.,dist)*.62);
+ vec3 water=mix(vec3(.025,.16,.29),vec3(.07,.38,.55),ripple*.36*(1.-smoothstep(180.,1250.,dist)));
+ vec3 col=mix(water,sky,.24+.53*fres);vec2 rh=normalize(R.xz+vec2(.0001)),sh=normalize(S.xz);float az=1.-clamp(dot(rh,sh),0.,1.);float sunPath=exp(-az*110.)*exp(-abs(R.y-S.y)*5.5);float micro=.75+.25*cos(a*3.+b*2.);float glint=pow(max(0.,dot(R,S)),155.)*.90+sunPath*.66*micro;col+=vec3(1.,.85,.56)*glint*(1.-smoothstep(700.,4300.,dist)*.62);
  if(reflectEnabled1319>.5&&rp1319.w>0.){float closeCar=1.-smoothstep(12.,55.,distance(wp1319.xz,mirrorAnchor1326.xz));float local=1.-mirrorLocal1326*smoothstep(3.,18.,abs(wp1319.y-mirrorAnchor1326.y));vec2 uv=rp1319.xy/rp1319.w*.5+.5+slope*mix(.012,.0009,closeCar); if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);vec3 reflected=mix(r.rgb,vec3(dot(r.rgb,vec3(.2126,.7152,.0722))),.04)*.98;col=mix(col,reflected,clamp(r.a*local*mix(.86+.14*fres,1.,closeCar),0.,1.));}}
- col=mix(col,vec3(.69,.73,.75),smoothstep(1000.,4900.,dist)*.64);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
+ col=mix(col,vec3(.36,.59,.73),smoothstep(1600.,5500.,dist)*.48);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
 // Share the actual 3D reflection with the sloped racing river and foaming river sheet.
 function waterMirrorOverlay1326(mat,u){
  if(!mat||mat.userData.fujiMirror1326)return;mat.userData.fujiMirror1326=true;
@@ -272,7 +272,7 @@ function lakeReflection1319(T,renderer,scene,cam,car,player,dt,cars=[],racers=[]
 // Desaturate non-emissive environment surfaces without flattening the light and shadow contrast.
 function gradeFuji1321(host){
  let seen=new Set(),waterY=host.userData.fujiLake1319?.y??50;host.traverse(o=>{if(!o.isMesh||o.userData.nurbBoost950)return;for(let m of Array.isArray(o.material)?o.material:[o.material]){
- if(!m||seen.has(m)||m.userData.fujiGrade1321||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)||m.transparent)continue;seen.add(m);m.userData.fujiGrade1321=true;let old=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,renderer){old.call(this,shader,renderer);shader.uniforms.fujiMistY1331={value:waterY};shader.vertexShader='varying vec3 fujiMistWorld1331;\n'+shader.vertexShader.replace('#include <project_vertex>','vec4 mistP1331=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nmistP1331=instanceMatrix*mistP1331;\n#endif\nfujiMistWorld1331=(modelMatrix*mistP1331).xyz;\n#include <project_vertex>');shader.fragmentShader='varying vec3 fujiMistWorld1331;uniform float fujiMistY1331;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fujiLuma1321=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));gl_FragColor.rgb=mix(vec3(fujiLuma1321),gl_FragColor.rgb,.84);\ngl_FragColor.rgb=clamp((gl_FragColor.rgb-.5)*1.065+.5,0.,1.);\n#include <fog_fragment>\nfloat mistDistance1331=length(fujiMistWorld1331-cameraPosition);float mistLow1331=1.-smoothstep(25.,370.,max(0.,fujiMistWorld1331.y-fujiMistY1331));float mist1331=smoothstep(95.,1550.,mistDistance1331)*(.18+.41*mistLow1331);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.72,.63,.51),mist1331);');};m.customProgramCacheKey=()=>key+'|fuji-film-mist-1333';m.needsUpdate=true;
+ if(!m||seen.has(m)||m.userData.fujiGrade1321||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)||m.transparent)continue;seen.add(m);m.userData.fujiGrade1321=true;let old=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,renderer){old.call(this,shader,renderer);shader.uniforms.fujiMistY1331={value:waterY};shader.vertexShader='varying vec3 fujiMistWorld1331;\n'+shader.vertexShader.replace('#include <project_vertex>','vec4 mistP1331=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nmistP1331=instanceMatrix*mistP1331;\n#endif\nfujiMistWorld1331=(modelMatrix*mistP1331).xyz;\n#include <project_vertex>');shader.fragmentShader='varying vec3 fujiMistWorld1331;uniform float fujiMistY1331;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fujiLuma1321=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));gl_FragColor.rgb=mix(vec3(fujiLuma1321),gl_FragColor.rgb,.94);\ngl_FragColor.rgb=clamp((gl_FragColor.rgb-.5)*1.095+.5,0.,1.);\n#include <fog_fragment>\nfloat mistDistance1331=length(fujiMistWorld1331-cameraPosition);float mistLow1331=1.-smoothstep(25.,370.,max(0.,fujiMistWorld1331.y-fujiMistY1331));float mist1331=smoothstep(95.,1550.,mistDistance1331)*(.13+.29*mistLow1331);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.60,.71,.79),mist1331);');};m.customProgramCacheKey=()=>key+'|fuji-film-mist-1338';m.needsUpdate=true;
  }});
 }
 // Bake directional terrain occlusion into the existing shadow texture; no extra per-frame pass.
@@ -294,7 +294,7 @@ function normalMap1329(T,kind='asphalt'){
 }
 let env1329=null;
 // Low-resolution HDR-like sky lighting approximation; baked once, no live cube-camera passes.
-function pbrSky1329(T){if(env1329)return env1329;let n=64,faces=[];for(let face=0;face<6;face++){let cv=document.createElement('canvas');cv.width=cv.height=n;let ctx=cv.getContext('2d'),im=ctx.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let u=2*(x+.5)/n-1,w=2*(y+.5)/n-1,d=[[1,-w,-u],[-1,-w,u],[u,1,w],[u,-1,-w],[u,-w,1],[-u,-w,-1]][face],l=Math.hypot(...d),h=Math.max(0,d[1]/l),g=Math.max(0,(d[0]*.38+d[1]*.10+d[2]*.919)/l),a=Math.pow(g,8),k=(y*n+x)*4;let col=d[1]<0?[.25,.25,.29]:[.77-.35*h,.75-.23*h,.72-.12*h];for(let j=0;j<3;j++)im.data[k+j]=Math.round(255*Math.min(1,col[j]+a*[.48,.29,.12][j]));im.data[k+3]=255;}ctx.putImageData(im,0,0);faces.push(cv);}env1329=new T.CubeTexture(faces);env1329.encoding=T.sRGBEncoding;env1329.needsUpdate=true;return env1329;}
+function pbrSky1329(T){if(env1329)return env1329;let n=64,faces=[];for(let face=0;face<6;face++){let cv=document.createElement('canvas');cv.width=cv.height=n;let ctx=cv.getContext('2d'),im=ctx.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let u=2*(x+.5)/n-1,w=2*(y+.5)/n-1,d=[[1,-w,-u],[-1,-w,u],[u,1,w],[u,-1,-w],[u,-w,1],[-u,-w,-1]][face],l=Math.hypot(...d),h=Math.max(0,d[1]/l),g=Math.max(0,(d[0]*.38+d[1]*.10+d[2]*.919)/l),a=Math.pow(g,8),k=(y*n+x)*4;let col=d[1]<0?[.17,.23,.32]:[.48-.32*h,.73-.29*h,.88-.20*h];for(let j=0;j<3;j++)im.data[k+j]=Math.round(255*Math.min(1,col[j]+a*[.48,.29,.12][j]));im.data[k+3]=255;}ctx.putImageData(im,0,0);faces.push(cv);}env1329=new T.CubeTexture(faces);env1329.encoding=T.sRGBEncoding;env1329.needsUpdate=true;return env1329;}
 let asphaltTex1330=null;function roadMaterial(T,g){if(!asphaltTex1330){let cv=document.createElement('canvas');cv.width=cv.height=256;let ctx=cv.getContext('2d'),im=ctx.createImageData(256,256),seed=1200;for(let k=0;k<im.data.length;k+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let v=54+seed/4294967296*19;im.data[k]=v;im.data[k+1]=v;im.data[k+2]=v+2;im.data[k+3]=255;}ctx.putImageData(im,0,0);let t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;asphaltTex1330=t;}let t=asphaltTex1330;let a=g.attributes.position,uv=[],paintUV=[],run=0,px=0,pz=0;for(let i=0;i<a.count;i++){uv.push(a.getX(i)/8,a.getZ(i)/8);if(i%2===0){let x=(a.getX(i)+a.getX(i+1))*.5,z=(a.getZ(i)+a.getZ(i+1))*.5;if(i)run+=Math.hypot(x-px,z-pz);px=x;pz=z;}paintUV.push(i%2?14:-14,run);}g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('fujiPaintUV1317',new T.Float32BufferAttribute(paintUV,2));
  // Give each road triangle the same cubic centreline parameters for its segment.
  // The asphalt geometry stays unchanged. Paint has a shared tangent at each join.
@@ -1132,7 +1132,7 @@ for(let i=0;i<n;i++){
  temples1246.push({x,z,y,angle:Math.atan2(-dx,-dz),i,floating:true});}
  if(temple1244){let src=temples1246.find(t=>t.floating);if(src){let x=temple1244.x-125,z=temple1244.z+345,q=nearest(x,z);for(let k=0;k<12&&q.d-q.width<60;k++){x+=5;q=nearest(x,z);}temples1246.push({x,z,y:Math.max(q.y+65,src.y-135),angle:src.angle,i:q.idx,floating:true,copy:true});}}
  // Third airborne pagoda, on the outside of the downhill hairpin marked in the reference.
- if(temple1244&&n>130){let src=temples1246.find(t=>t.floating);if(src){let lo=Math.round(n*85/600),hi=Math.round(n*125/600),i=lo;for(let j=lo+1;j<=hi;j++)if(pts[j].x<pts[i].x)i=j;let p=pts[i],x=p.x-76,z=p.z-18,q=nearest(x,z);for(let k=0;k<12&&q.d-q.width<60;k++){x-=6;q=nearest(x,z);}if(q.d-q.width>=53&&temples1246.every(t=>Math.hypot(x-t.x,z-t.z)>105))temples1246.push({x,z,y:p.y+18,angle:src.angle,i:q.idx,floating:true,copy:true});}}
+ if(temple1244&&n>130){let src=temples1246.find(t=>t.floating);if(src){let lo=Math.round(n*85/600),hi=Math.round(n*125/600),i=lo;for(let j=lo+1;j<=hi;j++)if(pts[j].x<pts[i].x)i=j;let p=pts[i],x=p.x-92,z=p.z+118,q=nearest(x,z);for(let k=0;k<18&&q.d-q.width<63;k++){x-=6;q=nearest(x,z);}if(q.d-q.width>=53&&temples1246.every(t=>Math.hypot(x-t.x,z-t.z)>105))temples1246.push({x,z,y:Math.max(q.y+16,p.y-22),angle:src.angle,i:q.idx,floating:true,copy:true});}}
  function templeClear1244(x,z,r=0){return temples1246.every(t=>Math.hypot(x-t.x,z-t.z)>r+(t.floating?57:100))&&(!temple1244||Math.hypot(x-temple1244.oldX,z-temple1244.oldZ)>r+54);}
 
 function originalLand1260(x,z){let p=nearest(x,z),d=p.d,u=cl((d-32-(p.width-14)*1.8)/92,0,1),a=u*u*(3-2*u),ridge=25+205*Math.pow(.5+.5*Math.sin(x*.009+z*.004),2)+155*Math.pow(.5+.5*Math.cos(z*.008-x*.006),3),mount=105*Math.sin(x*.0035-z*.002)*Math.sin(z*.0045),crag=16*Math.sin(x*.052+z*.031)+10*Math.sin(x*.113-z*.067)+5*Math.cos(z*.19+x*.08);let j=pts[0].jump1207||[-100,-99],u2=cl((p.idx-j[0]+2)/3,0,1)*cl((j[1]+2-p.idx)/3,0,1),ravine=55*u2*(1-cl((d-24)/65,0,1));let tunnel=(pts[0].tunnels1207||[]).some(([lo,hi])=>p.idx>=lo-2&&p.idx<=hi+2),base=p.y+p.bank*cl(p.lat,-p.width-2,p.width+2)-6,valley=fs1214((d-35)/240),outer=fs1214((d-95)/260),low=20+22*Math.sin(x*.006+z*.004)*Math.sin(z*.005),y=base+a*(ridge*.10+mount*.12+crag*.25)-ravine;if(!tunnel)y=y*(1-valley*.88)+low*valley*.88;y=y*(1-outer*.62)+low*outer*.62;let q=fieldInfo1219(field1219,x,z),forest=0,gravel=0,spine=ridgeHeight1221(x,z),safe=fs1214((d-p.width-21)/78),fieldSafe=q?fs1214((q.signed-8)/55):1,view=1-.78*fs1214((z-1160)/360),ridgeMask=spine.w*safe*fieldSafe*view;if(ridgeMask>.01){let target=spine.y+14*Math.sin(x*.043+z*.027)+9*Math.cos(z*.051-x*.04);y+=Math.max(0,target-y)*ridgeMask;}if(q&&q.signed<30&&p.idx>=field1219.bottom-3){let f=fs1214(1-Math.max(0,q.signed)/30),target=q.height-.72;if(q.road.d<q.width+3)target=q.roadY-.72;y=y*(1-f)+target*f;forest=f;gravel=fs1214((1-q.signed)/6);}let shore=shoreZ1229(x);if(shore!==null&&z>shore-16&&p.d>p.width+6&&(!q||q.signed>5)){let w=fs1214((z-shore+16)/20);y=y*(1-w)+(waterY1229-3)*w;}for(let h of village1229){let dd=Math.hypot(x-h.x,z-h.z);if(dd<h.radius+10&&p.d>p.width+5&&(!q||q.signed>4)){let f=fs1214((h.radius+10-dd)/10);y=y*(1-f)+(h.y-.7)*f;}}if(p.d>p.width+2)for(let q of pierSamples1234){let dd=Math.hypot(q.x-x,q.z-z);if(dd<q.w+9)y=Math.min(y,y*(1-fs1214((q.w+9-dd)/9))+(q.y-1.1)*fs1214((q.w+9-dd)/9));}if(temple1244){let t=temple1244,dd=Math.hypot(x-t.x,z-t.z),oldD=Math.hypot(x-t.oldX,z-t.oldZ),protect=fs1214((d-p.width-12)/25),flat=(1-fs1214((dd-46)/45))*protect,lower=(1-fs1214((dd-85)/75))*protect;let cap=t.y+Math.max(0,dd-55)*.055;y-=Math.max(0,y-cap)*lower;y=y*(1-flat)+t.y*flat;let oldLower=(1-fs1214((oldD-42)/60))*protect;y-=Math.max(0,y-(t.y+8+oldD*.08))*oldLower;}
@@ -1499,13 +1499,13 @@ kaiju1261(T,host,host.userData.fujiWater1234,quarryLand1263);
 cascadeBuild1263(T,host,cascade1263,quarryLand1263);
 // Reference-inspired Fuji: broad volcanic cone, irregular summit ridge, carved snow gullies.
 // Light and aerial perspective baked into vertex colors so distance fog cannot wash it out twice.
-let mv=[],mi=[],mc=[],nr=80,ns=144,fx=-430,fz=4900,R=2390,H=1740;
+let mv=[],mi=[],mc=[],nr=80,ns=144,fx=-430,fz=5500,R=3220,H=1550;
 for(let j=0;j<=nr;j++){let t=j/nr,r=R*t;for(let i=0;i<=ns;i++){let a=i/ns*Math.PI*2;
- let rib=.040*Math.sin(a*15+t*5)+.019*Math.sin(a*31-t*8)+.013*Math.cos(a*47+t*13);
+ let rib=.022*Math.sin(a*15+t*5+.9*Math.sin(a*3))+.013*Math.sin(a*31-t*8)+.006*Math.cos(a*47+t*13);
  let shoulder=.032*Math.sin(a*5+.8)+.018*Math.cos(a*9);
- let rad=r*(1+shoulder),profile=Math.pow(Math.max(0,1-t),2.02);
+ let rad=r*(1+shoulder),u=Math.max(0,(t-.047)/.953),profile=Math.pow(Math.max(0,1-u),1.72);
  // The top has a low uneven ridge rather than a mathematically sharp spike.
- let crown=fs1214(t/.065),summit=(1-crown)*(.012*Math.sin(a*3)+.008*Math.cos(a*5))*fs1214(t/.018);
+ let crown=fs1214(t/.10),summit=(1-crown)*(.014*Math.sin(a*3)+.008*Math.cos(a*5))*fs1214(t/.028)-.012*(1-fs1214(t/.045));
  let h=H*(profile+summit+(rib+shoulder*.45)*Math.pow(Math.sin(Math.PI*t),.78));
  let x=fx+Math.cos(a)*rad+52*(1-t)*(1-t),z=fz+Math.sin(a)*rad-34*(1-t);
  mv.push(x,waterY1229-20+h,z);
@@ -1513,21 +1513,21 @@ for(let j=0;j<=nr;j++){let t=j/nr,r=R*t;for(let i=0;i<=ns;i++){let a=i/ns*Math.P
 let mg=new T.BufferGeometry();mg.setAttribute('position',new T.Float32BufferAttribute(mv,3));mg.setIndex(mi);mg.computeVertexNormals();
 let normals=mg.attributes.normal,litDir=new T.Vector3(.82,.48,-.31).normalize();
 for(let j=0;j<=nr;j++){let t=j/nr;for(let i=0;i<=ns;i++){let a=i/ns*Math.PI*2,k=j*(ns+1)+i;
- let snowLine=.49+.062*Math.sin(a*7+.7)+.035*Math.sin(a*17)+.018*Math.cos(a*33);
- let snow=1-fs1214((t-snowLine)/.10),light=cl(normals.getX(k)*litDir.x+normals.getY(k)*litDir.y+normals.getZ(k)*litDir.z,0,1);
- let relief=.5+.5*Math.sin(a*31-t*8),rock=new T.Color(0x536773).lerp(new T.Color(0x9b938a),light*.78),ice=new T.Color(0x879baa).lerp(new T.Color(0xffeee0),light);
+ let snowLine=.42+.085*Math.sin(a*7+.7)+.060*Math.sin(a*17)+.027*Math.cos(a*33);
+ let snow=1-fs1214((t-snowLine)/.055),light=cl(normals.getX(k)*litDir.x+normals.getY(k)*litDir.y+normals.getZ(k)*litDir.z,0,1);
+ let relief=.5+.5*Math.sin(a*31-t*8),rock=new T.Color(0x315778).lerp(new T.Color(0x748c9e),light*.80),ice=new T.Color(0x749bbd).lerp(new T.Color(0xfffaf0),light);
  rock.lerp(ice,snow);rock.multiplyScalar(1-.065*relief*fs1214(t/.1)*(1-t));
- let mist=(1-fs1214((mv[k*3+1]-waterY1229-120)/730))*.57;
- rock.lerp(new T.Color(0x9aa9ad),.075+mist);mc.push(rock.r,rock.g,rock.b);
+ let mist=(1-fs1214((mv[k*3+1]-waterY1229-80)/460))*.39;
+ rock.lerp(new T.Color(0x7da5be),.045+mist);mc.push(rock.r,rock.g,rock.b);
 }}
 mg.setAttribute('color',new T.Float32BufferAttribute(mc,3));let mountain=new T.Mesh(mg,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));mountain.name='Sculpted snow-gully Mount Fuji';vista1220.add(mountain);
 // Two depth-separated, irregular cloud banks, placed beyond the entire driveable water loop.
 function fujiCloudBank1337(z,y,width,height,phase,opacity){let mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{phase:{value:phase},opacity:{value:opacity}},vertexShader:'varying vec2 uv1337;void main(){uv1337=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 uv1337;uniform float phase,opacity;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
-void main(){vec2 p=uv1337;float x=p.x*19.+phase;float crest=.46+.24*n(vec2(x,phase))+.12*n(vec2(x*2.7,phase+8.));float body=1.-smoothstep(crest-.13,crest+.14,p.y);float fade=smoothstep(0.,.22,p.y)*smoothstep(0.,.055,p.x)*smoothstep(0.,.055,1.-p.x);float detail=.58+.29*n(vec2(x*2.,p.y*4.+phase))+.13*n(vec2(x*5.,p.y*11.));float edge=smoothstep(crest-.34,crest+.04,p.y);vec3 c=mix(vec3(.62,.69,.73),vec3(.94,.83,.76),edge*.86+.09);gl_FragColor=vec4(c,body*fade*detail*opacity);}`});let m=new T.Mesh(new T.PlaneGeometry(width,height),mat);m.position.set(fx,y,z);m.name='Soft peach and blue Fuji cloud bank';m.renderOrder=4;vista1220.add(m);}
-fujiCloudBank1337(3470,waterY1229+410,7200,720,3.4,.85);
-fujiCloudBank1337(2820,waterY1229+180,7400,470,11.8,.72);
+void main(){vec2 p=uv1337;float x=p.x*19.+phase;float crest=.46+.24*n(vec2(x,phase))+.12*n(vec2(x*2.7,phase+8.));float body=1.-smoothstep(crest-.13,crest+.14,p.y);float fade=smoothstep(0.,.22,p.y)*smoothstep(0.,.055,p.x)*smoothstep(0.,.055,1.-p.x);float detail=.58+.29*n(vec2(x*2.,p.y*4.+phase))+.13*n(vec2(x*5.,p.y*11.));float edge=smoothstep(crest-.34,crest+.04,p.y);vec3 c=mix(vec3(.57,.72,.81),vec3(.96,.94,.88),edge*.86+.09);gl_FragColor=vec4(c,body*fade*detail*opacity);}`});let m=new T.Mesh(new T.PlaneGeometry(width,height),mat);m.position.set(fx,y,z);m.name='Soft peach and blue Fuji cloud bank';m.renderOrder=4;vista1220.add(m);}
+fujiCloudBank1337(3650,waterY1229+235,7200,420,3.4,.56);
+fujiCloudBank1337(2920,waterY1229+100,7400,220,11.8,.42);
 // Close, regular roadside reference points make real speed readable without a large speed multiplier.
 let speedPosts1215=[],speedReflectors1215=[];for(let i=Math.max(0,summitStart-10);i<Math.min(n-2,summitStart+115);i+=2){if(airRoad1214(i)||pts[i].fujiJump1207)continue;for(let side of [-1,1]){let p=point(i,side*15.25,1.3);speedPosts1215.push(p);speedReflectors1215.push([p[0],p[1]+.76,p[2]]);}}batch(speedPosts1215,new T.BoxGeometry(.25,2.3,.25),new T.MeshLambertMaterial({color:0xe7edf1}),(p,d)=>d.position.set(...p));batch(speedReflectors1215,new T.BoxGeometry(.30,.38,.30),new T.MeshBasicMaterial({color:0xe7462e}),(p,d)=>d.position.set(...p));
 let finish=cl(Math.round(pts[0].fujiEnd1200??route(T).points[0].fujiEnd1200),2,n-3);
