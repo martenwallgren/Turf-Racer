@@ -210,8 +210,8 @@ function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
   }
  }
 }
-function lakeMaterial1319(T,y){return new T.ShaderMaterial({side:T.DoubleSide,depthWrite:true,uniforms:{clock1319:{value:0},reflection1319:{value:null},reflectionMatrix1319:{value:new T.Matrix4()},reflectEnabled1319:{value:0}},vertexShader:`varying vec3 wp1319;varying vec4 rp1319;uniform mat4 reflectionMatrix1319;
-void main(){vec4 w=modelMatrix*vec4(position,1.);wp1319=w.xyz;rp1319=reflectionMatrix1319*w;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`varying vec3 wp1319;varying vec4 rp1319;uniform float clock1319,reflectEnabled1319;uniform sampler2D reflection1319;
+function lakeMaterial1319(T,y){return new T.ShaderMaterial({side:T.DoubleSide,depthWrite:true,uniforms:{clock1319:{value:0},reflection1319:{value:null},reflectionMatrix1319:{value:new T.Matrix4()},reflectEnabled1319:{value:0},mirrorAnchor1326:{value:new T.Vector3()},mirrorLocal1326:{value:0}},vertexShader:`varying vec3 wp1319;varying vec4 rp1319;uniform mat4 reflectionMatrix1319;
+void main(){vec4 w=modelMatrix*vec4(position,1.);wp1319=w.xyz;rp1319=reflectionMatrix1319*w;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`varying vec3 wp1319;varying vec4 rp1319;uniform float clock1319,reflectEnabled1319,mirrorLocal1326;uniform vec3 mirrorAnchor1326;uniform sampler2D reflection1319;
 void main(){vec2 p=wp1319.xz;vec3 V=normalize(cameraPosition-wp1319),S=normalize(vec3(.38,.10,.919));
  float t=clock1319;float a=dot(p,vec2(.24,.43))-t*1.6,b=dot(p,vec2(-.61,.14))+t*1.15,c=dot(p,vec2(.11,-.86))-t*1.9;
  vec2 slope=vec2(.035,.063)*cos(a)+vec2(-.060,.018)*cos(b)+vec2(.014,-.049)*cos(c);
@@ -224,30 +224,53 @@ void main(){vec2 p=wp1319.xz;vec3 V=normalize(cameraPosition-wp1319),S=normalize
  vec3 water=mix(vec3(.10,.19,.24),vec3(.20,.29,.34),ripple*.18*(1.-smoothstep(180.,950.,dist)));
  vec3 col=mix(water,sky,.48+.49*fres);float glint=pow(max(0.,dot(R,S)),120.)*.8+pow(g,28.)*.18;
  col+=vec3(1.,.90,.77)*glint*(1.-smoothstep(400.,2200.,dist)*.82);
- if(reflectEnabled1319>.5&&rp1319.w>0.){vec2 uv=rp1319.xy/rp1319.w*.5+.5+slope*.017; if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);vec3 reflected=mix(r.rgb,vec3(dot(r.rgb,vec3(.2126,.7152,.0722))),.10)*.94;col=mix(col,reflected,clamp(r.a*(.88+.12*fres),0.,1.));}}
+ if(reflectEnabled1319>.5&&rp1319.w>0.){float closeCar=1.-smoothstep(12.,55.,distance(wp1319.xz,mirrorAnchor1326.xz));float local=1.-mirrorLocal1326*smoothstep(3.,18.,abs(wp1319.y-mirrorAnchor1326.y));vec2 uv=rp1319.xy/rp1319.w*.5+.5+slope*mix(.017,.003,closeCar); if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);vec3 reflected=mix(r.rgb,vec3(dot(r.rgb,vec3(.2126,.7152,.0722))),.04)*.98;col=mix(col,reflected,clamp(r.a*local*mix(.83+.14*fres,.98,closeCar),0.,1.));}}
  col=mix(col,vec3(.72,.77,.81),smoothstep(1900.,6500.,dist)*.84);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
-// Planar mirror for the complete harbor and all nearby cars, isolated on one render layer.
+// Share the actual 3D reflection with the sloped racing river and foaming river sheet.
+function waterMirrorOverlay1326(mat,u){
+ if(!mat||mat.userData.fujiMirror1326)return;mat.userData.fujiMirror1326=true;
+ let previous=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ mat.onBeforeCompile=function(shader,renderer){previous.call(this,shader,renderer);
+  for(let k of ['clock1319','reflection1319','reflectionMatrix1319','reflectEnabled1319','mirrorAnchor1326','mirrorLocal1326'])shader.uniforms[k]=u[k];
+  shader.vertexShader='varying vec3 mirrorWP1326;varying vec4 mirrorRP1326;uniform mat4 reflectionMatrix1319;\n'+shader.vertexShader.replace('#include <project_vertex>','mirrorWP1326=(modelMatrix*vec4(transformed,1.)).xyz;mirrorRP1326=reflectionMatrix1319*vec4(mirrorWP1326,1.);\n#include <project_vertex>');
+  shader.fragmentShader='varying vec3 mirrorWP1326;varying vec4 mirrorRP1326;uniform sampler2D reflection1319;uniform float clock1319,reflectEnabled1319,mirrorLocal1326;uniform vec3 mirrorAnchor1326;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`if(reflectEnabled1319>.5&&mirrorRP1326.w>0.){float nearCar=1.-smoothstep(18.,65.,distance(mirrorWP1326.xz,mirrorAnchor1326.xz));float nearLevel=1.-smoothstep(4.,22.,abs(mirrorWP1326.y-mirrorAnchor1326.y));vec2 rip=vec2(sin(mirrorWP1326.z*.31-clock1319*1.7),cos(mirrorWP1326.x*.27+clock1319*1.4))*.0012;vec2 uv=mirrorRP1326.xy/mirrorRP1326.w*.5+.5+rip;if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);gl_FragColor.rgb=mix(gl_FragColor.rgb,r.rgb*.98,clamp(r.a*nearCar*nearLevel*.96,0.,1.));}}\n#include <fog_fragment>`);
+ };mat.customProgramCacheKey=()=>key+'|fuji-water-mirror-1326';mat.needsUpdate=true;
+}
+// A single adaptive planar reflection pass: flat lake or the local sloped water surface.
 function lakeReflection1319(T,renderer,scene,cam,car,player,dt,cars=[],racers=[],budget=1){
  let lake=scene.userData.fujiLake1319;if(!lake)return;let u=lake.material.uniforms;u.clock1319.value+=Math.min(.06,Math.max(0,dt||0));
  let plan=scene.userData.fujiWater1234,run=player?.waterRun1234;
- if(!plan||cam.position.y<=lake.y+.5||cam.position.y-lake.y>480){u.reflectEnabled1319.value=0;if(lake.reflection)lake.reflection.active=false;return;}
- let near=!!(run&&run.d>=plan.launch-100&&run.d<=plan.land+100)||plan.boats1312?.some(b=>Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<1300);
- if(!near){u.reflectEnabled1319.value=0;if(lake.reflection)lake.reflection.active=false;return;}
- let state=lake.reflection;if(!state){state=lake.reflection={target:new T.WebGLRenderTarget(384,Math.max(128,Math.round(384/(cam.aspect||1.8))),{format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false}),camera:new T.PerspectiveCamera(),forward:new T.Vector3(),up:new T.Vector3(),clear:new T.Color(),plane:new T.Plane(new T.Vector3(0,1,0),-lake.y+.06)};}
- let interval=budget<.85?1/18:1/30;state.elapsed=(state.elapsed||0)+Math.max(0,dt||0);if(state.active&&state.elapsed<interval)return;state.elapsed=0;state.active=true;let size=budget<.85?320:448;if(state.target.width!==size)state.target.setSize(size,Math.max(128,Math.round(size/(cam.aspect||1.8))));cam.updateMatrixWorld(true);
- let mirror=state.camera;mirror.position.copy(cam.position);mirror.position.y=2*lake.y-cam.position.y;
- cam.getWorldDirection(state.forward);state.forward.y*=-1;state.up.set(0,1,0).applyQuaternion(cam.quaternion);state.up.y*=-1;mirror.up.copy(state.up);mirror.lookAt(mirror.position.clone().add(state.forward));mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mirror.layers.set(7);mirror.updateMatrixWorld(true);
+ let onWater=!!(plan&&run&&run.d>=plan.launch&&run.d<plan.land&&player.fujiWaterHover1234);
+ let river=!!(onWater&&plan.mountainWater1303&&run.d>=plan.gravelStart1301);
+ let disable=()=>{u.reflectEnabled1319.value=0;if(lake.reflection)lake.reflection.active=false;};
+ if(!plan){disable();return;}
+ let y=river?waterSurface1303(plan,run.d,run.lane||0):lake.y;
+ let normal=new T.Vector3(0,1,0),point=new T.Vector3(player?.x||0,y,player?.z||0);
+ if(river){let q=sampleWater1234(plan,run.d,run.lane||0),lo=Math.max(plan.gravelStart1301,run.d-3),hi=Math.min(plan.land,run.d+3),grade=(waterSurface1303(plan,hi,run.lane||0)-waterSurface1303(plan,lo,run.lane||0))/Math.max(.1,hi-lo);let sideGrade=(waterSurface1303(plan,run.d,(run.lane||0)+1)-waterSurface1303(plan,run.d,(run.lane||0)-1))*.5;normal.set(-q.tx*grade+q.tz*sideGrade,1,-q.tz*grade-q.tx*sideGrade).normalize();point.set(q.x,y,q.z);}
+ let cameraHeight=normal.dot(cam.position)-normal.dot(point);
+ let near=onWater||!!(run&&run.d>=plan.launch-100&&run.d<=plan.land+100)||plan.boats1312?.some(b=>Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<1300);
+ if(!near||cameraHeight<=.1||(!onWater&&cameraHeight>480)){disable();return;}
+ let state=lake.reflection;if(!state){state=lake.reflection={target:new T.WebGLRenderTarget(384,Math.max(128,Math.round(384/(cam.aspect||1.8))),{format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false}),camera:new T.PerspectiveCamera(),forward:new T.Vector3(),up:new T.Vector3(),clear:new T.Color(),plane:new T.Plane()};}
+ let interval=onWater?(budget<.85?1/24:1/40):(budget<.85?1/18:1/30);
+ state.elapsed=(state.elapsed||0)+Math.max(0,dt||0);
+ if(state.active&&state.river===river&&state.onWater===onWater&&state.elapsed<interval)return;
+ state.elapsed=0;state.active=true;state.river=river;state.onWater=onWater;
+ let size=budget<.85?320:448;if(state.target.width!==size)state.target.setSize(size,Math.max(128,Math.round(size/(cam.aspect||1.8))));
+ cam.updateMatrixWorld(true);let mirror=state.camera;
+ mirror.position.copy(cam.position).addScaledVector(normal,-2*cameraHeight);
+ cam.getWorldDirection(state.forward);state.forward.reflect(normal);
+ state.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(normal);mirror.up.copy(state.up);
+ mirror.lookAt(mirror.position.clone().add(state.forward));mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mirror.layers.set(7);mirror.updateMatrixWorld(true);
+ state.plane.setFromNormalAndCoplanarPoint(normal,point);state.plane.constant+=.35;
  let changed=new Map(),enable=o=>{if(!changed.has(o)){changed.set(o,o.layers.mask);o.layers.enable(7);}};
  let model=o=>{if(!o||!o.visible)return;o.traverseVisible(m=>{if(m.isMesh&&m!==o.userData.shadow&&(!m.material?.transparent||m.material?.opacity>=.8))enable(m);});};
- // Reflect all vehicles near the water, not just the current player.
- for(let k=0;k<cars.length;k++){let c=racers[k],m=cars[k];if(m&&c&&Math.abs(c.y-lake.y)<26&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<1100)model(m);}
- if(car&&player&&Math.abs(player.y-lake.y)<26)model(car);
- for(let b of plan.boats1312||[])if(Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<1300)model(b.model);
- // Existing instanced marina includes the moored sailboats, ferries, docks and the harbor buildings.
- for(let m of lake.harborMeshes||[])if(m.visible)enable(m);
+ // The player's actual car is always included while surfing, irrespective of its height above the lake.
+ for(let k=0;k<cars.length;k++){let c=racers[k],m=cars[k];if(m&&c&&m!==car&&Math.abs(c.y-y)<35&&Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<(river?140:1100))model(m);}
+ if(car&&player&&(onWater||Math.abs(player.y-y)<35))model(car);
+ if(!river){for(let b of plan.boats1312||[])if(Math.hypot(b.x-cam.position.x,b.z-cam.position.z)<1300)model(b.model);for(let m of lake.harborMeshes||[])if(m.visible)enable(m);}
  scene.children.forEach(o=>{if(o.isLight)enable(o);});
- let target=renderer.getRenderTarget(),bg=scene.background,alpha=renderer.getClearAlpha(),auto=renderer.autoClear,planes=renderer.clippingPlanes;renderer.getClearColor(state.clear);
- try{scene.background=null;renderer.clippingPlanes=[state.plane];renderer.setRenderTarget(state.target);renderer.setClearColor(0x000000,0);renderer.autoClear=true;renderer.render(scene,mirror);u.reflection1319.value=state.target.texture;u.reflectionMatrix1319.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);u.reflectEnabled1319.value=1;}finally{changed.forEach((mask,o)=>o.layers.mask=mask);scene.background=bg;renderer.clippingPlanes=planes;renderer.setRenderTarget(target);renderer.setClearColor(state.clear,alpha);renderer.autoClear=auto;}
+ let target=renderer.getRenderTarget(),bg=scene.background,fog=scene.fog,alpha=renderer.getClearAlpha(),auto=renderer.autoClear,planes=renderer.clippingPlanes;renderer.getClearColor(state.clear);
+ try{scene.background=null;scene.fog=null;renderer.clippingPlanes=[state.plane];renderer.setRenderTarget(state.target);renderer.setClearColor(0x000000,0);renderer.autoClear=true;renderer.render(scene,mirror);u.reflection1319.value=state.target.texture;u.reflectionMatrix1319.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);u.mirrorAnchor1326.value.copy(point);u.mirrorLocal1326.value=river?1:0;u.reflectEnabled1319.value=1;}finally{changed.forEach((mask,o)=>o.layers.mask=mask);scene.background=bg;scene.fog=fog;renderer.clippingPlanes=planes;renderer.setRenderTarget(target);renderer.setClearColor(state.clear,alpha);renderer.autoClear=auto;}
 }
 // Desaturate non-emissive environment surfaces without flattening the light and shadow contrast.
 function gradeFuji1321(host){
@@ -1508,7 +1531,7 @@ if(!pts.some(p=>p.editGap735)){let v=[],ix=[],valid=i=>!inQuarry1260(i)&&!pts[i]
 // Gravity Drift and approach markings
 let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let side of [-1,1]){strip(side*12.7,side*13.1,.18,0x68c9e6,i=>i>=gravity[0]&&i<gravity[1]);strip(side*10.8,side*11.2,.13,0xe9bb49,i=>i>=jump[0]-5&&i<jump[0]);}
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
-host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);});gradeFuji1321(host);return shadow;
+host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);if(o.isMesh&&/Low flowing mountain river racing surface|Mountain river water surface|Continuous foaming river to sea/.test(o.name))waterMirrorOverlay1326(o.material,host.userData.fujiLake1319.material.uniforms);});gradeFuji1321(host);return shadow;
 }
 G.FujiDrift1200={lakeReflection:lakeReflection1319,lakeMaterial:lakeMaterial1319,resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
 })(window);
