@@ -199,16 +199,16 @@ vec3 clouds(vec3 c,vec2 p,float h,float g,float layer){
  return mix(c,col,coverage*layer);
 }
 void main(){vec3 d=normalize(v),sd=normalize(vec3(.38,.10,.919));float h=max(0.,d.y),g=max(0.,dot(d,sd));
- vec3 c=mix(vec3(.87,.53,.42),vec3(.25,.36,.53),smoothstep(.0,.45,h));c=mix(c,vec3(.12,.22,.38),smoothstep(.4,1.,h));
+ vec3 c=mix(vec3(.89,.71,.51),vec3(.33,.43,.55),smoothstep(.0,.45,h));c=mix(c,vec3(.19,.28,.40),smoothstep(.4,1.,h));
  // Restrained rose and amber band near the horizon only, leaving the rest of the sky cool.
- float band=exp(-pow((h-.095)/.14,2.));c=mix(c,vec3(.98,.38,.26),band*(.24+.56*pow(g,3.)));
- c=mix(c,vec3(1.,.73,.34),pow(g,9.)*band*.90);
+ float band=exp(-pow((h-.095)/.14,2.));c=mix(c,vec3(.98,.64,.36),band*(.18+.46*pow(g,3.)));
+ c=mix(c,vec3(1.,.84,.52),pow(g,9.)*band*.87);
  vec3 side=normalize(cross(sd,vec3(0.,1.,0.))),up=cross(side,sd);float angle=atan(dot(d,up),dot(d,side)),rad=acos(clamp(dot(d,sd),-1.,1.));
  float rays=pow(.5+.5*sin(angle*19.+2.5*sin(angle*7.)),3.)*.55+pow(.5+.5*sin(angle*31.+sin(angle*11.)),5.)*.32;
- float beam=rays*exp(-rad*1.25)*smoothstep(.025,.16,rad)*smoothstep(-.035,.10,d.y)*.22;c+=vec3(1.,.77,.48)*beam;
- float sun=1.-smoothstep(.022,.027,rad);c+=vec3(1.,.72,.35)*(.64*exp(-rad*12.));
- c=mix(c,vec3(1.,.96,.85),sun*.97);
- if(d.y>0.){vec2 cuv=vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,0.,1.))/1.5707963);vec4 cloud=texture2D(volumeCloud1329,cuv);c=mix(c,cloud.rgb,cloud.a);}c=mix(c,vec3(.62,.61,.68),smoothstep(0.,.22,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
+ float beam=rays*exp(-rad*1.25)*smoothstep(.025,.16,rad)*smoothstep(-.035,.10,d.y)*.22;c+=vec3(1.,.85,.61)*beam;
+ float sun=1.-smoothstep(.014,.019,rad);c+=vec3(1.,.83,.56)*(.48*exp(-rad*12.)+.15*exp(-rad*4.));
+ c=mix(c,vec3(1.,.99,.92),sun*.995);
+ if(d.y>0.){vec2 cuv=vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,0.,1.))/1.5707963);vec4 cloud=texture2D(volumeCloud1329,cuv);c=mix(c,cloud.rgb,cloud.a*(1.-.84*sun));}c=mix(c,vec3(.76,.67,.56),smoothstep(0.,.22,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
 // Clip painted shapes against the exact two asphalt triangles of every segment.
  // The paint is offset only after projecting onto the real triangle plane.
 function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
@@ -232,13 +232,12 @@ void main(){vec2 p=wp1319.xz;vec3 V=normalize(cameraPosition-wp1319),S=normalize
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y)),R=reflect(-V,N);
  float fres=.16+.84*pow(1.-clamp(dot(N,V),0.,1.),3.0);
  float h=max(0.,R.y),g=max(0.,dot(R,S));
- vec3 sky=mix(vec3(.81,.59,.49),vec3(.25,.37,.53),smoothstep(.0,.45,h));sky=mix(sky,vec3(.96,.43,.29),exp(-pow((h-.095)/.14,2.))*(.22+.48*pow(g,3.)));sky=mix(sky,vec3(1.,.73,.37),pow(g,18.)*.85);
+ vec3 sky=mix(vec3(.86,.71,.53),vec3(.30,.40,.52),smoothstep(.0,.45,h));sky=mix(sky,vec3(.99,.69,.36),exp(-pow((h-.095)/.14,2.))*(.18+.48*pow(g,3.)));sky=mix(sky,vec3(1.,.85,.53),pow(g,18.)*.90);
  float ripple=.5+.5*sin(p.x*.095+p.y*.23+sin(p.y*.067+t*.6)*2.1+t*.9);
- vec3 water=mix(vec3(.10,.19,.24),vec3(.20,.29,.34),ripple*.18*(1.-smoothstep(180.,950.,dist)));
- vec3 col=mix(water,sky,.48+.49*fres);float glint=pow(max(0.,dot(R,S)),120.)*.8+pow(g,28.)*.18;
- col+=vec3(1.,.76,.46)*glint*(1.-smoothstep(400.,2200.,dist)*.82);
+ vec3 water=mix(vec3(.075,.12,.15),vec3(.17,.22,.24),ripple*.18*(1.-smoothstep(180.,950.,dist)));
+ vec3 col=mix(water,sky,.30+.58*fres);vec2 rh=normalize(R.xz+vec2(.0001)),sh=normalize(S.xz);float az=1.-clamp(dot(rh,sh),0.,1.);float sunPath=exp(-az*110.)*exp(-abs(R.y-S.y)*5.5);float micro=.75+.25*cos(a*3.+b*2.);float glint=pow(max(0.,dot(R,S)),155.)*.90+sunPath*.66*micro;col+=vec3(1.,.85,.56)*glint*(1.-smoothstep(700.,4300.,dist)*.62);
  if(reflectEnabled1319>.5&&rp1319.w>0.){float closeCar=1.-smoothstep(12.,55.,distance(wp1319.xz,mirrorAnchor1326.xz));float local=1.-mirrorLocal1326*smoothstep(3.,18.,abs(wp1319.y-mirrorAnchor1326.y));vec2 uv=rp1319.xy/rp1319.w*.5+.5+slope*mix(.012,.0009,closeCar); if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);vec3 reflected=mix(r.rgb,vec3(dot(r.rgb,vec3(.2126,.7152,.0722))),.04)*.98;col=mix(col,reflected,clamp(r.a*local*mix(.86+.14*fres,1.,closeCar),0.,1.));}}
- col=mix(col,vec3(.72,.77,.81),smoothstep(1900.,6500.,dist)*.84);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
+ col=mix(col,vec3(.78,.68,.54),smoothstep(850.,4200.,dist)*.72);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
 // Share the actual 3D reflection with the sloped racing river and foaming river sheet.
 function waterMirrorOverlay1326(mat,u){
  if(!mat||mat.userData.fujiMirror1326)return;mat.userData.fujiMirror1326=true;
@@ -288,8 +287,8 @@ function lakeReflection1319(T,renderer,scene,cam,car,player,dt,cars=[],racers=[]
 }
 // Desaturate non-emissive environment surfaces without flattening the light and shadow contrast.
 function gradeFuji1321(host){
- let seen=new Set();host.traverse(o=>{if(!o.isMesh||o.userData.nurbBoost950)return;for(let m of Array.isArray(o.material)?o.material:[o.material]){
- if(!m||seen.has(m)||m.userData.fujiGrade1321||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)||m.transparent)continue;seen.add(m);m.userData.fujiGrade1321=true;let old=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,renderer){old.call(this,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>','float fujiLuma1321=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));gl_FragColor.rgb=mix(vec3(fujiLuma1321),gl_FragColor.rgb,.64);\n#include <fog_fragment>');};m.customProgramCacheKey=()=>key+'|fuji-muted-1321';m.needsUpdate=true;
+ let seen=new Set(),waterY=host.userData.fujiLake1319?.y??50;host.traverse(o=>{if(!o.isMesh||o.userData.nurbBoost950)return;for(let m of Array.isArray(o.material)?o.material:[o.material]){
+ if(!m||seen.has(m)||m.userData.fujiGrade1321||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)||m.transparent)continue;seen.add(m);m.userData.fujiGrade1321=true;let old=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,renderer){old.call(this,shader,renderer);shader.uniforms.fujiMistY1331={value:waterY};shader.vertexShader='varying vec3 fujiMistWorld1331;\n'+shader.vertexShader.replace('#include <project_vertex>','vec4 mistP1331=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nmistP1331=instanceMatrix*mistP1331;\n#endif\nfujiMistWorld1331=(modelMatrix*mistP1331).xyz;\n#include <project_vertex>');shader.fragmentShader='varying vec3 fujiMistWorld1331;uniform float fujiMistY1331;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fujiLuma1321=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));gl_FragColor.rgb=mix(vec3(fujiLuma1321),gl_FragColor.rgb,.70);\n#include <fog_fragment>\nfloat mistDistance1331=length(fujiMistWorld1331-cameraPosition);float mistLow1331=1.-smoothstep(25.,370.,max(0.,fujiMistWorld1331.y-fujiMistY1331));float mist1331=smoothstep(95.,1550.,mistDistance1331)*(.18+.41*mistLow1331);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.72,.63,.51),mist1331);');};m.customProgramCacheKey=()=>key+'|fuji-film-mist-1331';m.needsUpdate=true;
  }});
 }
 // Bake directional terrain occlusion into the existing shadow texture; no extra per-frame pass.
@@ -1560,5 +1559,5 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);if(o.isMesh&&/Low flowing mountain river racing surface|Mountain river water surface|Continuous foaming river to sea/.test(o.name))waterMirrorOverlay1326(o.material,host.userData.fujiLake1319.material.uniforms);});gradeFuji1321(host);return shadow;
 }
-G.FujiDrift1200={cullInstances:cullInstances1329,lakeReflection:lakeReflection1319,lakeMaterial:lakeMaterial1319,resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
+G.FujiDrift1200={skyEnvironment:pbrSky1329,cullInstances:cullInstances1329,lakeReflection:lakeReflection1319,lakeMaterial:lakeMaterial1319,resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
 })(window);
