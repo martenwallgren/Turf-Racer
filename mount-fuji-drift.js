@@ -72,6 +72,7 @@ function valleyBounds1310(v,x,z){
 }
 // v1311: continuous irregular mountain ridges outside the open driving valley.
 // v1315: two natural mountain spurs and a freestanding hill at the three marked locations.
+function valleyWall1318(v,x,z){let b=valleyBounds1310(v,x,z);if(b.u<=.018||b.u>=.982)return null;let taper=fs1214((b.u-.018)/.06)*fs1214((.982-b.u)/.06),limit=b.half-9+9*(1-taper),side=x<b.center?-1:1;return {signed:Math.abs(x-b.center)-limit,side,u:b.u,center:b.center,limit};}
 function valleyMountains1315(v,x,z,road){
  let box=valleyBounds1310(v,x,z),u=box.u,L=v.z0-v.z1;
  if(u<.045||u>.99)return {block:-999,lift:0};
@@ -162,13 +163,36 @@ function fieldInfo1219(f,x,z){if(x<f.minX||x>f.maxX||z<f.minZ||z>f.maxZ)return n
  }
  let mountain=-999;
  if(f.valley?.grass1313){let o=valleyMountains1315(f.valley,x,z,{d:r.d,width:w});mountain=o.block;if(o.block>0){signed=Math.max(signed,o.block);green=false;}}
- return {signed,idx,pos,road:r,width:w,lat,roadY,height,meadow,extra,valleyWeight,valleySide,green,mountain};}
+ let wall=f.valley?.grass1313?valleyWall1318(f.valley,x,z):null;
+ if(wall&&r.d>w+14){signed=Math.max(signed,wall.signed);if(wall.signed>0)green=false;}
+ return {signed,idx,pos,road:r,width:w,lat,roadY,height,meadow,extra,valleyWeight,valleySide,green,mountain,wall};}
 // Pink and lavender sunset, procedural cloud layers, shared between race and preview.
+// Directional golden-hour sky, layered clouds and crepuscular rays. One sky draw call.
 function sunset1220(T){return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
-float fbm(vec2 p){float f=0.,a=.5;for(int i=0;i<5;i++){f+=a*noise(p);p=mat2(.8,-.6,.6,.8)*p*2.03+vec2(7.1,4.2);a*=.5;}return f;}
-void main(){vec3 d=normalize(v),sd=normalize(vec3(-.84,.13,.53));float h=max(0.,d.y),g=max(0.,dot(d,sd));vec3 c=mix(vec3(1.,.72,.70),vec3(.39,.46,.74),smoothstep(.0,.78,h));c=mix(c,vec3(1.,.91,.73),pow(g,8.)*(1.-smoothstep(.05,.45,h))*.82);vec2 p=d.xz/(max(.025,h)+.24)*3.1;p.y+=p.x*.37;float f=fbm(p*vec2(1.3,2.4)+vec2(2.4,8.2)),cloud=smoothstep(.43,.64,f)*smoothstep(.015,.13,h)*(1.-smoothstep(.62,.95,h));vec3 pink=mix(vec3(.94,.49,.59),vec3(1.,.78,.74),smoothstep(.43,.76,f));c=mix(c,pink,cloud*.84);c=mix(c,vec3(.79,.52,.65),smoothstep(0.,.32,-d.y));gl_FragColor=vec4(c,1.);}`});}
+float fbm(vec2 p){float f=0.,a=.53;for(int i=0;i<5;i++){f+=a*noise(p);p=mat2(.8,-.6,.6,.8)*p*2.08+vec2(7.1,4.2);a*=.49;}return f;}
+vec3 clouds(vec3 c,vec2 p,float h,float g,float layer){
+ float f=fbm(p),lit=fbm(p+vec2(.11,-.19)),coverage=smoothstep(.43,.58,f);
+ float rim=smoothstep(.02,.13,f-lit)*smoothstep(.42,.52,f)*(1.-smoothstep(.62,.79,f));
+ float body=smoothstep(.44,.77,f),warm=pow(g,5.);
+ vec3 dark=mix(vec3(.37,.45,.56),vec3(.30,.30,.34),warm);
+ vec3 light=mix(vec3(.94,.94,.89),vec3(1.,.79,.48),warm);
+ vec3 col=mix(light,dark,body*.87);col=mix(col,vec3(1.,.87,.60),rim*(.40+.60*warm));
+ return mix(c,col,coverage*layer);
+}
+void main(){vec3 d=normalize(v),sd=normalize(vec3(.98,.145,.12));float h=max(0.,d.y),g=max(0.,dot(d,sd));
+ vec3 c=mix(vec3(.88,.72,.54),vec3(.18,.39,.61),smoothstep(.0,.47,h));c=mix(c,vec3(.055,.20,.39),smoothstep(.4,1.,h));
+ c=mix(c,vec3(1.,.71,.36),pow(g,16.)*(1.-smoothstep(.0,.42,h))*.85);
+ vec3 side=normalize(cross(sd,vec3(0.,1.,0.))),up=cross(side,sd);float angle=atan(dot(d,up),dot(d,side)),rad=acos(clamp(dot(d,sd),-1.,1.));
+ float rays=pow(.5+.5*sin(angle*19.+2.5*sin(angle*7.)),3.)*.55+pow(.5+.5*sin(angle*31.+sin(angle*11.)),5.)*.32;
+ float beam=rays*exp(-rad*1.6)*smoothstep(.025,.16,rad)*smoothstep(-.035,.10,d.y)*.65;c+=vec3(.80,.68,.43)*beam;
+ float sun=1.-smoothstep(.012,.018,rad);c+=vec3(1.,.72,.23)*(.65*exp(-rad*19.)+sun*1.35);
+ if(d.y>-.025){vec2 p=d.xz/(h+.15);
+ c=clouds(c,p*vec2(2.4,3.8)+vec2(4.1,1.7),h,g,.75*smoothstep(-.02,.08,h));
+ c=clouds(c,p*vec2(.86,1.4)+vec2(11.9,6.1),h,g,.94*smoothstep(.025,.16,h));
+ }
+ c=mix(c,vec3(.58,.65,.71),smoothstep(0.,.22,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
 // Clip painted shapes against the exact two asphalt triangles of every segment.
  // The paint is offset only after projecting onto the real triangle plane.
 function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
@@ -183,20 +207,36 @@ function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
   }
  }
 }
-function roadMaterial(T,g){let cv=document.createElement('canvas');cv.width=cv.height=256;let ctx=cv.getContext('2d'),im=ctx.createImageData(256,256),seed=1200;for(let k=0;k<im.data.length;k+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let v=31+seed/4294967296*20;im.data[k]=v;im.data[k+1]=v;im.data[k+2]=v+2;im.data[k+3]=255;}ctx.putImageData(im,0,0);let t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;let a=g.attributes.position,uv=[],paintUV=[],run=0,px=0,pz=0;for(let i=0;i<a.count;i++){uv.push(a.getX(i)/8,a.getZ(i)/8);if(i%2===0){let x=(a.getX(i)+a.getX(i+1))*.5,z=(a.getZ(i)+a.getZ(i+1))*.5;if(i)run+=Math.hypot(x-px,z-pz);px=x;pz=z;}paintUV.push(i%2?14:-14,run);}g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('fujiPaintUV1317',new T.Float32BufferAttribute(paintUV,2));let mat=new T.MeshPhongMaterial({map:t,bumpMap:t,bumpScale:.075,color:0xe4e3df,shininess:6,specular:0x141414,reflectivity:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});mat.userData.fujiRoad1206=true;mat.extensions={...mat.extensions,derivatives:true};
+function roadMaterial(T,g){let cv=document.createElement('canvas');cv.width=cv.height=256;let ctx=cv.getContext('2d'),im=ctx.createImageData(256,256),seed=1200;for(let k=0;k<im.data.length;k+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let v=31+seed/4294967296*20;im.data[k]=v;im.data[k+1]=v;im.data[k+2]=v+2;im.data[k+3]=255;}ctx.putImageData(im,0,0);let t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;let a=g.attributes.position,uv=[],paintUV=[],run=0,px=0,pz=0;for(let i=0;i<a.count;i++){uv.push(a.getX(i)/8,a.getZ(i)/8);if(i%2===0){let x=(a.getX(i)+a.getX(i+1))*.5,z=(a.getZ(i)+a.getZ(i+1))*.5;if(i)run+=Math.hypot(x-px,z-pz);px=x;pz=z;}paintUV.push(i%2?14:-14,run);}g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('fujiPaintUV1317',new T.Float32BufferAttribute(paintUV,2));
+ // Give each road triangle the same cubic centreline parameters for its segment.
+ // The asphalt geometry stays unchanged. Paint has a shared tangent at each join.
+ if(g.index&&a.count>=6&&a.count%2===0){
+ let count=a.count/2,closed=Math.hypot((a.getX(0)+a.getX(1)-a.getX(a.count-2)-a.getX(a.count-1))*.5,(a.getZ(0)+a.getZ(1)-a.getZ(a.count-2)-a.getZ(a.count-1))*.5)<.1,n=closed?count-1:count;
+ let centers=Array.from({length:count},(_,i)=>[(a.getX(i*2)+a.getX(i*2+1))*.5,(a.getZ(i*2)+a.getZ(i*2+1))*.5,Math.hypot(a.getX(i*2)-a.getX(i*2+1),a.getZ(i*2)-a.getZ(i*2+1))*.5]);
+ let tangent=i=>{let p=centers[closed?(i+n-1)%n:Math.max(0,i-1)],q=centers[closed?(i+1)%n:Math.min(count-1,i+1)],x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z)||1;return [x/l,z/l];};
+ let ix=g.index.array,flat=g.toNonIndexed(),ab=[],tt=[],ww=[],local=[];
+ for(let k=0;k<ix.length;k+=3){let i=Math.min(Math.floor(ix[k]/2),Math.floor(ix[k+1]/2),Math.floor(ix[k+2]/2)),p=centers[i],q=centers[i+1],dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz)||1,A=tangent(i),B=tangent(closed?(i+1)%n:i+1);
+ for(let m=0;m<3;m++){let k0=ix[k+m];ab.push(dx,dz,0,0);tt.push(A[0]*l,A[1]*l,B[0]*l,B[1]*l);ww.push(p[2],q[2],Math.floor(k0/2)-i);local.push(a.getX(k0)-p[0],a.getZ(k0)-p[1]);}}
+ g.setIndex(null);for(let key of Object.keys(flat.attributes))g.setAttribute(key,flat.attributes[key]);g.setAttribute('fujiChord1318',new T.Float32BufferAttribute(ab,4));g.setAttribute('fujiTangent1318',new T.Float32BufferAttribute(tt,4));g.setAttribute('fujiWidths1318',new T.Float32BufferAttribute(ww,3));g.setAttribute('fujiLocal1318',new T.Float32BufferAttribute(local,2));
+ }let mat=new T.MeshPhongMaterial({map:t,bumpMap:t,bumpScale:.075,color:0xe4e3df,shininess:6,specular:0x141414,reflectivity:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});mat.userData.fujiRoad1206=true;mat.extensions={...mat.extensions,derivatives:true};
  // Analytic antialiasing of the actual asphalt surface, independent of geometry overlays.
  mat.onBeforeCompile=function(shader){
-  shader.vertexShader='attribute vec2 fujiPaintUV1317; varying vec2 fujiPaint1317;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfujiPaint1317=fujiPaintUV1317;');
-  shader.fragmentShader='varying vec2 fujiPaint1317;\nfloat fujiStripe1317(float d,float halfWidth,float aa){return 1.0-smoothstep(halfWidth-aa,halfWidth+aa,abs(d));}\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  shader.vertexShader='attribute vec2 fujiPaintUV1317;attribute vec4 fujiChord1318;attribute vec4 fujiTangent1318;attribute vec3 fujiWidths1318;attribute vec2 fujiLocal1318;varying vec2 fujiPaint1317;varying vec4 fc1318,ft1318;varying vec3 fw1318;varying vec2 fl1318;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfujiPaint1317=fujiPaintUV1317;fc1318=fujiChord1318;ft1318=fujiTangent1318;fw1318=fujiWidths1318;fl1318=fujiLocal1318;');
+  shader.fragmentShader='varying vec2 fujiPaint1317;varying vec4 fc1318,ft1318;varying vec3 fw1318;varying vec2 fl1318;\nfloat fujiStripe1317(float d,float halfWidth,float aa){return clamp((halfWidth-d)/aa+.5,0.,1.)-clamp((-halfWidth-d)/aa+.5,0.,1.);}\nvec2 cp1318(float u){return (3.*u*u-2.*u*u*u)*fc1318.xy+(u*u*u-2.*u*u+u)*ft1318.xy+(u*u*u-u*u)*ft1318.zw;}\nvec2 ct1318(float u){return (6.*u-6.*u*u)*fc1318.xy+(3.*u*u-4.*u+1.)*ft1318.xy+(3.*u*u-2.*u)*ft1318.zw;}\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float lane1317=abs(fujiPaint1317.x);
  float aa1317=clamp(fwidth(fujiPaint1317.x)*0.65,0.008,0.22);
- float center1317=fujiStripe1317(lane1317-.47,.145,aa1317);
+ float u1318=clamp(fw1318.z,0.,1.);vec2 t1318=ct1318(u1318);
+ u1318=clamp(u1318+dot(fl1318-cp1318(u1318),t1318)/max(.001,dot(t1318,t1318)),0.,1.);
+ t1318=ct1318(u1318);vec2 n1318=normalize(vec2(-t1318.y,t1318.x)+vec2(1e-8));
+ float smoothLane1318=abs(dot(fl1318-cp1318(u1318),n1318))*14./max(.1,mix(fw1318.x,fw1318.y,u1318));
+ float aaCenter1318=clamp(fwidth(smoothLane1318),.012,.9);
+ float center1317=fujiStripe1317(smoothLane1318-.49,.19,aaCenter1318);
  float edge1317=fujiStripe1317(lane1317-13.49,.18,aa1317);
  float dash1317=fujiStripe1317(mod(fujiPaint1317.y,26.0)-6.5,6.5,clamp(fwidth(fujiPaint1317.y)*.65,.02,3.0));
  float divider1317=fujiStripe1317(lane1317-7.0,.13,aa1317)*dash1317;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.52,.025),center1317);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.93,.87),max(edge1317,divider1317));`);
- };mat.customProgramCacheKey=()=> 'fuji-aa-paint-1317';return mat;}
+ };mat.customProgramCacheKey=()=> 'fuji-aa-paint-1318';return mat;}
 function torii1220(T,scene,pts,FINISH,matchNC2=true){let N=pts.length,HW=18,P=pts.map(p=>new T.Vector3(p.x,p.y,p.z)),TN=P.map((p,i)=>{let a=P[(i+N-1)%N],b=P[(i+1)%N],d=Math.hypot(b.x-a.x,b.z-a.z)||1;return{x:(b.x-a.x)/d,z:(b.z-a.z)/d};}),roadY=(i,l)=>pts[i].y+(pts[i].b||0)*l;
  let i=FINISH,p=P[i],t=TN[i],g=new T.Group();g.name='NC2 Torii finish gate';g.position.set(p.x,Math.max(roadY(i,-HW),roadY(i,HW)),p.z);g.rotation.y=Math.atan2(-t.x,-t.z);scene.add(g);
  let red=new T.MeshPhongMaterial({color:0xb72d1e,shininess:62,emissive:0x491009,emissiveIntensity:.23,side:T.DoubleSide}),black=new T.MeshPhongMaterial({color:0x202126,shininess:92,specular:0x797b80,side:T.DoubleSide}),gold=new T.MeshPhongMaterial({color:0xb08a45,shininess:75}),warm=new T.MeshBasicMaterial({color:0xffe0b3}),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(.5,.57,1,16),o=new T.Object3D(),batches=new Map();
@@ -540,7 +580,7 @@ function buildWater1234(T,host,pts,plan){
  let lip=sampleWater1234(plan,plan.launch-2);for(let l=-lip.w+1;l<lip.w;l+=2) {let q=deckGeometry1242(plan,plan.launch-2,l);part(0xffd69a,box,q.x,q.y+.12,q.z,1.9,.13,1.1,q.heading,0,true);}
  let barricade=plan.closure1257?.barrier||pts[Math.min(pts.length-2,plan.crash+1)],bt=pts[Math.min(pts.length-1,plan.crash+2)],ba=plan.closure1257?Math.atan2(barricade.tx,barricade.tz):Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
  for(let l=-bw+1;l<bw;l+=3.8){let x=barricade.x+Math.cos(ba)*l,z=barricade.z-Math.sin(ba)*l;part(0x323236,box,x,barricade.y+.45,z,3.8,.9,1.7,ba);part(Math.round((l+bw)/3.8)%2?0xff542b:0xffe6c6,box,x,barricade.y+1.6,z,3.8,1.4,.65,ba);part(0xff9f22,box,x,barricade.y+2.55,z,.55,.5,.55,0,0,true);}
- if(!activePlan.flightClimb){waterBoats1312(T,group,activePlan,part,box,cyl);returnBoost1314(T,group,activePlan);}
+ if(!activePlan.flightClimb){waterBoats1312(T,group,activePlan,part,box,cyl);resetBoats1318(activePlan);returnBoost1314(T,group,activePlan);}
  for(let [key,g] of batches){let m=new T.InstancedMesh(g.geo,g.mat,g.rows.length);g.rows.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;group.add(m);}
  if(activePlan.flightClimb){
  let v=[],ix=[],colors=[],lo=activePlan.rampStart,hi=activePlan.rampEnd;
@@ -577,13 +617,25 @@ function waterBoats1312(T,group,plan,part,box,cyl){
  let hull=new T.BufferGeometry();hull.setAttribute('position',new T.Float32BufferAttribute(hullV,3));hull.setIndex(hullI);hull.computeVertexNormals();
  plan.boats1312=[];let gates=plan.gates,sites=[[0,1,-7,11,23],[1,2,7,13,28],[2,3,-7,11,24],[3,4,0,12,25],[4,5,-8,10,20],[2,3,9,10,19,.78],[3,4,11,10,20,.78],[0,1,8,9,18,.80],[1,2,-9,10,20,.82],[4,5,8,9,19,.82],[0,1,-1,9,19,.13,true],[1,2,1,10,20,.14,true],[2,3,-1,10,22,.20,true],[4,5,1,9,19,.17,true]];
  for(let [i,j,l,w,len,u=.5,edge=false] of sites){if(!gates[i]||!gates[j])continue;let d=gates[i].d+(gates[j].d-gates[i].d)*u,center=sampleWater1234(plan,d);if(edge)l=Math.sign(l)*(center.w-w/2-1.6);let p=sampleWater1234(plan,d,l);if(!edge&&p.w-Math.abs(l)-w/2<11)continue;let yaw=p.heading+(edge?.025:.12)*Math.sin(i+1),y=plan.waterY,paint=[0x336d9e,0xd66c3b,0xeee7d4,0x268b87][plan.boats1312.length%4];
-  plan.boats1312.push({d,lane:l,w,len,x:p.x,z:p.z,edge});
-  function add(col,geo,x,yy,z,sx,sy,sz,lit=false){part(col,geo,p.x+Math.cos(yaw)*x+Math.sin(yaw)*z,y+yy,p.z-Math.sin(yaw)*x+Math.cos(yaw)*z,sx,sy,sz,yaw,0,lit);}
+  let model=new T.Group();model.name='Moving harbor race boat';model.position.set(p.x,y,p.z);model.rotation.y=yaw;group.add(model);let boat={d,lane:l,w,len,x:p.x,z:p.z,edge,model,home:d,slotLane:l};plan.boats1312.push(boat);
+  function add(col,geo,x,yy,z,sx,sy,sz,lit=false){let m=new T.Mesh(geo,lit?new T.MeshBasicMaterial({color:col}):new T.MeshLambertMaterial({color:col}));m.position.set(x,yy,z);m.scale.set(sx,sy,sz);model.add(m);}
   add(paint,hull,0,.9,0,w,3.8,len);add(0xf7eedc,box,0,2.85,-len*.075,w*.79,.42,len*.68);
   add(0xf2eee3,box,0,4.35,-len*.13,w*.62,3.1,len*.30);add(0x203c50,box,0,4.95,len*.025,w*.55,1.25,.25);add(0x203c50,box,-w*.315,4.95,-len*.13,.22,1.25,len*.22);add(0x203c50,box,w*.315,4.95,-len*.13,.22,1.25,len*.22);
   add(0xd9e1e3,box,0,6.0,-len*.13,w*.70,.38,len*.34);add(0x343a42,cyl,0,7.3,-len*.18,.55,2.5,.55);
   for(let side of [-1,1]){add(0xffe6aa,box,side*w*.36,3.1,len*.27,.65,.6,.65,true);add(0x2d3b40,box,side*w*.34,2.8,-len*.38,.7,.5,2.4);}
  }
+}
+function resetBoats1318(plan,random=Math.random){
+ if(!plan?.boats1312)return;
+ // Each boat owns a non-overlapping longitudinal slot and alternates course sides.
+ let boats=plan.boats1312.slice().sort((a,b)=>a.home-b.home);
+ for(let i=0;i<boats.length;i++){let b=boats[i],prev=boats[i-1],next=boats[i+1],nearGate=Infinity;for(let g of plan.gates)nearGate=Math.min(nearGate,Math.abs(g.d-b.home));
+ let spare=Math.max(2,Math.min(14,(b.home-(prev?.home??plan.launch)-(b.len+(prev?.len??0))*.58)/2-3,((next?.home??plan.land)-b.home-(b.len+(next?.len??0))*.58)/2-3,nearGate-b.len*.58-6));
+ b.travel=spare;b.phase=random()*Math.PI*2;b.omega=.12+random()*.09;b.side=random()<.5?-1:1;b.baseLane=b.edge?0:3+random()*11;b.clock=0;
+ }tickBoats1318(plan,0);
+}
+function tickBoats1318(plan,dt){
+ for(let b of plan?.boats1312||[]){if(!b.model)continue;b.clock=(b.clock||0)+dt;let f=(b.phase||0)+b.clock*(b.omega||.15);b.d=b.home+(b.travel||0)*Math.sin(f);let q=sampleWater1234(plan,b.d),lane=b.edge?b.side*(q.w-b.w*.5-1.6):b.side*(b.baseLane||Math.abs(b.slotLane))+1.2*Math.sin(f*.73);b.lane=Math.max(-q.w+b.w*.5+1,Math.min(q.w-b.w*.5-1,lane||0));q=sampleWater1234(plan,b.d,b.lane);b.x=q.x;b.z=q.z;b.model.position.set(q.x,plan.waterY+.14*Math.sin(f*2),q.z);b.model.rotation.set(.012*Math.sin(f*2),q.heading+(Math.cos(f)<0?Math.PI:0),.025*Math.cos(f*1.7));}
 }
 function quake1259(T,host,plan,ground,nearest){
  if(!plan?.flightClimb)return;
@@ -1123,7 +1175,7 @@ let card=new T.PlaneGeometry(1,1);for(let side=0;side<2;side++){batch(trees,card
 let cv=document.createElement('canvas');cv.width=cv.height=2048;let sh=cv.getContext('2d'),sw=maxX-minX,sz=maxZ-minZ;sh.fillStyle='black';sh.fillRect(0,0,2048,2048);sh.setTransform(2048/sw,0,0,2048/sz,-minX*2048/sw,-minZ*2048/sz);sh.lineCap='round';
 let keptSummitTrees=new Set([...trees,...maples]);for(let p of [...originalTrees,...originalMaples]){if(!keptSummitTrees.has(p)){for(let j=0;j<21;j++)rnd();continue;}let h=p[3],dx=h*1.1,dz=-h*.68;sh.strokeStyle='rgba(255,255,255,.32)';sh.lineWidth=.8;sh.beginPath();sh.moveTo(p[0],p[2]);sh.lineTo(p[0]+dx,p[2]+dz);sh.stroke();sh.save();sh.translate(p[0]+dx*.55,p[2]+dz*.55);sh.rotate(Math.atan2(dz,dx));for(let j=0;j<7;j++){sh.fillStyle='rgba(255,255,255,'+(.14+rnd()*.23)+')';sh.beginPath();sh.ellipse((j-3)*h*.15,(rnd()-.5)*h*.13,h*.20,h*(.12+rnd()*.065),0,0,6.283);sh.fill();}sh.restore();}
 let st=new T.CanvasTexture(cv);st.flipY=false;st.minFilter=T.LinearFilter;st.magFilter=T.LinearFilter;st.generateMipmaps=false;let shadow={tex:st,rect:new T.Vector4(minX,minZ,sw,sz)};
-host.traverse(o=>{let mat=o.material;if(!mat?.userData?.fujiRoad1206)return;let paintCompile=mat.onBeforeCompile;mat.onBeforeCompile=function(shader){paintCompile.call(mat,shader);shader.uniforms.fujiShadow1206={value:shadow.tex};shader.uniforms.fujiRect1206={value:shadow.rect};shader.vertexShader='varying vec2 fujiXZ1206;\n'+shader.vertexShader.replace('#include <project_vertex>','fujiXZ1206=(modelMatrix*vec4(transformed,1.0)).xz;\n#include <project_vertex>');shader.fragmentShader='varying vec2 fujiXZ1206;uniform sampler2D fujiShadow1206;uniform vec4 fujiRect1206;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fs1206=texture2D(fujiShadow1206,clamp((fujiXZ1206-fujiRect1206.xy)/fujiRect1206.zw,0.0,1.0)).r;gl_FragColor.rgb*=mix(vec3(1.),vec3(.30,.39,.48),smoothstep(.05,.70,fs1206));\n#include <fog_fragment>');};mat.customProgramCacheKey=()=> 'fuji-road-shadow-aa-1317';mat.needsUpdate=true;});
+host.traverse(o=>{let mat=o.material;if(!mat?.userData?.fujiRoad1206)return;let paintCompile=mat.onBeforeCompile;mat.onBeforeCompile=function(shader){paintCompile.call(mat,shader);shader.uniforms.fujiShadow1206={value:shadow.tex};shader.uniforms.fujiRect1206={value:shadow.rect};shader.vertexShader='varying vec2 fujiXZ1206;\n'+shader.vertexShader.replace('#include <project_vertex>','fujiXZ1206=(modelMatrix*vec4(transformed,1.0)).xz;\n#include <project_vertex>');shader.fragmentShader='varying vec2 fujiXZ1206;uniform sampler2D fujiShadow1206;uniform vec4 fujiRect1206;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fs1206=texture2D(fujiShadow1206,clamp((fujiXZ1206-fujiRect1206.xy)/fujiRect1206.zw,0.0,1.0)).r;gl_FragColor.rgb*=mix(vec3(1.),vec3(.30,.39,.48),smoothstep(.05,.70,fs1206));\n#include <fog_fragment>');};mat.customProgramCacheKey=()=> 'fuji-road-shadow-aa-1318';mat.needsUpdate=true;});
 
  // Monumental three-storey vermilion pagoda. Curved tiled hip roofs are real
  // indexed geometry; small repeated structural details share instanced meshes.
@@ -1378,5 +1430,5 @@ let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let 
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
 return shadow;
 }
-G.FujiDrift1200={valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
+G.FujiDrift1200={resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
 })(window);
