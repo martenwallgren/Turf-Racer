@@ -140,6 +140,28 @@ function widenDescent1232(track){
 }
 function withoutTunnel1227(track){let points=track.points.map((p,i)=>{let q={...p};if(q.fujiTunnel1207){q.fujiTunnel1207=false;if(q.terrain769==='Tunnel')q.terrain769='Cut';}if(Array.isArray(q.tunnels1207)&&q.tunnels1207.length)q.tunnels1207=[];return q;});return {...track,points};}
 // WIP lakeside incident: a shared visual and driveable detour, independent of stored road edits.
+// v1307: one continuous signed grade profile, with zero acceleration at the grade joins.
+function gradeProfile1307(d,L,y0,y1,g0=0,g1=0,A=40,B=40){
+ if(L<=.001)return y1;
+ d=Math.max(0,Math.min(L,d));let sec=(y1-y0)/L;
+ A=Math.min(A,L*.40);B=Math.min(B,L*.40);
+ if(Math.abs(sec)<.00001)return y0;
+ let sign=Math.sign(sec);g0=sign*Math.max(0,Math.min(Math.abs(sec)*1.5,g0*sign));g1=sign*Math.max(0,Math.min(Math.abs(sec)*1.5,g1*sign));
+ let g=(y1-y0-g0*A*.5-g1*B*.5)/(L-(A+B)*.5),I=u=>u*u*u*(1-.5*u);
+ if(d<A){let u=d/A;return y0+g0*d+(g-g0)*A*I(u);}
+ let y=y0+(g0+g)*A*.5;
+ if(d<=L-B)return y+g*(d-A);
+ let x=d-(L-B),u=x/B;return y+g*(L-B-A)+g*x+(g1-g)*B*I(u);
+}
+function smoothMountain1307(plan){
+ if(!plan?.flightClimb)return plan;
+ let lo=plan.climbStart,hi=plan.land,L=hi-lo,y0=plan.waterY+3.4,land=sampleWater1234(plan,hi),end=sampleWater1234(plan,Math.min(plan.length,hi+15)),g1=(end.y-land.y)/Math.max(1,Math.min(plan.length-hi,15));
+ for(let p of plan.samples){if(p.d>=plan.launch&&p.d<=lo)p.y=y0;else if(p.d>lo&&p.d<=hi)p.y=gradeProfile1307(p.d-lo,L,y0,land.y,0,g1,Math.min(135,L*.18),Math.min(165,L*.20));}
+ plan.smoothWater1307=true;plan.mountainWater1303=true;plan.waterOnly1300=true;
+ // Keep placed rocks and their hit tests on the same rebuilt surface.
+ for(let rock of plan.gravelRocks1302||[])rock.y=sampleWater1234(plan,rock.d,rock.lane).y;
+ return plan;
+}
 function waterPlan1234(T,input,originalMarina=false){
  let pts=input.slice(),n=pts.length;if(n<30)return null;if(Math.hypot(pts[0].x-pts[n-1].x,pts[0].z-pts[n-1].z)<.01){pts.pop();n--;}
  if(pts.some(p=>p.editGap735))return null;
@@ -183,6 +205,18 @@ function waterPlan1234(T,input,originalMarina=false){
  for(let [q,phase] of [[first,0],[flight,1],[last,2]]){let count=Math.max(12,Math.ceil(q.getLength()/3));for(let k=0;k<=count;k++){if(samples.length&&k===0)continue;let u=k/count,p=q.getPointAt(u),y=phase===0?entryY:phase===2?exitY:lowFlight1241(u);let prev=samples.at(-1);if(prev)length+=Math.hypot(p.x-prev.x,p.z-prev.z);samples.push({x:p.x,y,z:p.z,d:length,phase,u,w:phase===1?18+(flightWidth-18)*ease(Math.min(u,1-u)/.15)*(0.85+0.15*Math.cos(u*Math.PI*4)):Math.max(18,Math.min(21,(phase===0?a.w:c.w)||18))});}}
  let launch=samples[samples.findIndex(p=>p.phase===1)-1].d,land=samples[samples.findIndex(p=>p.phase===2)-1].d;let rampPlan={waterY,entryY,exitY,launch,land,rampLength,roadPoints:pts};for(let p of samples){if(p.phase===1)continue;p.y=deckHeight1242(rampPlan,p,p.d);if(p.phase===2)p.y=landingRide1242(rampPlan,p.y);}
  for(let k=0;k<samples.length;k++){let p=samples[k],a=samples[Math.max(0,k-1)],c=samples[Math.min(samples.length-1,k+1)],d=Math.hypot(c.x-a.x,c.z-a.z)||1;p.tx=(c.x-a.x)/d;p.tz=(c.z-a.z)/d;p.heading=Math.atan2(p.tx,p.tz);}
+ // Extend the driveable first pier along the existing straight water approach,
+ // so the car reaches the lake without the former raised lip and abrupt drop.
+ let entryEdge1307=0;
+ if(!originalMarina){
+  let oldLaunch=launch;launch=Math.min(land-200,oldLaunch+54);
+  for(let p of samples){if(p.d>oldLaunch)break;if(roadEdge1237(pts,p.x,p.z).signed<=0)entryEdge1307=p.d;}
+  let edge=sampleWater1234({samples,length},entryEdge1307),edgeY=roadEdge1237(pts,edge.x,edge.z).y;
+  let prior=sampleWater1234({samples,length},Math.max(0,entryEdge1307-8)),g0=(edgeY-roadEdge1237(pts,prior.x,prior.z).y)/Math.max(1,entryEdge1307-Math.max(0,entryEdge1307-8));
+  for(let p of samples){if(p.d<=entryEdge1307){p.y=roadEdge1237(pts,p.x,p.z).y;p.phase=0;}else if(p.d<=launch){p.y=gradeProfile1307(p.d-entryEdge1307,launch-entryEdge1307,edgeY,lowY,g0,0,20,24);p.phase=0;}else if(p.d<=land)p.y=lowY;}
+  // Explicit knot at the pier tip, rather than interpolating across a phase change.
+  let at=samples.findIndex(p=>p.d>launch);if(at>0&&Math.abs(samples[at-1].d-launch)>.00001){let q=sampleWater1234({samples,length},launch);samples.splice(at,0,{...q,d:launch,y:lowY,phase:0,u:1});}
+ }
  let gates=[];for(let u of [.09,.23,.39,.59,.76,.90]){let d=launch+(land-launch)*u,p=sampleWater1234({samples,length},d,0);gates.push({...p,d,offset:0,alt:0});}
  // Locate the overturned vehicle relative to the actual pier, not a fixed point index.
  let closure1257=null;
@@ -209,15 +243,16 @@ function waterPlan1234(T,input,originalMarina=false){
   }
   if(closure1257)crash=closure1257.idx;
  }
- return {start:i,end:j,crash,closure1257,samples,length,launch,land,waterY,gates,entryY,exitY,rampLength,roadPoints:pts};
+ return {start:i,end:j,crash,closure1257,samples,length,launch,land,waterY,gates,entryY,exitY,rampLength,roadPoints:pts,smoothLaunch1307:!originalMarina,entryEdge1307};
 }
 // Signed distance to the existing asphalt, using interpolated local widths and banking.
 function roadEdge1237(pts,x,z){let best=Infinity,yy=0;for(let i=0;i<pts.length;i++){let p=pts[i],q=pts[(i+1)%pts.length],dx=q.x-p.x,dz=q.z-p.z,L=dx*dx+dz*dz;if(L<.00001)continue;let f=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/L)),xx=x-p.x-dx*f,zz=z-p.z-dz*f,w=(p.w||14)*(1-f)+(q.w||14)*f,lat=(-dz*xx+dx*zz)/Math.sqrt(L),d=Math.hypot(xx,zz)-w;if(d<best){best=d;yy=p.y+(q.y-p.y)*f+((p.b||0)*(1-f)+(q.b||0)*f)*Math.max(-w,Math.min(w,lat));}}return {signed:best,y:yy};}
-function deckHeight1242(plan,p,d){let q=roadEdge1237(plan.roadPoints,p.x,p.z),tip=plan.waterY-1.2,height=d<=plan.launch?plan.entryY:tip+(plan.exitY-tip)*fs1214((d-plan.land)/Math.max(1,plan.rampLength)),f=1-fs1214(d<=plan.launch?q.signed/20:(q.signed+1)/15);return height*(1-f)+q.y*f;}
+function deckHeight1242(plan,p,d){let q=roadEdge1237(plan.roadPoints,p.x,p.z);if(plan.smoothLaunch1307&&d<=plan.launch){let f=(1-fs1214(Math.max(0,q.signed)/12))*(1-fs1214((d-plan.entryEdge1307)/28));return p.y+(q.y-p.y)*f;}let tip=plan.waterY-1.2,height=d<=plan.launch?plan.entryY:tip+(plan.exitY-tip)*fs1214((d-plan.land)/Math.max(1,plan.rampLength)),f=1-fs1214(d<=plan.launch?q.signed/20:(q.signed+1)/15);return height*(1-f)+q.y*f;}
 // Soft contact: skim above water until the sloping deck catches the vehicle.
 function landingRide1242(plan,y){let floor=plan.waterY+3.4,k=.8,h=Math.max(k-Math.abs(y-floor),0)/k;return Math.max(y,floor)+h*h*k*.25;}
 function deckGeometry1242(plan,d,lane=0){let p=sampleWater1234(plan,d,lane);p.y=deckHeight1242(plan,p,d);return p;}
-function deckSurface1241(plan,d,lane=0){if(plan.flightClimb&&d>=plan.land){let p=sampleWater1234(plan,d,lane),q=roadEdge1237(plan.roadPoints,p.x,p.z);p.y=q.y;return p;}if(d>plan.launch&&d<plan.land)return sampleWater1234(plan,d,lane);let p=deckGeometry1242(plan,d,lane);if(d>=plan.land)p.y=landingRide1242(plan,p.y);return p;}
+function mergeHeight1307(plan,x,z){let pts=plan.roadPoints,best=Infinity,y=0;for(let i=Math.max(0,plan.end-5);i<Math.min(pts.length-1,plan.end+3);i++){let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz;if(L<.00001)continue;let f=fcl1214(((x-a.x)*dx+(z-a.z)*dz)/L),xx=x-a.x-dx*f,zz=z-a.z-dz*f,dist=xx*xx+zz*zz;if(dist<best){best=dist;let lat=(-dz*xx+dx*zz)/Math.sqrt(L),w=(a.w||15)*(1-f)+(b.w||15)*f;y=a.y+(b.y-a.y)*f+((a.b||0)*(1-f)+(b.b||0)*f)*Math.max(-w,Math.min(w,lat));}}return y;}
+function deckSurface1241(plan,d,lane=0){if(plan.smoothWater1307&&d>=plan.land-55){let p=sampleWater1234(plan,d,lane);if(d>=plan.land){p.y=mergeHeight1307(plan,p.x,p.z);}else{let c=sampleWater1234(plan,d),f=fs1214((d-plan.land+55)/55);p.y+=(mergeHeight1307(plan,p.x,p.z)-mergeHeight1307(plan,c.x,c.z))*f;}return p;}if(plan.flightClimb&&d>=plan.land){let p=sampleWater1234(plan,d,lane),q=roadEdge1237(plan.roadPoints,p.x,p.z);p.y=q.y;return p;}if(d>plan.launch&&d<plan.land)return sampleWater1234(plan,d,lane);let p=deckGeometry1242(plan,d,lane);if(d>=plan.land)p.y=landingRide1242(plan,p.y);return p;}
 function sampleWater1234(plan,d,lane=0){let s=plan.samples;d=Math.max(0,Math.min(plan.length,d));let lo=0,hi=s.length-1;while(hi-lo>1){let k=(lo+hi)>>1;if(s[k].d<d)lo=k;else hi=k;}let a=s[lo],b=s[hi],f=(d-a.d)/Math.max(.00001,b.d-a.d),tx=a.tx+(b.tx-a.tx)*f,tz=a.tz+(b.tz-a.tz)*f,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;return {x:a.x+(b.x-a.x)*f-tz*lane,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f+tx*lane,tx,tz,heading:Math.atan2(tx,tz),w:a.w+(b.w-a.w)*f,phase:f<.5?a.phase:b.phase};}
 
  // Continue directly from the lake into a wide ascending air corridor and
@@ -261,7 +296,7 @@ function gravelLanes1301(plan,d,titan){
  if(near<200){let l=Math.min(w-6,Math.max(9,titan.pass||30));return [-l,l];}
  return [-Math.min(12,w*.48),Math.min(12,w*.48)];
 }
-function waterSurface1303(plan,d){let p=sampleWater1234(plan,d);return p.y-3.4*fs1214((plan.land-d)/35);}
+function waterSurface1303(plan,d,lane=0){let p=deckSurface1241(plan,d,lane);return p.y-3.4*fs1214((plan.land-d)/35)*(plan.smoothWater1307?fs1214((d-plan.gravelStart1301)/35):1);}
 function buildMountainWater1303(T,host,plan){
  let lo=plan.gravelStart1301,hi=plan.land,steps=Math.max(1,Math.ceil((hi-lo)/3)),v=[],uv=[],ix=[];
  let cv=document.createElement('canvas');cv.width=cv.height=128;let ctx=cv.getContext('2d'),im=ctx.createImageData(128,128);
@@ -269,8 +304,8 @@ function buildMountainWater1303(T,host,plan){
  ctx.putImageData(im,0,0);let tex=new T.CanvasTexture(cv);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;
  let edgeV=[],edgeI=[];
  for(let i=0;i<=steps;i++){let d=lo+(hi-lo)*i/steps,p=sampleWater1234(plan,d),y=waterSurface1303(plan,d);
-  for(let j=0;j<=8;j++){let l=p.w*(j/4-1),q=sampleWater1234(plan,d,l);v.push(q.x,y,q.z);uv.push(l/32,d/42);if(i&&j){let a=(i-1)*9+j-1,b=i*9+j-1;ix.push(a,a+1,b,a+1,b+1,b);}}
-  for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*p.w);edgeV.push(q.x,y+.25,q.z,q.x,y-13,q.z);}if(i)for(let k of [0,2]){let a=(i-1)*4+k,b=i*4+k;edgeI.push(a,a+1,b,a+1,b+1,b);}
+  for(let j=0;j<=8;j++){let l=p.w*(j/4-1),q=sampleWater1234(plan,d,l);v.push(q.x,waterSurface1303(plan,d,l),q.z);uv.push(l/32,d/42);if(i&&j){let a=(i-1)*9+j-1,b=i*9+j-1;ix.push(a,a+1,b,a+1,b+1,b);}}
+  for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*p.w);let yy=waterSurface1303(plan,d,side*p.w);edgeV.push(q.x,yy+.25,q.z,q.x,yy-13,q.z);}if(i)for(let k of [0,2]){let a=(i-1)*4+k,b=i*4+k;edgeI.push(a,a+1,b,a+1,b+1,b);}
  }
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
  let mat=new T.MeshPhongMaterial({map:tex,color:0xffffff,specular:0x9bd6e2,shininess:85,side:T.DoubleSide});let m=new T.Mesh(geo,mat);m.name='Low flowing mountain river racing surface';m.onBeforeRender=()=>{tex.offset.y=(performance.now()*.00033)%1;};host.add(m);
@@ -339,7 +374,7 @@ function buildWater1234(T,host,pts,plan){
  function part(color,geo,x,y,z,w,h,d,yaw=0,roll=0,lit=false){let key=color+':'+geo.uuid+':'+lit;if(!batches.has(key))batches.set(key,{geo,mat:lit?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color}),rows:[]});dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,roll);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(key).rows.push(dummy.matrix.clone());}
  let plankColors=[0x8e6348,0xa77b54,0x77533c],wood=0x5c4235,waterY=plan.waterY;
  // The wood is clipped to the asphalt boundary; no deck, planks or piles sit on the road.
- for(let [lo,hi] of [[0,plan.launch],[plan.land,plan.length]]){
+ for(let [lo,hi] of (activePlan.flightClimb?[[0,plan.launch]]:[[0,plan.launch],[plan.land,plan.length]])){
   let v=[],ix=[],colors=[],last=-100;
   function vertex(d,l){let p=deckGeometry1242(plan,d,l),q=roadEdge1237(pts,p.x,p.z);return{x:p.x,y:p.y+.075,z:p.z,s:q.signed-.12};}
   function clip(poly){let result=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length];if(a.s>=0)result.push(a);if((a.s>=0)!==(b.s>=0)){let t=a.s/(a.s-b.s);result.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,s:0});}}return result;}
@@ -362,8 +397,8 @@ function buildWater1234(T,host,pts,plan){
  let len=Math.max(43,2*(p.w||14)+13);tbox(0xd8d9d4,0,0,-len*.12,8.5,8,len*.76);tbox(0xd44b30,0,-.7,len*.39,8.5,6.8,len*.25);tbox(0x263e50,0,.7,len*.50,5.35,2.1,.35);tbox(0x373a3f,0,-3.15,-len*.05,5.6,.7,len*.96);for(let z of [-len*.37,-len*.22,len*.31])for(let x of [-3.1,3.1]){let m=new T.Mesh(new T.CylinderGeometry(1.65,1.65,1.1,12),new T.MeshLambertMaterial({color:0x252326}));m.rotation.z=Math.PI/2;m.position.set(x,-3.1,z);truck.add(m);}
  let tangent=yaw-Math.PI/2;for(let side of [-1,1])for(let k=-2;k<=2;k++){let x=p.x+Math.sin(tangent)*side*10+Math.cos(tangent)*k*4,z=p.z+Math.cos(tangent)*side*10-Math.sin(tangent)*k*4;part(0xff822c,box,x,p.y+.55,z,.9,1.1,.9,tangent);part(0xffdc95,box,x,p.y+1.25,z,.55,.3,.55,0,0,true);}
  // Visible illuminated timber edges and a bright portal-like launch lip, no direction signs.
- for(let d=0;d<plan.launch;d+=4){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=sampleWater1234(plan,d,side*(p.w-1.6));if(roadEdge1237(pts,q.x,q.z).signed<2)continue;part(0x71442b,box,q.x,p.y+.36,q.z,.65,.65,4.2,p.heading);part(0xffdca0,box,q.x,p.y+.75,q.z,.48,.12,3.8,p.heading,0,true);}}
- let lip=sampleWater1234(plan,plan.launch-2);for(let l=-lip.w+1;l<lip.w;l+=2) {let q=sampleWater1234(plan,plan.launch-2,l);part(0xffd69a,box,q.x,q.y+.12,q.z,1.9,.13,1.1,q.heading,0,true);}
+ for(let d=0;d<plan.launch;d+=4){let p=sampleWater1234(plan,d);for(let side of [-1,1]){let q=deckGeometry1242(plan,d,side*(p.w-1.6));if(roadEdge1237(pts,q.x,q.z).signed<2)continue;part(0x71442b,box,q.x,p.y+.36,q.z,.65,.65,4.2,p.heading);part(0xffdca0,box,q.x,p.y+.75,q.z,.48,.12,3.8,p.heading,0,true);}}
+ let lip=sampleWater1234(plan,plan.launch-2);for(let l=-lip.w+1;l<lip.w;l+=2) {let q=deckGeometry1242(plan,plan.launch-2,l);part(0xffd69a,box,q.x,q.y+.12,q.z,1.9,.13,1.1,q.heading,0,true);}
  let barricade=plan.closure1257?.barrier||pts[Math.min(pts.length-2,plan.crash+1)],bt=pts[Math.min(pts.length-1,plan.crash+2)],ba=plan.closure1257?Math.atan2(barricade.tx,barricade.tz):Math.atan2(bt.x-barricade.x,bt.z-barricade.z),bw=barricade.w||14;
  for(let l=-bw+1;l<bw;l+=3.8){let x=barricade.x+Math.cos(ba)*l,z=barricade.z-Math.sin(ba)*l;part(0x323236,box,x,barricade.y+.45,z,3.8,.9,1.7,ba);part(Math.round((l+bw)/3.8)%2?0xff542b:0xffe6c6,box,x,barricade.y+1.6,z,3.8,1.4,.65,ba);part(0xff9f22,box,x,barricade.y+2.55,z,.55,.5,.55,0,0,true);}
  for(let [key,g] of batches){let m=new T.InstancedMesh(g.geo,g.mat,g.rows.length);g.rows.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;group.add(m);}
@@ -454,18 +489,30 @@ function kaiju1261(T,host,plan,ground){
  }
  if(plan.originalTitan1302){let old=plan.originalTitan1302;d=plan.lakeLand+(plan.land-plan.lakeLand)*old.u;q=sampleWater1234(plan,d);floor=old.floor;scale=old.s;radius=scale*2.7;found=true;}
  if(!found)return;
- // Open-ended cavern spanning both titan bypass lanes.
- let cavern=new T.Group();cavern.name='Godzilla mountain cavern';cavern.position.set(q.x,floor,q.z);cavern.rotation.y=Math.atan2(q.tx,q.tz);host.add(cavern);
- let rockGeo=new T.IcosahedronGeometry(1,1),rockMat=new T.MeshLambertMaterial({color:0x514b49,flatShading:true}),width=(q.w+38)*1.4,height=Math.max(scale*13.8,q.y-floor+85)*1.3,depth=Math.max(130,scale*8)*1.5;
- for(let j=0;j<7;j++){let z=(j-3)*depth/3;for(let k=0;k<=12;k++){let a=k*Math.PI/12,x=Math.cos(a)*width,y=Math.sin(a)*height;let m=new T.Mesh(rockGeo,rockMat);m.position.set(x,y,z);m.scale.set(width*.22,height*.19,depth*.29);m.rotation.set(j*.43,k*.71,j*.24+k*.3);
- // Carve a road clearance corridor from the cavern rock triangles.
- m.updateMatrix();cavern.updateMatrixWorld(true);let g=rockGeo.toNonIndexed(),p=g.attributes.position,keep=[],vtx=new T.Vector3(),world=new T.Vector3();for(let i=0;i<p.count;i+=3){let cut=false;for(let u=0;u<=8&&!cut;u++)for(let v=0;v<=8-u&&!cut;v++){let a=u/8,b=v/8,c=1-a-b;vtx.set(p.getX(i)*a+p.getX(i+1)*b+p.getX(i+2)*c,p.getY(i)*a+p.getY(i+1)*b+p.getY(i+2)*c,p.getZ(i)*a+p.getZ(i+1)*b+p.getZ(i+2)*c);world.copy(vtx).applyMatrix4(m.matrix).applyMatrix4(cavern.matrixWorld);let road=roadEdge1237(plan.roadPoints,world.x,world.z);if(road.signed<22&&world.y>road.y-15&&world.y<road.y+45)cut=true;for(let dd=plan.land-185;dd<=plan.land&&!cut;dd+=18){let p=sampleWater1234(plan,dd);if(Math.hypot(world.x-p.x,world.z-p.z)<p.w+25&&Math.abs(world.y-p.y)<48)cut=true;}}if(!cut)for(let k=0;k<3;k++)keep.push(p.getX(i+k),p.getY(i+k),p.getZ(i+k));}g.dispose();let carved=new T.BufferGeometry();carved.setAttribute('position',new T.Float32BufferAttribute(keep,3));carved.computeVertexNormals();m.geometry=carved;cavern.add(m);}}
- {let shellV=[],shellI=[],steps=40,rows=32;
- for(let j=0;j<=rows;j++){let z=depth*(2*j/rows-1);for(let k=0;k<=steps;k++){let a=Math.PI*k/steps,r=1+.025*Math.sin(k*1.7+j*.8);shellV.push(Math.cos(a)*width*.91*r,Math.sin(a)*height*.91*r-8,z);}}
- cavern.updateMatrixWorld(true);let wp=new T.Vector3();
- function shellClear(i){wp.set(shellV[i*3],shellV[i*3+1],shellV[i*3+2]).applyMatrix4(cavern.matrixWorld);let road=roadEdge1237(plan.roadPoints,wp.x,wp.z);if(road.signed<22&&wp.y>road.y-15&&wp.y<road.y+45)return false;for(let dd=plan.land-185;dd<=plan.land;dd+=12){let p=sampleWater1234(plan,dd);if(Math.hypot(wp.x-p.x,wp.z-p.z)<p.w+25&&Math.abs(wp.y-p.y)<48)return false;}return true;}
- let safe=Array.from({length:shellV.length/3},(_,i)=>shellClear(i));for(let j=0;j<rows;j++)for(let k=0;k<steps;k++){let a=j*(steps+1)+k,b=a+1,c=a+steps+1,d=c+1;if(safe[a]&&safe[b]&&safe[c]&&safe[d])shellI.push(a,b,c,b,d,c);}
- let shellG=new T.BufferGeometry();shellG.setAttribute('position',new T.Float32BufferAttribute(shellV,3));shellG.setIndex(shellI);shellG.computeVertexNormals();let shell=new T.Mesh(shellG,new T.MeshLambertMaterial({color:0x514b49,side:T.DoubleSide,flatShading:true}));shell.name='Continuous cavern rock backing';cavern.add(shell);}
+ // The cave follows the actual racing spline rather than a straight rock tunnel.
+ // A lower opening transitions into a roomy chamber; all stone stays outside the drive envelope.
+ const hideTitan1307=true;
+ delete host.userData.fujiKaiju1261;
+ let cavern=new T.Group();cavern.name='Low entrance / open mountain cave';host.add(cavern);
+ let depth=Math.max(145,scale*9)*1.4,lo=Math.max(plan.rampEnd+40,d-depth),hi=Math.min(plan.land-48,d+depth),rows=Math.max(18,Math.ceil((hi-lo)/11)),steps=22;
+ let inner=[],outer=[],colors=[],ix=[],rimI=[];
+ for(let i=0;i<=rows;i++){let u=i/rows,dd=lo+(hi-lo)*u,p=sampleWater1234(plan,dd),roof=41+51*Math.pow(Math.sin(Math.PI*u),1.2),w=p.w+23;
+  for(let j=0;j<=steps;j++){let a=j*Math.PI/steps,ca=Math.cos(a),sa=Math.sin(a),lat=Math.sign(ca)*Math.pow(Math.abs(ca),.56)*w,y=p.y-19+Math.pow(Math.max(0,sa),.72)*(roof+19),rough=1+3*Math.sin(i*1.73+j*2.7)*Math.sin(Math.PI*u);inner.push(p.x-p.tz*lat,y,p.z+p.tx*lat);
+   let outerLat=lat+ca*(21+5*Math.sin(i*2.1+j)),outerY=y+sa*(15+rough*2);outer.push(p.x-p.tz*outerLat,outerY,p.z+p.tx*outerLat);
+   let col=new T.Color(0x514b49).lerp(new T.Color(0x776b64),.33+.18*Math.sin(i*1.31+j*2.1));colors.push(col.r,col.g,col.b);
+   if(i&&j){let k=(i-1)*(steps+1)+j-1,n=k+steps+1;ix.push(k,n,k+1,k+1,n,n+1);}
+  }}
+ function caveMesh(v,ind,mat,name,col){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ind);g.computeVertexNormals();let m=new T.Mesh(g,mat);m.name=name;cavern.add(m);return m;}
+ caveMesh(inner,ix,new T.MeshLambertMaterial({color:0x514b49,side:T.DoubleSide,flatShading:true}),'Clear drive-through cavern');
+ caveMesh(outer,ix,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'Natural faceted cave exterior',colors);
+ let rims=[];for(let i of [0,rows])for(let j=0;j<=steps;j++){let k=(i*(steps+1)+j)*3,b=rims.length/3;rims.push(...inner.slice(k,k+3),...outer.slice(k,k+3));if(j)rimI.push(b-2,b-1,b,b-1,b+1,b);}
+ caveMesh(rims,rimI,new T.MeshLambertMaterial({color:0x625951,side:T.DoubleSide,flatShading:true}),'Lower natural rock entrances');
+ // Irregular large exterior stones; never place stones inside the entrance or travel envelope.
+ let stones=[],rockGeo=new T.IcosahedronGeometry(1,0),rockMat=new T.MeshLambertMaterial({color:0x625952,flatShading:true});
+ for(let i=2;i<rows-1;i+=2){let u=i/rows,p=sampleWater1234(plan,lo+(hi-lo)*u),roof=41+51*Math.pow(Math.sin(Math.PI*u),1.2);for(let j=0;j<7;j++){let a=j*Math.PI/6,lat=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.56)*(p.w+48),y=p.y-19+Math.pow(Math.max(0,Math.sin(a)),.72)*(roof+44),r=9+6*Math.sin(i*2.7+j*3.1)**2;let x=p.x-p.tz*lat,z=p.z+p.tx*lat,edge=roadEdge1237(plan.roadPoints,x,z);if(edge.signed<15+r&&Math.abs(edge.y-y)<r+18)continue;stones.push({x,y,z,r,i,j});}}
+ if(stones.length){let mesh=new T.InstancedMesh(rockGeo,rockMat,stones.length),o=new T.Object3D();stones.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.r,p.r*.80,p.r*1.12);o.rotation.set(p.i*.46,p.j*1.7,p.i*.18);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.name='Exterior mountain rock clusters';cavern.add(mesh);}
+ host.userData.fujiCave1307={start:lo,end:hi,entranceClearance:41,innerClearance:92};
+ if(hideTitan1307)return null;
  let root=new T.Group();root.name='Godzilla evolved quarry titan';root.position.set(q.x,floor-9,q.z);root.rotation.y=Math.atan2(-q.tx,-q.tz);root.scale.setScalar(scale);host.add(root);
  let body=new T.Group();body.rotation.set(-.065,.24,-.085);root.add(body);
  let skin=new T.MeshPhongMaterial({color:0x30332f,shininess:8,specular:0x3c413a}),scales=new T.MeshLambertMaterial({color:0x3b4039,flatShading:true}),belly=new T.MeshLambertMaterial({color:0x49453b,flatShading:true}),dark=new T.MeshLambertMaterial({color:0x16141a}),tooth=new T.MeshLambertMaterial({color:0xd9cbb5}),pink=new T.MeshLambertMaterial({color:0x292b29}),tip=new T.MeshBasicMaterial({color:0xffc2e0}),eye=new T.MeshBasicMaterial({color:0x16f5e5}),mouthMat=new T.MeshLambertMaterial({color:0x16f5e5,emissive:0x16f5e5,emissiveIntensity:.75});
@@ -678,9 +725,9 @@ function cascadeBuild1263(T,host,cascade,ground){
  function splash(x,y,z,rx,rz,count,power){for(let i=0;i<count;i++){let a=rnd()*6.283,r=Math.sqrt(rnd());positions.push(x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r);params.push(rnd(),rnd()*6.283,power*(.50+rnd()*.72),.8+rnd()*1.7);sizes.push(1+rnd()*3);}}
  splash(bottom.x,bottom.y,bottom.z,55,26,420,17);
  let k=titan.q,s=titan.s,flightGap=k.y-cascade.pool;
- splash(k.x,cascade.pool,k.z,Math.min(145,s*4.6),Math.min(90,s*3),440,12);
+ // Titan is hidden for drive testing: keep the natural waterfall, not the foot splash.
  // Tall spray on both sides: the outside edges reach the flight corridor.
- for(let side of [-1,1]){let l=side*Math.min(k.w-16,s*2.9+9),x=k.x-k.tz*l,z=k.z+k.tx*l;splash(x,cascade.pool,z,30,45,240,Math.min(14,Math.max(7,flightGap*.12)));}
+ // No artificial titan-side spray during the driving-only test.
  let mouth=rows.at(-2);splash(mouth.x,sea+.4,mouth.z,37,22,150,18);
  for(let i=2;i<up.length;i+=5){let q=up[i];splash(q.x,q.y,q.z,Math.min(12,q.w*.55),8,12,11);}
  for(let i=6;i<rows.length-6;i+=6){let p=rows[i];splash(p.x,p.y,p.z,p.w*.88,8,22,20);}
@@ -802,6 +849,7 @@ let cascade1263=cascadePlan1263(flight1260,quarryLand1263,shoreZ1229);
    let lane=side*Math.min(q.w-radius-5,Math.max(radius+2,q.w*.36)),p=sampleWater1234(plan,d,lane);plan.gravelRocks1302.push({d,lane,x:p.x,y:p.y,z:p.z,r:radius});
   }
  }
+ smoothMountain1307(flight1260);
  // v1271: steep mountain gorge, with the largest wall on the marked positive-X bank.
  // Massive continuous rock shoulders on both sides of the kaiju basin.
  let caveSpine1284=cascade1263?Array.from({length:25},(_,i)=>{let u=cascade1263.titan.u-.23+i*.39/24;return sampleWater1234(flight1260,flight1260.lakeLand+(flight1260.land-flight1260.lakeLand)*u);}):[];
@@ -1103,7 +1151,7 @@ if(quarry1260&&flight1260?.flightClimb){
  // Rugged cliff face under the retained landing lip, spanning its full width.
  let k=quarry1260.touch,p=pts[k],a=pts[k-1],b=pts[k+1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,v=[],ix=[],w=(p.w||15)+13;
  for(let j=0;j<=16;j++){let l=-w+2*w*j/16,x=p.x-dz/L*l,z=p.z+dx/L*l,top=p.y+(p.b||0)*l-.15,back=6+3*Math.sin(j*2.7),floor=land(x-dx/L*12,z-dz/L*12).y;v.push(x,top,z,x-dx/L*back,top*.65+floor*.35,z-dz/L*back,x-dx/L*(back+5),floor-3,z-dz/L*(back+5));if(j){let q=(j-1)*3;for(let f=0;f<2;f++)ix.push(q+f,q+3+f,q+f+1,q+f+1,q+3+f,q+4+f);}}
- let cliff=mesh(v,ix,new T.MeshLambertMaterial({color:0x5d5558,side:T.DoubleSide}));cliff.name='Sheer quarry landing cliff';host.userData.fujiQuarry1260={rocks:rows.reduce((n,r)=>n+r.length,0),range:quarry1260,cliff:true};
+ if(!flight1260.smoothWater1307){let cliff=mesh(v,ix,new T.MeshLambertMaterial({color:0x5d5558,side:T.DoubleSide}));cliff.name='Sheer quarry landing cliff';}host.userData.fujiQuarry1260={rocks:rows.reduce((n,r)=>n+r.length,0),range:quarry1260,cliff:!flight1260.smoothWater1307};
 }
 kaiju1261(T,host,host.userData.fujiWater1234,quarryLand1263);
  gravelRocksBuild1302(T,host,flight1260);
