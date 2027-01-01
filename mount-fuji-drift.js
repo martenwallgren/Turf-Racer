@@ -176,23 +176,23 @@ vec3 clouds(vec3 c,vec2 p,float h,float g,float layer){
  float f=fbm(p),lit=fbm(p+vec2(.11,-.19)),coverage=smoothstep(.43,.58,f);
  float rim=smoothstep(.02,.13,f-lit)*smoothstep(.42,.52,f)*(1.-smoothstep(.62,.79,f));
  float body=smoothstep(.44,.77,f),warm=pow(g,5.);
- vec3 dark=mix(vec3(.37,.45,.56),vec3(.30,.30,.34),warm);
- vec3 light=mix(vec3(.94,.94,.89),vec3(1.,.79,.48),warm);
- vec3 col=mix(light,dark,body*.87);col=mix(col,vec3(1.,.87,.60),rim*(.40+.60*warm));
+ vec3 dark=mix(vec3(.52,.61,.72),vec3(.59,.65,.72),warm);
+ vec3 light=mix(vec3(.96,.97,.99),vec3(1.,.97,.90),warm);
+ vec3 col=mix(light,dark,body*.66);col=mix(col,vec3(1.,.98,.92),rim*(.35+.40*warm));
  return mix(c,col,coverage*layer);
 }
-void main(){vec3 d=normalize(v),sd=normalize(vec3(.07,.16,.985));float h=max(0.,d.y),g=max(0.,dot(d,sd));
- vec3 c=mix(vec3(.88,.72,.54),vec3(.18,.39,.61),smoothstep(.0,.47,h));c=mix(c,vec3(.055,.20,.39),smoothstep(.4,1.,h));
- c=mix(c,vec3(1.,.71,.36),pow(g,16.)*(1.-smoothstep(.0,.42,h))*.85);
+void main(){vec3 d=normalize(v),sd=normalize(vec3(.46,.48,.747));float h=max(0.,d.y),g=max(0.,dot(d,sd));
+ vec3 c=mix(vec3(.77,.85,.92),vec3(.24,.50,.76),smoothstep(.0,.47,h));c=mix(c,vec3(.10,.31,.59),smoothstep(.4,1.,h));
+ c=mix(c,vec3(1.,.97,.88),pow(g,16.)*(1.-smoothstep(.0,.60,h))*.30);
  vec3 side=normalize(cross(sd,vec3(0.,1.,0.))),up=cross(side,sd);float angle=atan(dot(d,up),dot(d,side)),rad=acos(clamp(dot(d,sd),-1.,1.));
  float rays=pow(.5+.5*sin(angle*19.+2.5*sin(angle*7.)),3.)*.55+pow(.5+.5*sin(angle*31.+sin(angle*11.)),5.)*.32;
- float beam=rays*exp(-rad*1.25)*smoothstep(.025,.16,rad)*smoothstep(-.035,.10,d.y)*.95;c+=vec3(.80,.68,.43)*beam;
- float sun=1.-smoothstep(.015,.021,rad);c+=vec3(1.,.73,.24)*(.85*exp(-rad*13.)+sun*1.65);
+ float beam=rays*exp(-rad*1.25)*smoothstep(.025,.16,rad)*smoothstep(-.035,.10,d.y)*.19;c+=vec3(.82,.90,1.)*beam;
+ float sun=1.-smoothstep(.015,.021,rad);c+=vec3(1.,.97,.88)*(.40*exp(-rad*16.)+sun*1.35);
  if(d.y>-.025){vec2 p=d.xz/(h+.15);
  c=clouds(c,p*vec2(2.4,3.8)+vec2(4.1,1.7),h,g,.75*smoothstep(-.02,.08,h));
  c=clouds(c,p*vec2(.86,1.4)+vec2(11.9,6.1),h,g,.94*smoothstep(.025,.16,h));
  }
- c=mix(c,vec3(.58,.65,.71),smoothstep(0.,.22,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
+ c=mix(c,vec3(.73,.82,.89),smoothstep(0.,.22,-d.y));gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});}
 // Clip painted shapes against the exact two asphalt triangles of every segment.
  // The paint is offset only after projecting onto the real triangle plane.
 function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
@@ -209,20 +209,20 @@ function roadDecal1316(poly,point,n,h,v,ix,valid=()=>true){
 }
 function lakeMaterial1319(T,y){return new T.ShaderMaterial({side:T.DoubleSide,depthWrite:true,uniforms:{clock1319:{value:0},reflection1319:{value:null},reflectionMatrix1319:{value:new T.Matrix4()},reflectEnabled1319:{value:0}},vertexShader:`varying vec3 wp1319;varying vec4 rp1319;uniform mat4 reflectionMatrix1319;
 void main(){vec4 w=modelMatrix*vec4(position,1.);wp1319=w.xyz;rp1319=reflectionMatrix1319*w;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`varying vec3 wp1319;varying vec4 rp1319;uniform float clock1319,reflectEnabled1319;uniform sampler2D reflection1319;
-void main(){vec2 p=wp1319.xz;vec3 V=normalize(cameraPosition-wp1319),S=normalize(vec3(.07,.16,.985));
+void main(){vec2 p=wp1319.xz;vec3 V=normalize(cameraPosition-wp1319),S=normalize(vec3(.46,.48,.747));
  float t=clock1319;float a=dot(p,vec2(.24,.43))-t*1.6,b=dot(p,vec2(-.61,.14))+t*1.15,c=dot(p,vec2(.11,-.86))-t*1.9;
  vec2 slope=vec2(.035,.063)*cos(a)+vec2(-.060,.018)*cos(b)+vec2(.014,-.049)*cos(c);
- float dist=length(cameraPosition-wp1319);slope*=1.-smoothstep(600.,2400.,dist)*.72;
+ float dist=length(cameraPosition-wp1319);slope*=1.-smoothstep(180.,1800.,dist)*.95;
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y)),R=reflect(-V,N);
  float fres=.055+.945*pow(1.-clamp(dot(N,V),0.,1.),4.);
  float h=max(0.,R.y),g=max(0.,dot(R,S));
- vec3 sky=mix(vec3(.80,.68,.51),vec3(.16,.36,.57),smoothstep(.0,.45,h));sky=mix(sky,vec3(1.,.76,.39),pow(g,18.)*.82);
+ vec3 sky=mix(vec3(.73,.82,.89),vec3(.22,.45,.68),smoothstep(.0,.45,h));sky=mix(sky,vec3(.98,.98,.91),pow(g,18.)*.38);
  float ripple=.5+.5*sin(p.x*.095+p.y*.23+sin(p.y*.067+t*.6)*2.1+t*.9);
- vec3 water=mix(vec3(.055,.20,.25),vec3(.12,.32,.38),ripple*.30);
+ vec3 water=mix(vec3(.08,.26,.34),vec3(.16,.38,.48),ripple*.22*(1.-smoothstep(180.,950.,dist)));
  vec3 col=mix(water,sky,.32+.65*fres);float glint=pow(max(0.,dot(R,S)),120.)*.8+pow(g,28.)*.18;
- col+=vec3(1.,.67,.24)*glint;
+ col+=vec3(1.,.98,.91)*glint*(1.-smoothstep(400.,2200.,dist)*.82);
  if(reflectEnabled1319>.5&&rp1319.w>0.){vec2 uv=rp1319.xy/rp1319.w*.5+.5+slope*.028; if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 r=texture2D(reflection1319,uv);col=mix(col,r.rgb,.72*r.a);}}
- col=mix(col,vec3(.60,.66,.72),smoothstep(5200.,10500.,dist));gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
+ col=mix(col,vec3(.73,.82,.89),smoothstep(1450.,6500.,dist)*.91);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});}
 // Render the player's real model into a small mirrored camera pass, only while near the lake.
 // No second full-scene rendering; all non-player geometry remains on its original layer.
 function lakeReflection1319(T,renderer,scene,cam,car,player,dt){
@@ -237,7 +237,7 @@ function lakeReflection1319(T,renderer,scene,cam,car,player,dt){
  let target=renderer.getRenderTarget(),bg=scene.background,alpha=renderer.getClearAlpha(),auto=renderer.autoClear;renderer.getClearColor(state.clear);
  try{scene.background=null;renderer.setRenderTarget(state.target);renderer.setClearColor(0x000000,0);renderer.autoClear=true;renderer.clear(true,true,true);renderer.render(scene,mirror);u.reflection1319.value=state.target.texture;u.reflectionMatrix1319.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);u.reflectEnabled1319.value=1;}finally{changed.forEach(([o,m])=>o.layers.mask=m);scene.background=bg;renderer.setRenderTarget(target);renderer.setClearColor(state.clear,alpha);renderer.autoClear=auto;}
 }
-function roadMaterial(T,g){let cv=document.createElement('canvas');cv.width=cv.height=256;let ctx=cv.getContext('2d'),im=ctx.createImageData(256,256),seed=1200;for(let k=0;k<im.data.length;k+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let v=31+seed/4294967296*20;im.data[k]=v;im.data[k+1]=v;im.data[k+2]=v+2;im.data[k+3]=255;}ctx.putImageData(im,0,0);let t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;let a=g.attributes.position,uv=[],paintUV=[],run=0,px=0,pz=0;for(let i=0;i<a.count;i++){uv.push(a.getX(i)/8,a.getZ(i)/8);if(i%2===0){let x=(a.getX(i)+a.getX(i+1))*.5,z=(a.getZ(i)+a.getZ(i+1))*.5;if(i)run+=Math.hypot(x-px,z-pz);px=x;pz=z;}paintUV.push(i%2?14:-14,run);}g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('fujiPaintUV1317',new T.Float32BufferAttribute(paintUV,2));
+function roadMaterial(T,g){let cv=document.createElement('canvas');cv.width=cv.height=256;let ctx=cv.getContext('2d'),im=ctx.createImageData(256,256),seed=1200;for(let k=0;k<im.data.length;k+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let v=49+seed/4294967296*19;im.data[k]=v;im.data[k+1]=v;im.data[k+2]=v+2;im.data[k+3]=255;}ctx.putImageData(im,0,0);let t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;let a=g.attributes.position,uv=[],paintUV=[],run=0,px=0,pz=0;for(let i=0;i<a.count;i++){uv.push(a.getX(i)/8,a.getZ(i)/8);if(i%2===0){let x=(a.getX(i)+a.getX(i+1))*.5,z=(a.getZ(i)+a.getZ(i+1))*.5;if(i)run+=Math.hypot(x-px,z-pz);px=x;pz=z;}paintUV.push(i%2?14:-14,run);}g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('fujiPaintUV1317',new T.Float32BufferAttribute(paintUV,2));
  // Give each road triangle the same cubic centreline parameters for its segment.
  // The asphalt geometry stays unchanged. Paint has a shared tangent at each join.
  if(g.index&&a.count>=6&&a.count%2===0){
@@ -248,7 +248,7 @@ function roadMaterial(T,g){let cv=document.createElement('canvas');cv.width=cv.h
  for(let k=0;k<ix.length;k+=3){let i=Math.min(Math.floor(ix[k]/2),Math.floor(ix[k+1]/2),Math.floor(ix[k+2]/2)),p=centers[i],q=centers[i+1],dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz)||1,A=tangent(i),B=tangent(closed?(i+1)%n:i+1);
  for(let m=0;m<3;m++){let k0=ix[k+m];ab.push(dx,dz,0,0);tt.push(A[0]*l,A[1]*l,B[0]*l,B[1]*l);ww.push(p[2],q[2],Math.floor(k0/2)-i);local.push(a.getX(k0)-p[0],a.getZ(k0)-p[1]);}}
  g.setIndex(null);for(let key of Object.keys(flat.attributes))g.setAttribute(key,flat.attributes[key]);g.setAttribute('fujiChord1318',new T.Float32BufferAttribute(ab,4));g.setAttribute('fujiTangent1318',new T.Float32BufferAttribute(tt,4));g.setAttribute('fujiWidths1318',new T.Float32BufferAttribute(ww,3));g.setAttribute('fujiLocal1318',new T.Float32BufferAttribute(local,2));
- }let mat=new T.MeshPhongMaterial({map:t,bumpMap:t,bumpScale:.075,color:0xe4e3df,shininess:6,specular:0x141414,reflectivity:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});mat.userData.fujiRoad1206=true;mat.extensions={...mat.extensions,derivatives:true};
+ }let mat=new T.MeshPhongMaterial({map:t,bumpMap:t,bumpScale:.045,color:0xf2f2f2,shininess:12,specular:0x202428,reflectivity:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});mat.userData.fujiRoad1206=true;mat.extensions={...mat.extensions,derivatives:true};
  // Analytic antialiasing of the actual asphalt surface, independent of geometry overlays.
  mat.onBeforeCompile=function(shader){
   shader.vertexShader='attribute vec2 fujiPaintUV1317;attribute vec4 fujiChord1318;attribute vec4 fujiTangent1318;attribute vec3 fujiWidths1318;attribute vec2 fujiLocal1318;varying vec2 fujiPaint1317;varying vec4 fc1318,ft1318;varying vec3 fw1318;varying vec2 fl1318;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfujiPaint1317=fujiPaintUV1317;fc1318=fujiChord1318;ft1318=fujiTangent1318;fw1318=fujiWidths1318;fl1318=fujiLocal1318;');
@@ -1203,11 +1203,11 @@ if(maples.length){let count=Math.min(1100,maples.length*5),pos=[],phase=[];for(l
 let pineMat=new T.MeshLambertMaterial({map:treeTexture(true),alphaTest:.43,side:T.DoubleSide}),mapleMat=new T.MeshLambertMaterial({map:treeTexture(false),alphaTest:.43,side:T.DoubleSide});
 let card=new T.PlaneGeometry(1,1);for(let side=0;side<2;side++){batch(trees,card,pineMat,(p,d)=>{let h=p[3];d.position.set(p[0],p[1]+h*.50,p[2]);d.scale.set(h*.61,h,1);d.rotation.y=p[4]+side*Math.PI/2;});}
 let cv=document.createElement('canvas');cv.width=cv.height=2048;let sh=cv.getContext('2d'),sw=maxX-minX,sz=maxZ-minZ;sh.fillStyle='black';sh.fillRect(0,0,2048,2048);sh.setTransform(2048/sw,0,0,2048/sz,-minX*2048/sw,-minZ*2048/sz);sh.lineCap='round';
-let keptSummitTrees=new Set([...trees,...maples]);for(let p of [...originalTrees,...originalMaples]){if(!keptSummitTrees.has(p)){for(let j=0;j<21;j++)rnd();continue;}let h=p[3],dx=-h*.07/.16,dz=-h*.985/.16;sh.strokeStyle='rgba(255,255,255,.54)';sh.lineWidth=1.5;sh.beginPath();sh.moveTo(p[0],p[2]);sh.lineTo(p[0]+dx,p[2]+dz);sh.stroke();sh.save();sh.translate(p[0]+dx*.80,p[2]+dz*.80);sh.rotate(Math.atan2(dz,dx));for(let j=0;j<7;j++){sh.fillStyle='rgba(255,255,255,'+(.14+rnd()*.23)+')';sh.beginPath();sh.ellipse((j-3)*h*.15,(rnd()-.5)*h*.13,h*.20,h*(.12+rnd()*.065),0,0,6.283);sh.fill();}sh.restore();}
+let keptSummitTrees=new Set([...trees,...maples]);for(let p of [...originalTrees,...originalMaples]){if(!keptSummitTrees.has(p)){for(let j=0;j<21;j++)rnd();continue;}let h=p[3],dx=-h*.46/.48,dz=-h*.747/.48;sh.strokeStyle='rgba(255,255,255,.39)';sh.lineWidth=1.5;sh.beginPath();sh.moveTo(p[0],p[2]);sh.lineTo(p[0]+dx,p[2]+dz);sh.stroke();sh.save();sh.translate(p[0]+dx*.80,p[2]+dz*.80);sh.rotate(Math.atan2(dz,dx));for(let j=0;j<7;j++){sh.fillStyle='rgba(255,255,255,'+(.14+rnd()*.23)+')';sh.beginPath();sh.ellipse((j-3)*h*.15,(rnd()-.5)*h*.13,h*.20,h*(.12+rnd()*.065),0,0,6.283);sh.fill();}sh.restore();}
 // Long, directional pagoda shadows are projected from the same low sun as the sky.
-for(let p of temples1246){let ground=land(p.x,p.z).y,h=Math.max(40,p.y-ground+68);let dx=-h*.07/.16,dz=-h*.985/.16;sh.strokeStyle='rgba(255,255,255,.64)';sh.lineWidth=p.floating?30:37;sh.beginPath();sh.moveTo(p.x,p.z);sh.lineTo(p.x+dx,p.z+dz);sh.stroke();}
+for(let p of temples1246){let ground=land(p.x,p.z).y,h=Math.max(40,p.y-ground+68);let dx=-h*.46/.48,dz=-h*.747/.48;sh.strokeStyle='rgba(255,255,255,.48)';sh.lineWidth=p.floating?30:37;sh.beginPath();sh.moveTo(p.x,p.z);sh.lineTo(p.x+dx,p.z+dz);sh.stroke();}
 let st=new T.CanvasTexture(cv);st.flipY=false;st.minFilter=T.LinearFilter;st.magFilter=T.LinearFilter;st.generateMipmaps=false;let shadow={tex:st,rect:new T.Vector4(minX,minZ,sw,sz)};
-host.traverse(o=>{let mat=o.material;if(!mat?.userData?.fujiRoad1206&&!mat?.userData?.fujiTerrainShadow1319)return;let paintCompile=mat.onBeforeCompile;mat.onBeforeCompile=function(shader){paintCompile.call(mat,shader);shader.uniforms.fujiShadow1206={value:shadow.tex};shader.uniforms.fujiRect1206={value:shadow.rect};shader.vertexShader='varying vec2 fujiXZ1206;\n'+shader.vertexShader.replace('#include <project_vertex>','fujiXZ1206=(modelMatrix*vec4(transformed,1.0)).xz;\n#include <project_vertex>');shader.fragmentShader='varying vec2 fujiXZ1206;uniform sampler2D fujiShadow1206;uniform vec4 fujiRect1206;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fs1206=texture2D(fujiShadow1206,clamp((fujiXZ1206-fujiRect1206.xy)/fujiRect1206.zw,0.0,1.0)).r;gl_FragColor.rgb*=mix(vec3(1.),vec3(.30,.39,.48),smoothstep(.05,.70,fs1206));\n#include <fog_fragment>');};mat.customProgramCacheKey=()=>mat.userData.fujiRoad1206?'fuji-road-shadow-aa-1319':'fuji-terrain-shadow-1319';mat.needsUpdate=true;});
+host.traverse(o=>{let mat=o.material;if(!mat?.userData?.fujiRoad1206&&!mat?.userData?.fujiTerrainShadow1319)return;let paintCompile=mat.onBeforeCompile;mat.onBeforeCompile=function(shader){paintCompile.call(mat,shader);shader.uniforms.fujiShadow1206={value:shadow.tex};shader.uniforms.fujiRect1206={value:shadow.rect};shader.vertexShader='varying vec2 fujiXZ1206;\n'+shader.vertexShader.replace('#include <project_vertex>','fujiXZ1206=(modelMatrix*vec4(transformed,1.0)).xz;\n#include <project_vertex>');shader.fragmentShader='varying vec2 fujiXZ1206;uniform sampler2D fujiShadow1206;uniform vec4 fujiRect1206;\n'+shader.fragmentShader.replace('#include <fog_fragment>','float fs1206=texture2D(fujiShadow1206,clamp((fujiXZ1206-fujiRect1206.xy)/fujiRect1206.zw,0.0,1.0)).r;gl_FragColor.rgb*=mix(vec3(1.),vec3(.66,.72,.80),smoothstep(.05,.70,fs1206));\n#include <fog_fragment>');};mat.customProgramCacheKey=()=>mat.userData.fujiRoad1206?'fuji-road-shadow-aa-1319':'fuji-terrain-shadow-1319';mat.needsUpdate=true;});
 
  // Monumental three-storey vermilion pagoda. Curved tiled hip roofs are real
  // indexed geometry; small repeated structural details share instanced meshes.
@@ -1424,11 +1424,23 @@ kaiju1261(T,host,host.userData.fujiWater1234,quarryLand1263);
  gravelBoostBuild1301(T,host,flight1260,host.userData.fujiKaiju1261);
 cascadeBuild1263(T,host,cascade1263,quarryLand1263);
 // Broad, smooth Fuji silhouette with radially eroded snow gullies.
-let mv=[],mi=[],mc=[],nr=72,ns=128,fx=-430,fz=4200,R=1760,H=1510;
-for(let j=0;j<=nr;j++){let t=j/nr,r=R*t;for(let i=0;i<=ns;i++){let a=i/ns*Math.PI*2,fold=Math.sin(a*13+t*7)*.045+Math.sin(a*27-t*5)*.021+Math.sin(a*5)*.025,rad=r*(1+fold*.6),profile=Math.pow(Math.max(0,1-t),1.75),h=H*profile+fold*H*Math.sin(Math.PI*t)*.48;let x=fx+Math.cos(a)*rad,z=fz+Math.sin(a)*rad;mv.push(x,12+h,z);let snowLine=.29+.06*Math.sin(a*7)+.035*Math.sin(a*19),snow=1-fs1214((t-snowLine)/.075);let rock=new T.Color(0x756b98).lerp(new T.Color(0xa58cae),.42+.26*Math.cos(a+.9)+fold*3),ice=new T.Color(0xe6d7ef).lerp(new T.Color(0xffe7de),.42+.30*Math.cos(a+.9)+fold*2);rock.lerp(ice,snow);mc.push(rock.r,rock.g,rock.b);if(i&&j){let k=(j-1)*(ns+1)+i-1;mi.push(k,k+1,k+ns+1,k+1,k+ns+2,k+ns+1);}}}
-let mg=new T.BufferGeometry();mg.setAttribute('position',new T.Float32BufferAttribute(mv,3));mg.setAttribute('color',new T.Float32BufferAttribute(mc,3));mg.setIndex(mi);mg.computeVertexNormals();let mountain=new T.Mesh(mg,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x433950,emissiveIntensity:.16}));mountain.name='Snow capped Mount Fuji';vista1220.add(mountain);
-// Low rolling shore at the far side of the water, framing rather than hiding Fuji.
-for(let i=0;i<7;i++){let x=-2150+i*540,z=3420+130*Math.sin(i*1.9),h=65+55*Math.sin(i*2.3)**2,m=new T.Mesh(new T.SphereGeometry(1,20,10),new T.MeshLambertMaterial({color:i%2?0x77758d:0x8c7c95,emissive:0x514254,emissiveIntensity:.15}));m.scale.set(400,h,240);m.position.set(x,-20,z);vista1220.add(m);}
+let mv=[],mi=[],mc=[],nr=72,ns=128,fx=-430,fz=4500,R=2190,H=1510;
+for(let j=0;j<=nr;j++){let t=j/nr,r=R*t;for(let i=0;i<=ns;i++){let a=i/ns*Math.PI*2,fold=Math.sin(a*13+t*7)*.045+Math.sin(a*27-t*5)*.021+Math.sin(a*5)*.025,rad=r*(1+fold*.6),profile=Math.pow(Math.max(0,1-t),2.15),h=H*profile+fold*H*Math.sin(Math.PI*t)*.48;let x=fx+Math.cos(a)*rad,z=fz+Math.sin(a)*rad;mv.push(x,12+h,z);let snowLine=.29+.06*Math.sin(a*7)+.035*Math.sin(a*19),snow=1-fs1214((t-snowLine)/.075);let rock=new T.Color(0x526d89).lerp(new T.Color(0x839bb1),.42+.26*Math.cos(a+.9)+fold*3),ice=new T.Color(0xdce9f2).lerp(new T.Color(0xf5f8fc),.42+.30*Math.cos(a+.9)+fold*2);rock.lerp(ice,snow);mc.push(rock.r,rock.g,rock.b);if(i&&j){let k=(j-1)*(ns+1)+i-1;mi.push(k,k+1,k+ns+1,k+1,k+ns+2,k+ns+1);}}}
+let mg=new T.BufferGeometry();mg.setAttribute('position',new T.Float32BufferAttribute(mv,3));mg.setAttribute('color',new T.Float32BufferAttribute(mc,3));mg.setIndex(mi);mg.computeVertexNormals();let mountainMat1320=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x3a5369,emissiveIntensity:.19});
+ // Height-based aerial perspective merges the mountain foot with distant, cool lake haze.
+ mountainMat1320.onBeforeCompile=shader=>{shader.vertexShader='varying float fujiHeight1320;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfujiHeight1320=(modelMatrix*vec4(position,1.)).y;');shader.fragmentShader='varying float fujiHeight1320;\n'+shader.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\nfloat footHaze1320=1.-smoothstep(80.,490.,fujiHeight1320);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.73,.82,.89),.19+.65*footHaze1320);');};mountainMat1320.customProgramCacheKey=()=> 'fuji-mountain-aerial-1320';
+ let mountain=new T.Mesh(mg,mountainMat1320);mountain.name='Snow capped Mount Fuji';vista1220.add(mountain);
+ // Two uninterrupted rolling foothill ridges give the distant mountain a real shoreline.
+ // Their buried bases meet the lake, and each layer becomes paler in the distance.
+ function foothills1320(z0,depth,baseHeight,phase,color){
+  let vertices=[],indices=[],cols=[],N=128,M=14;
+  for(let j=0;j<=M;j++){let v=j/M,z=z0+depth*v;for(let i=0;i<=N;i++){let x=-4200+8400*i/N,crest=baseHeight*(.54+.28*Math.sin(x*.0017+phase)**2+.22*Math.sin(x*.0041+phase*.6)**2+.10*Math.sin(x*.009+phase));let height=Math.pow(Math.sin(Math.PI*v),.75)*crest*(.85+.15*Math.cos(x*.002+v*5));let y=waterY1229-36+height;vertices.push(x,y,z);let c=new T.Color(color).lerp(new T.Color(0xb8cbd8),.12+.40*(1-Math.min(1,height/baseHeight)));cols.push(c.r,c.g,c.b);if(i&&j){let k=(j-1)*(N+1)+i-1;indices.push(k,k+N+1,k+1,k+1,k+N+1,k+N+2);}}}
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(indices);g.computeVertexNormals();let mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}),m=new T.Mesh(g,mat);m.name='Continuous atmospheric foothill ridge';vista1220.add(m);return m;
+ }
+ foothills1320(3240,990,235,2.1,0x829bb3);foothills1320(2790,770,142,4.0,0x6a849d);
+ // Thin, localized soft mist at the foot of the mountain. No fog in the racing area.
+ let hazeGeo1320=new T.PlaneGeometry(8400,400),hazeMat1320=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{},vertexShader:'varying vec2 mistUV;void main(){mistUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 mistUV;void main(){float v=mistUV.y;float a=sin(v*3.14159265);float detail=.78+.12*sin(mistUV.x*49.+v*3.)+.10*cos(mistUV.x*113.-v*5.);gl_FragColor=vec4(.76,.84,.91,a*a*detail*.53);}'});
+ let haze1320=new T.Mesh(hazeGeo1320,hazeMat1320);haze1320.position.set(0,waterY1229+110,2900);haze1320.name='Distant blue-grey Fuji mist';haze1320.renderOrder=4;vista1220.add(haze1320);
 // Close, regular roadside reference points make real speed readable without a large speed multiplier.
 let speedPosts1215=[],speedReflectors1215=[];for(let i=Math.max(0,summitStart-10);i<Math.min(n-2,summitStart+115);i+=2){if(airRoad1214(i)||pts[i].fujiJump1207)continue;for(let side of [-1,1]){let p=point(i,side*15.25,1.3);speedPosts1215.push(p);speedReflectors1215.push([p[0],p[1]+.76,p[2]]);}}batch(speedPosts1215,new T.BoxGeometry(.25,2.3,.25),new T.MeshLambertMaterial({color:0xe7edf1}),(p,d)=>d.position.set(...p));batch(speedReflectors1215,new T.BoxGeometry(.30,.38,.30),new T.MeshBasicMaterial({color:0xe7462e}),(p,d)=>d.position.set(...p));
 let finish=cl(Math.round(pts[0].fujiEnd1200??route(T).points[0].fujiEnd1200),2,n-3);
