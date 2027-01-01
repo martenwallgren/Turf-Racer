@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1314"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1315"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -342,6 +342,14 @@ function fujiTrailSurface1217(c,x,z){if(c.fujiDeck1266)return fujiDeckSurface126
 function fujiTrailStep1217(c,dt,inp,prev){
  if(customId!=='mount-fuji-drift-1200'||c.isBot||c.lap<0||!c.fujiTrail1217&&(c.idx<fujiEnd1200-2||c.idx>578))return false;
  let field=fujiField1219(),q=FujiDrift1200.fieldInfo(field,c.x,c.z);
+ // Mountain surfaces are solid on the same footprint as the visual heightfield.
+ if(q&&q.mountain>-.9){
+  let value=(x,z)=>FujiDrift1200.fieldInfo(field,x,z)?.mountain??-999,gx=value(c.x+1,c.z)-value(c.x-1,c.z),gz=value(c.x,c.z+1)-value(c.x,c.z-1),len=Math.hypot(gx,gz);
+  if(len>.001){let push=q.mountain+1.15;c.x-=gx/len*push;c.z-=gz/len*push;}
+  q=FujiDrift1200.fieldInfo(field,c.x,c.z);
+  if(!q||q.mountain>-.8){c.x=prev.x;c.z=prev.z;q=FujiDrift1200.fieldInfo(field,c.x,c.z);}
+  c.v*=Math.exp(-3.2*dt);if(q&&q.signed<=0)c.fujiTrail1217=field;
+ }
  // The green valley accepts both asphalt and grass in one free-driving branch. No edge clamp at the road.
  if(q?.green&&q.signed<=0){c.idx=q.idx;c.prog=c.lap*N+(c.idx-FINISH+N)%N;let off=q.road.d>q.width;c.fujiTrail1217=off?field:null;let w=landingEase1195((q.road.d-q.width)/5);c.y=q.roadY*(1-w)+(q.height-.18)*w;if(off)c.v*=Math.exp(-.045*dt);if(c.hopV||c.hop>0){c.hopV-=68*dt;c.hop=Math.max(0,c.hop+c.hopV*dt);if(c.hop===0&&c.hopV<0)c.hopV=0;}return true;}
  if(!c.fujiTrail1217){if(!q||q.signed>1||q.road.d<q.width-.4||(q.valleyWeight<.5&&Math.abs(q.idx-c.idx)>28))return false;c.fujiTrail1217=field;}
