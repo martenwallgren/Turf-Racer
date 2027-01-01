@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1312"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1313"></script>
 <script src="weapon-crates.js?v=1199"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -338,10 +338,12 @@ var grandRoad722=[],grandRay722=new THREE.Raycaster(),grandDown722=new THREE.Vec
 // Branch surface and progress are independent of the main-road guardrail clamp.
 var fujiTrails1217=null;
 function fujiField1219(){if(fujiTrails1217)return fujiTrails1217;let pts=P.map((p,i)=>({x:p.x,y:p.y,z:p.z,w:window.roadWidths763?.[i]||HW,b:BANK[i]}));pts[0].fujiValley1308=fujiMeta1207.fujiValley1308;return fujiTrails1217=FujiDrift1200.uphillField(pts,fujiEnd1200);}
-function fujiTrailSurface1217(c,x,z){if(c.fujiDeck1266)return fujiDeckSurface1266(c,x,z);if(!c.fujiTrail1217)return surfaceAt(c.idx,x,z);let q=FujiDrift1200.fieldInfo(c.fujiTrail1217,x,z);if(!q)return c.y;let terrain=q.valleyWeight>.98?q.height-.65:(FujiDrift1200.terrainSample(scene.userData.fujiOpenTerrain1218,x,z)??q.height-.72),w=landingEase1195((q.road.d-q.width)/9);return q.roadY*(1-w)+terrain*w;}
+function fujiTrailSurface1217(c,x,z){if(c.fujiDeck1266)return fujiDeckSurface1266(c,x,z);if(!c.fujiTrail1217)return surfaceAt(c.idx,x,z);let q=FujiDrift1200.fieldInfo(c.fujiTrail1217,x,z);if(!q)return c.y;let terrain=q.green?q.height-.18:q.valleyWeight>.98?q.height-.65:(FujiDrift1200.terrainSample(scene.userData.fujiOpenTerrain1218,x,z)??q.height-.72),w=landingEase1195((q.road.d-q.width)/(q.green?5:9));return q.roadY*(1-w)+terrain*w;}
 function fujiTrailStep1217(c,dt,inp,prev){
  if(customId!=='mount-fuji-drift-1200'||c.isBot||c.lap<0||!c.fujiTrail1217&&(c.idx<fujiEnd1200-2||c.idx>578))return false;
  let field=fujiField1219(),q=FujiDrift1200.fieldInfo(field,c.x,c.z);
+ // The green valley accepts both asphalt and grass in one free-driving branch. No edge clamp at the road.
+ if(q?.green&&q.signed<=0){c.idx=q.idx;c.prog=c.lap*N+(c.idx-FINISH+N)%N;let off=q.road.d>q.width;c.fujiTrail1217=off?field:null;let w=landingEase1195((q.road.d-q.width)/5);c.y=q.roadY*(1-w)+(q.height-.18)*w;if(off)c.v*=Math.exp(-.045*dt);if(c.hopV||c.hop>0){c.hopV-=68*dt;c.hop=Math.max(0,c.hop+c.hopV*dt);if(c.hop===0&&c.hopV<0)c.hopV=0;}return true;}
  if(!c.fujiTrail1217){if(!q||q.signed>1||q.road.d<q.width-.4||(q.valleyWeight<.5&&Math.abs(q.idx-c.idx)>28))return false;c.fujiTrail1217=field;}
  if(!q||q.signed>-.7){ // keep tangent component on outer-wall contact
  let old=FujiDrift1200.fieldInfo(field,prev.x,prev.z),dx=c.x-prev.x,dz=c.z-prev.z;
@@ -351,7 +353,7 @@ function fujiTrailStep1217(c,dt,inp,prev){
  q=FujiDrift1200.fieldInfo(field,c.x,c.z)||q;
  c.idx=q.idx;c.prog=c.lap*N+(c.idx-FINISH+N)%N;
  if(q.road.d<q.width-.9){c.fujiTrail1217=null;c.y=surfaceAt(c.idx,c.x,c.z);return true;}
- c.v*=Math.exp(-(q.valleyWeight>.5?.08:.28)*dt);c.y=fujiTrailSurface1217(c,c.x,c.z);if(q.valleyWeight>.5&&c.v>5)scene.userData.fujiBloomEmit1312?.(c,dt);
+ c.v*=Math.exp(-(q.valleyWeight>.5?.08:.28)*dt);c.y=fujiTrailSurface1217(c,c.x,c.z);
  if(c.hopV||c.hop>0){c.hopV-=68*dt;c.hop=Math.max(0,c.hop+c.hopV*dt);if(c.hop===0&&c.hopV<0)c.hopV=0;}return true;
 }
 function shockHit(owner,v){var sh=shieldProtect521(v,world);if(sh){shieldImpact575(sh,world,owner.x,owner.y,owner.z);return;}if(owner===v||Math.abs(owner.y-v.y)>4||Math.hypot(owner.x-v.x,owner.z-v.z)>8)return;var n=NR[v.idx],away=(v.x-owner.x)*n.x+(v.z-owner.z)*n.z;v.blastSide=away>=0?1:-1;v.blastTime=.65;v.spin=.85;v.v*=.65;v.boost=0;v.slipBoost=0;}
