@@ -659,13 +659,18 @@ function meadowStone1351(T,host,field,pts){
 function meadowStoneHit1351(host,c,px,pz){
  let w=host.userData.fujiMeadowStone1351;if(!w||c.waterRun1234||c.fujiLift1205||c.lap<0)return false;
  let dx=c.x-px,dz=c.z-pz,r=2.15,x0=w.start-r,x1=w.end+r,z0=w.z-w.half-r,z1=w.z+w.half+r;
- if(Math.max(px,c.x)<x0||Math.min(px,c.x)>x1||Math.max(pz,c.z)<z0||Math.min(pz,c.z)>z1)return false;
- let lo=0,hi=1;for(let [p,d,a,b] of [[px,dx,x0,x1],[pz,dz,z0,z1]]){if(Math.abs(d)<1e-7){if(p<a||p>b)return false;}else{let t=(a-p)/d,u=(b-p)/d;lo=Math.max(lo,Math.min(t,u));hi=Math.min(hi,Math.max(t,u));if(lo>hi)return false;}}
+ if(Math.max(px,c.x)<x0||Math.min(px,c.x)>x1||Math.max(pz,c.z)<z0||Math.min(pz,c.z)>z1){c.meadowStoneTouch1355=false;return false;}
+ let lo=0,hi=1,nx=0,nz=0,inside=px>x0&&px<x1&&pz>z0&&pz<z1;
+ for(let [p,d,a,b,axis] of [[px,dx,x0,x1,0],[pz,dz,z0,z1,1]]){if(Math.abs(d)<1e-7){if(p<a||p>b)return false;}else{let t=(a-p)/d,u=(b-p)/d,entry=Math.min(t,u);if(entry>=lo){lo=entry;nx=axis?0:-Math.sign(d);nz=axis?-Math.sign(d):0;}hi=Math.min(hi,Math.max(t,u));if(lo>hi)return false;}}
  let x=px+dx*lo,ground=terrainSample1218(w.grid,Math.max(w.start,Math.min(w.end,x)),w.z);
- if(!Number.isFinite(ground)||c.y+(c.hop||0)>ground+w.h+.35||c.y<ground-12)return false;
- if(lo<=0){let a=[Math.abs(px-x0),Math.abs(px-x1),Math.abs(pz-z0),Math.abs(pz-z1)],i=a.indexOf(Math.min(...a));if(i===0)c.x=x0-.12;else if(i===1)c.x=x1+.12;else if(i===2)c.z=z0-.12;else c.z=z1+.12;}
- else{let t=Math.max(0,lo-.12/Math.max(.12,Math.hypot(dx,dz)));c.x=px+dx*t;c.z=pz+dz*t;}
- c.v*=.27;c.boost=0;c.slipBoost=0;return true;
+ if(!Number.isFinite(ground)||c.y+(c.hop||0)>ground+w.h+.35||c.y<ground-12){c.meadowStoneTouch1355=false;return false;}
+ if(inside||(!nx&&!nz)){let a=[Math.abs(px-x0),Math.abs(px-x1),Math.abs(pz-z0),Math.abs(pz-z1)],i=a.indexOf(Math.min(...a));nx=i===0?-1:i===1?1:0;nz=i===2?-1:i===3?1:0;}
+ // Remove only the component into the wall, keep tangential movement and allow escape in either direction.
+ if(nx){c.x=nx<0?x0-.45:x1+.45;c.z=pz+dz;}else{c.z=nz<0?z0-.45:z1+.45;c.x=px+dx;}
+ let fx=Math.sin(c.h),fz=Math.cos(c.h),inward=fx*nx+fz*nz;
+ if(inward<-.08){let tx=fx-nx*inward,tz=fz-nz*inward;if(Math.hypot(tx,tz)<.20){if(nz){tx=c.x<(w.start+w.end)*.5?-1:1;tz=0;}else{tx=0;tz=c.z<w.z?-1:1;}}let h=Math.atan2(tx+nx*.24,tz+nz*.24);c.h=h;c.drift=0;c.charge=0;c.exitDrift=0;}
+ if(!c.meadowStoneTouch1355){c.v=Math.max(Math.min(c.v,12),c.v*.58);c.boost=0;c.slipBoost=0;}c.meadowStoneTouch1355=true;
+ return true;
 }
 function buildBuoys1351(T,host,group,plan){
  let end=Math.min(plan.land-10,plan.rampStart??plan.land),start=plan.launch+8;if(end<=start)return;
