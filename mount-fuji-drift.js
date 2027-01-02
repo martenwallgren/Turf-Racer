@@ -694,17 +694,20 @@ function descentSigns1360(T,host,pts,waterPlan){
    rows.push({x,y,z,ground,d:dist});
   }
   let at=d=>{d=Math.max(0,Math.min(dist,d));let i=0;while(i<rows.length-2&&rows[i+1].d<d)i++;let a=rows[i],b=rows[i+1],f=(d-a.d)/Math.max(.001,b.d-a.d),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;return {x:a.x+dx*f,z:a.z+dz*f,y:a.y+(b.y-a.y)*f,ground:a.ground+(b.ground-a.ground)*f,tx:dx/L,tz:dz/L};};
-  let v=[],ix=[];for(let i=0;i<rows.length;i++){let p=rows[i];v.push(p.x,p.y-2,p.z,p.x,p.y+2,p.z);if(i){let k=i*2;ix.push(k-2,k-1,k,k-1,k+1,k);}}
+  // Trim both ends; keep the connected board and supports within the central bend.
+  let trim=Math.min(24,dist*.15),loD=trim,hiD=dist-trim,span=hiD-loD;
+  let central=[at(loD),...rows.filter(p=>p.d>loD&&p.d<hiD),at(hiD)];
+  let v=[],ix=[];for(let i=0;i<central.length;i++){let p=central[i];v.push(p.x,p.y-2,p.z,p.x,p.y+2,p.z);if(i){let k=i*2;ix.push(k-2,k-1,k,k-1,k+1,k);}}
   mesh(v,ix,dark).name='Seamless curved dark sign strip';
   let av=[],ai=[],spacing=4.8;
-  for(let d=2.5;d<dist-2.5;d+=spacing){let k=av.length/3;
+  for(let d=loD+2.5;d<hiD-2.5;d+=spacing){let k=av.length/3;
    for(let [x,y] of [[-1.6,-1.35],[.25,0],[-1.6,1.35],[-.50,1.35],[1.35,0],[-.50,-1.35]]){
     let p=at(d+x);av.push(p.x+p.tz*side*.17,p.y+y,p.z-p.tx*side*.17);
    }
    ai.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);
   }
   if(ai.length)mesh(av,ai,white).name='Connected forward directional chevrons';
-  for(let d of [0,...Array.from({length:Math.floor(dist/14)},(_,i)=>(i+1)*14).filter(d=>d<dist-4),dist]){
+  for(let d of [loD,...Array.from({length:Math.floor(span/14)},(_,i)=>loD+(i+1)*14).filter(d=>d<hiD-4),hiD]){
    let p=at(d),height=Math.max(1,p.y-1.7-p.ground);posts.push([p.x,p.y-1.7-height/2,p.z,height]);
   }
  }
