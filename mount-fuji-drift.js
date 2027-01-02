@@ -675,10 +675,10 @@ function descentSigns1360(T,host,pts){
    let p=pts[i],a=pts[i-1],b=pts[i+1],tx=b.x-a.x,tz=b.z-a.z,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;
    let offset=(p.w||14)+3.6,x=p.x-tz*side*offset,z=p.z+tx*side*offset;
    let ground=terrainSample1218(grid,x,z),roadY=p.y+(p.b||0)*side*(p.w||14),y=Math.max(roadY+3.1,ground+3.1);
-   let g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.atan2(-tx,-tz);group.add(g);
+   let g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.atan2(tz*side,-tx*side);group.add(g);
    let board=new T.Mesh(panel,dark);g.add(board);
    for(let dx of [-2.7,2.7]){let pole=new T.Mesh(post,metal),height=Math.max(2,y-1.6-ground);pole.scale.y=height;pole.position.set(dx,-1.6-height/2,0);g.add(pole);}
-   let v=[],ix=[];for(let c of [-2.25,0,2.25]){let k=v.length/3;for(let [X,Y] of [[-.85,-1.35],[.25,0],[-.85,1.35],[.02,1.35],[1.12,0],[.02,-1.35]])v.push(c+X*side,Y,.205);ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}
+   let v=[],ix=[];for(let c of [-2.25,0,2.25]){let k=v.length/3;for(let [X,Y] of [[-.85,-1.35],[.25,0],[-.85,1.35],[.02,1.35],[1.12,0],[.02,-1.35]])v.push(c-X*side,Y,.205);ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}
    let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);g.add(new T.Mesh(geo,white));
   }
  }

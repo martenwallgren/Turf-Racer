@@ -12,17 +12,24 @@ function initWeaponCrateGlow1198(){
 function addBoxMesh1193(){let m=new THREE.Mesh(boxGeo,boxCore1193||boxMat);m.visible=false;scene.add(m);if(boxAura1193){let glow=new THREE.Sprite(boxAura1193);glow.visible=false;glow.scale.set(6.6,6.6,1);glow.renderOrder=2;scene.add(glow);m.userData.aura1193=glow;}boxMeshes.push(m);return m;}
 
 
+// One pooled fragment mesh for visible pickups, regardless of which racer collects the crate.
+var crateBurst1361=null,crateBurstDummy1361=null;
 function renderWeaponCrates1198(world,pl,t){
  while(boxMeshes.length<world.boxes.length)addBoxMesh1193();
+ let bursts=[];
  for(let i=0;i<boxMeshes.length;i++){let b=world.boxes[i],m=boxMeshes[i],glow=m.userData.aura1193;
   let near=!!b&&((b.rowX1189??b.x)-pl.x)**2+((b.rowZ1189??b.z)-pl.z)**2<260*260;
-  let timer=b?.t??999,burst=timer>3.64&&timer<=4,returning=timer>0&&timer<.42,ready=timer<=0;
-  m.visible=near&&(ready||burst||returning);if(glow)glow.visible=m.visible;if(!m.visible)continue;
-  let f=burst?Math.max(0,Math.min(1,(4-timer)/.36)):returning?1-timer/.42:1;
-  let scale=burst?Math.max(.03,1-f):returning?Math.max(.03,f*f*(3-2*f)):1;
-  m.position.set(b.x,b.y+2+(burst?3.5*f:0),b.z);m.scale.setScalar(scale);m.rotation.y=t/600+(burst?f*3.1:0);m.rotation.x=t/900;
-  if(glow){let size=ready?6.7+.65*Math.sin(t*.004+i*1.7):burst?(6.7+12*f)*(1-f*.78):2+8*Math.sin(f*Math.PI*.65);glow.position.copy(m.position);glow.scale.set(size,size,1);}
+  let timer=b?.t??999,burst=timer>2.16&&timer<=2.6,returning=timer>0&&timer<.42,ready=timer<=0;
+  let f=burst?Math.max(0,Math.min(1,(2.6-timer)/.44)):returning?1-timer/.42:1;
+  if(near&&burst)bursts.push({b,i,f});
+  m.visible=near&&(ready||returning||(burst&&f<.12));if(glow)glow.visible=near&&(ready||burst||returning);
+  if(!near||!(ready||burst||returning))continue;
+  let scale=burst?Math.max(.03,1-f*8):returning?Math.max(.03,f*f*(3-2*f)):1;
+  m.position.set(b.x,b.y+2,b.z);m.scale.setScalar(scale);m.rotation.y=t/600;m.rotation.x=t/900;
+  if(glow){let size=ready?6.7+.65*Math.sin(t*.004+i*1.7):burst?(9+14*f)*(1-f):2+8*Math.sin(f*Math.PI*.65);glow.position.copy(m.position);glow.scale.set(size,size,1);}
  }
+ if(!crateBurst1361&&bursts.length){crateBurst1361=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),384);crateBurst1361.instanceMatrix.setUsage(THREE.DynamicDrawUsage);crateBurst1361.frustumCulled=false;crateBurst1361.count=0;crateBurst1361.name='Weapon crate white-blue pickup explosion fragments';scene.add(crateBurst1361);crateBurstDummy1361=new THREE.Object3D();}
+ if(crateBurst1361){let count=0,d=crateBurstDummy1361;for(let {b,i,f} of bursts){for(let j=0;j<12&&count<384;j++){let a=j*2.399+i*.73,r=(3.8+3.1*Math.sin(j*1.93)**2)*f,y=b.y+2+(1.6+3.8*Math.sin(j*2.15)**2)*f-1.6*f*f,scale=(.28+.55*Math.sin(j*1.43)**2)*(1-f);d.position.set(b.x+Math.cos(a)*r,y,b.z+Math.sin(a)*r);d.rotation.set(a+f*7,j+f*5,a*.4-f*4);d.scale.setScalar(Math.max(.01,scale));d.updateMatrix();crateBurst1361.setMatrixAt(count,d.matrix);crateBurst1361.setColorAt(count,new THREE.Color(j%3===0?0xffffff:0x9deaff));count++;}}crateBurst1361.count=count;crateBurst1361.visible=count>0;if(count){crateBurst1361.instanceMatrix.needsUpdate=true;crateBurst1361.instanceColor.needsUpdate=true;}}
 }
 var rouletteOwner1191=null;
 function initWeaponRoulette1198(){let rouletteStyle1191=document.createElement('style');
