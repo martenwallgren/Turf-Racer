@@ -12,7 +12,18 @@ function initWeaponCrateGlow1198(){
 function addBoxMesh1193(){let m=new THREE.Mesh(boxGeo,boxCore1193||boxMat);m.visible=false;scene.add(m);if(boxAura1193){let glow=new THREE.Sprite(boxAura1193);glow.visible=false;glow.scale.set(6.6,6.6,1);glow.renderOrder=2;scene.add(glow);m.userData.aura1193=glow;}boxMeshes.push(m);return m;}
 
 
-function renderWeaponCrates1198(world,pl,t){while(boxMeshes.length<world.boxes.length)addBoxMesh1193();for(let i=0;i<boxMeshes.length;i++){let b=world.boxes[i],m=boxMeshes[i],glow=m.userData.aura1193;m.visible=!!b&&b.t<=0&&((b.rowX1189??b.x)-pl.x)**2+((b.rowZ1189??b.z)-pl.z)**2<260*260;if(glow)glow.visible=m.visible;if(!m.visible)continue;m.position.set(b.x,b.y+2,b.z);m.rotation.y=t/600;m.rotation.x=t/900;if(glow){let size=6.7+.65*Math.sin(t*.004+i*1.7);glow.position.copy(m.position);glow.scale.set(size,size,1);}}}
+function renderWeaponCrates1198(world,pl,t){
+ while(boxMeshes.length<world.boxes.length)addBoxMesh1193();
+ for(let i=0;i<boxMeshes.length;i++){let b=world.boxes[i],m=boxMeshes[i],glow=m.userData.aura1193;
+  let near=!!b&&((b.rowX1189??b.x)-pl.x)**2+((b.rowZ1189??b.z)-pl.z)**2<260*260;
+  let timer=b?.t??999,burst=timer>3.64&&timer<=4,returning=timer>0&&timer<.42,ready=timer<=0;
+  m.visible=near&&(ready||burst||returning);if(glow)glow.visible=m.visible;if(!m.visible)continue;
+  let f=burst?Math.max(0,Math.min(1,(4-timer)/.36)):returning?1-timer/.42:1;
+  let scale=burst?Math.max(.03,1-f):returning?Math.max(.03,f*f*(3-2*f)):1;
+  m.position.set(b.x,b.y+2+(burst?3.5*f:0),b.z);m.scale.setScalar(scale);m.rotation.y=t/600+(burst?f*3.1:0);m.rotation.x=t/900;
+  if(glow){let size=ready?6.7+.65*Math.sin(t*.004+i*1.7):burst?(6.7+12*f)*(1-f*.78):2+8*Math.sin(f*Math.PI*.65);glow.position.copy(m.position);glow.scale.set(size,size,1);}
+ }
+}
 var rouletteOwner1191=null;
 function initWeaponRoulette1198(){let rouletteStyle1191=document.createElement('style');
 rouletteStyle1191.textContent='#item.roulettePending1191,#item2.roulettePending1191{opacity:1!important;pointer-events:none!important;border-color:var(--team1191,#16f5e5)!important;box-shadow:0 0 12px var(--team1191,#16f5e5)!important}#item.rouletteReveal1192,#item2.rouletteReveal1192{animation:weaponReveal1192 480ms ease-out both;transform-origin:center;z-index:112;pointer-events:none!important} @keyframes weaponReveal1192{0%{transform:scale(1);border-color:white;box-shadow:0 0 30px 7px var(--team1191,#16f5e5),inset 0 0 24px 6px white}20%{transform:scale(1.48);border-color:white;box-shadow:0 0 30px 8px var(--team1191,#16f5e5),inset 0 0 24px 5px var(--team1191,#16f5e5)}48%{transform:scale(1.30);box-shadow:0 0 18px 4px var(--team1191,#16f5e5)}76%{transform:scale(.96);box-shadow:0 0 7px var(--team1191,#16f5e5)}100%{transform:scale(1);border-color:white;box-shadow:none}}#item.rouletteReveal1192 svg,#item2.rouletteReveal1192 svg{animation:weaponIconReveal1192 480ms ease-out both}@keyframes weaponIconReveal1192{0%{filter:drop-shadow(0 0 9px white)}24%{filter:drop-shadow(0 0 7px white)}100%{filter:none}}';
