@@ -1126,14 +1126,15 @@ function flowerDrive1342(host,c,px,pz,dt){let s=host.userData.fujiFlowers1342;if
  }
  if(touched||inMeadow){
  let len=Math.sqrt(L2),fx=dx/len,fz=dz/len,nx=-fz,nz=fx,speed=Math.min(125,Math.max(c.v,len/Math.max(dt,.008)));
- let carry=(c.flowerCarry1347||0)+len*(c.isBot?1.8:newHits?20:8),amount=Math.min(c.isBot?10:64,Math.floor(carry));c.flowerCarry1347=carry-Math.floor(carry);
+ let carry=(c.flowerCarry1347||0)+len*(c.isBot?1.8:newHits?26:14),amount=Math.min(c.isBot?10:80,Math.floor(carry));c.flowerCarry1347=carry-Math.floor(carry);
  for(let j=0;j<amount;j++){if(c.isBot&&s.particles.length>=480)break;if(s.particles.length>=1800){if(c.isBot)break;let i=s.particleCursor++%s.particles.length;s.particles[i]=s.particles[s.particles.length-1];s.particles.pop();}
- // Wheel-contact spray: world-space ground origin, rising outward and trailing the moving car.
- let side=Math.random()<.5?-1:1,spread=side*(.8+Math.random()*1.25),rear=.3+Math.random()*2.7,along=Math.random(),xx=x-dx*along-fx*rear+nx*spread,zz=z-dz*along-fz*rear+nz*spread,base=terrainSample1218(s.grid,xx,zz);
+ // Two ground-origin streams: low outward tire spray and a front-wheel plume that arcs over the cockpit.
+ let over=Math.random()<(c.isBot?.23:.58),side=Math.random()<.5?-1:1,spread=side*(1.0+Math.random()*1.15),along=Math.random(),offset=over?3.2+Math.random()*2.0:-(.3+Math.random()*2.7),xx=x-dx*along+fx*offset+nx*spread,zz=z-dz*along+fz*offset+nz*spread,base=terrainSample1218(s.grid,xx,zz);
  if(!Number.isFinite(base))base=c.y;
  base=Math.max(c.y-.3,Math.min(c.y+.65,base));
- let forward=speed*(.23+Math.random()*.38),out=side*(1.5+Math.random()*6.5),white=Math.random()<.5;
- s.particles.push({x:xx,y:base+.32+Math.random()*.4,z:zz,vx:fx*forward+nx*out,vy:4+Math.random()*8.5,vz:fz*forward+nz*out,age:0,life:.42+Math.random()*.55,seed:Math.random(),white,drag:1.05,angle:Math.random()*6.28,spin:(Math.random()-.5)*8,size:.40+Math.random()*.85});}
+ // Slower than the car, so the lifted petals sweep over its nose and cockpit, then trail behind it.
+ let forward=over?Math.max(0,speed-(8+Math.random()*7)):speed*(.23+Math.random()*.38),out=over?-side*(3.0+Math.random()*3.5):side*(1.5+Math.random()*6.5),white=Math.random()<.5;
+ s.particles.push({x:xx,y:base+.32+Math.random()*.4,z:zz,vx:fx*forward+nx*out,vy:over?14+Math.random()*6:4+Math.random()*8.5,vz:fz*forward+nz*out,age:0,life:over?.80+Math.random()*.40:.42+Math.random()*.55,seed:Math.random(),white,drag:over?.32:1.05,angle:Math.random()*6.28,spin:(Math.random()-.5)*8,size:.40+Math.random()*.85});}
  }
  if(touched||inMeadow){let len=Math.sqrt(L2),nx=-dz/len,nz=dx/len,ctx=s.ctx;ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineCap='round';ctx.lineWidth=2.6*s.sx;for(let side of [-1,1]){let off=side*1.35;ctx.beginPath();ctx.moveTo((px+nx*off-s.minX)*s.sx,(pz+nz*off-s.minZ)*s.sz);ctx.lineTo((x+nx*off-s.minX)*s.sx,(z+nz*off-s.minZ)*s.sz);ctx.stroke();}s.dirty=true;}
 }
