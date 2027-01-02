@@ -138,7 +138,7 @@ window.trFitRadius1042=function(box,center,aspect,fov,pitch,hLimit,vLimit){var t
 </div></div>
 
 <section id="settingsScreen"><header><strong id="settingsTitle"></strong><button id="settingsBack" type="button">Tillbaka</button></header><canvas id="cameraPreviewCanvas"></canvas><div id="steerTestPad"><div id="steerTestKnob"></div></div><button id="steerTestReset">Börja om</button><div id="settingsContent"></div></section><div id="garage"><aside id="garagePanel"><strong id="garageDesignTitle">DESIGNREGLAGE</strong><button id="garageSave" style="display:block;width:100%;background:#16b9bb;color:#07141a;font-weight:bold">Spara design</button><div style="display:flex;gap:4px;position:sticky;top:0;background:#101b2a;z-index:3"><button id="garageUndo" style="flex:1">↶ Ångra</button><button id="garageRedo" style="flex:1">↷ Gör om</button></div><div id="garageCategories" style="display:flex;flex-wrap:wrap;gap:2px"></div><div id="garageSliders"></div><button id="garageDefaults">Återställ design</button><button id="garageCopy">Kopiera värden</button><small id="garageFeedback"></small></aside><div id="garageTop"><strong>Bilar · Tryck på del / dra för att rotera</strong><button id="closeGarage">Tillbaka</button></div><div id="garageBottom"><button id="garagePrev">◀</button><span id="garageName">Turkos</span><button id="garageNext">▶</button><button id="garageReset">Återställ vy</button></div></div>
-<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1357"></script>
+<script src="three.min.js"></script><script src="mount-fuji-drift.js?v=1358"></script>
 <script src="weapon-crates.js?v=1357"></script>
 <script src="mqtt.min.js"></script>
 <script>
@@ -915,16 +915,11 @@ function showResults967(w){document.getElementById('raceResults967')?.remove();l
 // NC2 weapon rows contain exactly two or four boxes. Pair cooldown keeps visible rows even.
 function nc2BoxRow1189(w,ix,lanes,air){let row=w.boxes.length;for(let j=0;j<lanes.length;j++){let l=lanes[j];w.boxes.push({x:P[ix].x+NR[ix].x*l,z:P[ix].z+NR[ix].z*l,y:air?P[ix].y:roadY(ix,l),t:0,air1186:air,row1189:row,pair1189:row+(j^1),rowX1189:P[ix].x,rowZ1189:P[ix].z});}}
 function fujiRampBoxes1357(w){
+ // No pickups in the meadow: retain ramp rewards in existing asphalt rows close to the wall.
  let wall=scene.userData.fujiMeadowStone1351;if(!wall)return;
- let half=wall.end-wall.start;if(half<22)return;
- for(let side of [-1,1])for(let dist of [29,52,80]){
-  let z=wall.z+side*dist;
-  for(let f of [.18,.43,.68,.88]){
-   let x=wall.start+half*f,g=meadowWeaponGround1324(x,z);
-   if(!g||!g.q.green||g.q.road.d<g.q.width+4||w.boxes.some(b=>Math.hypot(b.x-x,b.z-z)<9))continue;
-   w.boxes.push({x,z,y:g.y,t:0,rampBias1357:true,rowX1189:x,rowZ1189:z});
-  }
- }
+ let road=w.boxes.filter(b=>!b.air1186&&Number.isInteger(b.row1189)).map(b=>({b,q:meadowWeaponGround1324(b.x,b.z)})).filter(o=>o.q?.q?.green&&o.q.q.road.d<=o.q.q.width);
+ let rows=new Map();for(let {b} of road){let d=Math.hypot(b.x-Math.max(wall.start,Math.min(wall.end,b.x)),b.z-wall.z);if(d<115&&(!rows.has(b.row1189)||d<rows.get(b.row1189)))rows.set(b.row1189,d);}
+ let selected=[...rows].sort((a,b)=>a[1]-b[1]).slice(0,2).map(o=>o[0]);for(let {b} of road)if(selected.includes(b.row1189))b.rampBias1357=true;
 }
 function newWorld(onl, slot, cnt){
   seed = 7 + Math.floor(Math.random()*1000);
