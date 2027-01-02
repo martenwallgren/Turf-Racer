@@ -664,16 +664,27 @@ function meadowBoostHit1360(host,c,px,pz,dt){
   c.boost=Math.max(c.boost||0,1.8);c.v+=8;c.meadowBoostTimer1360=.65;break;
  }
 }
-function descentSigns1360(T,host,pts){
+function downhillBends1363(pts,start,end){
+ let h=i=>Math.atan2(pts[i+1].x-pts[i-1].x,pts[i+1].z-pts[i-1].z),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turns=[],run=null;
+ let flush=()=>{if(run&&run.sum>=14*Math.PI/180&&run.end>run.start)turns.push(run);run=null;};
+ for(let i=Math.max(2,start+3);i<=Math.min(end,pts.length-3);i++){
+  if(pts[i].fujiJump1207||pts[i].editGap735||pts[i].fujiTunnel1207){flush();continue;}
+  let d=wrap(h(i+1)-h(i-1)),side=Math.abs(d)>=6*Math.PI/180?Math.sign(d):0;
+  if(side){if(run&&run.side===side&&i-run.end<=2){run.end=i;run.sum+=Math.abs(d)*.5;}else{flush();run={start:i,end:i,side,sum:Math.abs(d)*.5};}}
+  else if(run&&i-run.end>1)flush();
+ }
+ flush();return turns;
+}
+function descentSigns1360(T,host,pts,waterPlan){
  let grid=host.userData.fujiOpenTerrain1218;if(!grid||pts.length<320)return;
- let group=new T.Group();group.name='Continuous chevron boards only on four downhill bends';host.add(group);
+ let group=new T.Group();group.name='Continuous chevron boards on every downhill curve';host.add(group);
  let dark=new T.MeshLambertMaterial({color:0x202a2d,side:T.DoubleSide}),metal=new T.MeshLambertMaterial({color:0x777e81}),white=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
- let h=i=>Math.atan2(pts[i+1].x-pts[i-1].x,pts[i+1].z-pts[i-1].z),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- let post=new T.BoxGeometry(.24,1,.24);
+ let post=new T.BoxGeometry(.24,1,.24),posts=[];
  function mesh(v,ix,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();let m=new T.Mesh(g,mat);group.add(m);return m;}
- // Start and finish where the four marked hairpins actually turn; leave intervening straights bare.
- for(let [lo,hi] of [[231,244],[256,272],[279,292],[300,314]]){
-  let turn=wrap(h(hi)-h(lo)),side=turn>=0?1:-1,rows=[],dist=0;
+ // Detect the bends from signed local curvature, ending before the pier. Never wrap the total turn angle.
+ let start=Math.round((pts[0].finish782??27)*pts.length/600),end=Math.min(pts.length-3,(waterPlan?.start??pts[0].fujiEnd1200??339)-1);
+ for(let {start:lo,end:hi,side} of downhillBends1363(pts,start,end)){
+  let rows=[],dist=0;
   for(let i=lo;i<=hi;i++){
    let p=pts[i],a=pts[i-1],b=pts[i+1],tx=b.x-a.x,tz=b.z-a.z,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;
    let offset=(p.w||14)+3.6,x=p.x-tz*side*offset,z=p.z+tx*side*offset;
@@ -694,10 +705,10 @@ function descentSigns1360(T,host,pts){
   }
   if(ai.length)mesh(av,ai,white).name='Connected forward directional chevrons';
   for(let d of [0,...Array.from({length:Math.floor(dist/14)},(_,i)=>(i+1)*14).filter(d=>d<dist-4),dist]){
-   let p=at(d),height=Math.max(1,p.y-1.7-p.ground),pole=new T.Mesh(post,metal);
-   pole.scale.y=height;pole.position.set(p.x,p.y-1.7-height/2,p.z);group.add(pole);
+   let p=at(d),height=Math.max(1,p.y-1.7-p.ground);posts.push([p.x,p.y-1.7-height/2,p.z,height]);
   }
  }
+ if(posts.length){let mesh=new T.InstancedMesh(post,metal,posts.length),o=new T.Object3D();posts.forEach(([x,y,z,h],i)=>{o.position.set(x,y,z);o.scale.set(1,h,1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.name='Shared roadside sign support posts';group.add(mesh);}
 }
 
 function meadowStone1351(T,host,field,pts){
@@ -1742,7 +1753,7 @@ if(!pts.some(p=>p.editGap735)){let v=[],ix=[],valid=i=>!inQuarry1260(i)&&!pts[i]
 // Gravity Drift and approach markings
 let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let side of [-1,1]){strip(side*12.7,side*13.1,.18,0x68c9e6,i=>i>=gravity[0]&&i<gravity[1]);strip(side*10.8,side*11.2,.13,0xe9bb49,i=>i>=jump[0]-5&&i<jump[0]);}
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
-host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);if(o.isMesh&&/Low flowing mountain river racing surface|Mountain river water surface|Continuous foaming river to sea/.test(o.name))waterMirrorOverlay1326(o.material,host.userData.fujiLake1319.material.uniforms);});meadowStone1351(T,host,field1219,pts);meadowBoost1360(T,host,field1219);descentSigns1360(T,host,pts);gradeFuji1321(host);return shadow;
+host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);if(o.isMesh&&/Low flowing mountain river racing surface|Mountain river water surface|Continuous foaming river to sea/.test(o.name))waterMirrorOverlay1326(o.material,host.userData.fujiLake1319.material.uniforms);});meadowStone1351(T,host,field1219,pts);meadowBoost1360(T,host,field1219);descentSigns1360(T,host,pts,waterDetour1234);gradeFuji1321(host);return shadow;
 }
 G.FujiDrift1200={meadowBoostHit:meadowBoostHit1360,meadowStoneHit:meadowStoneHit1351,tickBuoys:tickBuoys1351,flowerDrive:flowerDrive1342,flowerFrame:flowerFrame1342,flowerReset:flowerReset1342,skyEnvironment:pbrSky1329,cullInstances:cullInstances1329,lakeReflection:lakeReflection1319,lakeMaterial:lakeMaterial1319,resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
 })(window);
