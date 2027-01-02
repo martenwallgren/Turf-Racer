@@ -640,6 +640,50 @@ function gateModel1234(T,host,x,y,z,nx,nz,index=0,alt=0){
 
 
 // v1351: shared physical meadow wall and lightweight team-lit floating course markers.
+
+// v1360: functional uphill meadow shortcut and downhill roadside chevrons.
+function meadowBoost1360(T,host,field){
+ let v=field.valley,grid=host.userData.fujiOpenTerrain1218;if(!v?.grass1313||!grid)return;
+ let verts=[],idx=[],pads=[],L=v.z0-v.z1;
+ for(let u=.125;u<=.295;u+=.026){
+  let z=v.z0-L*u,b=valleyBounds1310(v,0,z),x=b.center-193;
+  for(let lane of [-5,5]){
+   let xx=x+lane,q=fieldInfo1219(field,xx,z);if(!q?.green||q.mountain> -8||q.road.d<q.width+7)continue;
+   let valid=true;for(let dz of [-9,9])for(let dx of [-3.5,3.5]){let p=fieldInfo1219(field,xx+dx,z+dz);if(!p?.green||p.mountain> -3)valid=false;}if(!valid)continue;
+   pads.push({x:xx,z,w:4.7,l:11});
+   for(let j=0;j<3;j++){let k=verts.length/3,zz=z+7-j*7;for(let [a,b] of [[0,-1],[.55,0],[0,1],[.35,1],[1,0],[.35,-1]]){let X=xx+b*3.4,Z=zz-a*5.2;verts.push(X,terrainSample1218(grid,X,Z)+.28,Z);}idx.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}
+  }
+ }
+ if(!pads.length)return;let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);let m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-4}));m.name='Functional meadow shortcut boost arrows';m.userData.nurbBoost950=true;host.add(m);host.userData.fujiMeadowBoost1360=pads;
+}
+function meadowBoostHit1360(host,c,px,pz,dt){
+ let pads=host.userData.fujiMeadowBoost1360;if(!pads||c.waterRun1234||c.fujiLift1205||c.lap<0||(c.hop||0)>2.4)return;
+ c.meadowBoostTimer1360=Math.max(0,(c.meadowBoostTimer1360||0)-dt);
+ if(c.meadowBoostTimer1360>0||c.z>=pz-.01)return;
+ let dx=c.x-px,dz=c.z-pz,L=dx*dx+dz*dz||1;
+ for(let p of pads){let t=Math.max(0,Math.min(1,((p.x-px)*dx+(p.z-pz)*dz)/L));if(Math.abs(px+dx*t-p.x)>p.w||Math.abs(pz+dz*t-p.z)>p.l)continue;
+  c.boost=Math.max(c.boost||0,1.8);c.v+=8;c.meadowBoostTimer1360=.65;break;
+ }
+}
+function descentSigns1360(T,host,pts){
+ let grid=host.userData.fujiOpenTerrain1218;if(!grid||pts.length<320)return;
+ let group=new T.Group();group.name='Four marked downhill curves - directional roadside signs';host.add(group);
+ let panel=new T.BoxGeometry(7.5,4.0,.38),post=new T.BoxGeometry(.24,1,.24),dark=new T.MeshLambertMaterial({color:0x202a2d}),metal=new T.MeshLambertMaterial({color:0x777e81}),white=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
+ let h=i=>Math.atan2(pts[i+1].x-pts[i-1].x,pts[i+1].z-pts[i-1].z),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ for(let [lo,hi] of [[227,243],[257,272],[279,294],[302,314]]){
+  let center=Math.round((lo+hi)/2),turn=wrap(h(hi)-h(lo)),side=turn>=0?1:-1;
+  for(let i=lo;i<=hi;i+=3){
+   let p=pts[i],a=pts[i-1],b=pts[i+1],tx=b.x-a.x,tz=b.z-a.z,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;
+   let offset=(p.w||14)+3.6,x=p.x-tz*side*offset,z=p.z+tx*side*offset;
+   let ground=terrainSample1218(grid,x,z),roadY=p.y+(p.b||0)*side*(p.w||14),y=Math.max(roadY+3.1,ground+3.1);
+   let g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.atan2(-tx,-tz);group.add(g);
+   let board=new T.Mesh(panel,dark);g.add(board);
+   for(let dx of [-2.7,2.7]){let pole=new T.Mesh(post,metal),height=Math.max(2,y-1.6-ground);pole.scale.y=height;pole.position.set(dx,-1.6-height/2,0);g.add(pole);}
+   let v=[],ix=[];for(let c of [-2.25,0,2.25]){let k=v.length/3;for(let [X,Y] of [[-.85,-1.35],[.25,0],[-.85,1.35],[.02,1.35],[1.12,0],[.02,-1.35]])v.push(c+X*side,Y,.205);ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}
+   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);g.add(new T.Mesh(geo,white));
+  }
+ }
+}
 function meadowStone1351(T,host,field,pts){
  let v=field.valley,grid=host.userData.fujiOpenTerrain1218;if(!v?.grass1313||!grid)return;
  let z=v.z0-(v.z0-v.z1)*.47,b=valleyBounds1310(v,0,z),roadX=null;
@@ -649,6 +693,7 @@ function meadowStone1351(T,host,field,pts){
  while(x<limit){let q=fieldInfo1219(field,x,z);if(q&&q.road.d>q.width+4)break;x+=1;}
  let start=x,end=start;
  for(;end<limit;end+=1){let q=fieldInfo1219(field,end,z);if(!q||q.mountain>1||q.road.d<q.width+2||q.signed>0)break;}
+ end-=Math.min(32,(end-start)*.20); // leave a drivable passage before the mountain
  if(end-start<15)return;
  let h=3.6,half=1.65,n=Math.ceil((end-start)/3.2),step=(end-start)/n,dummy=new T.Object3D(),geo=new T.DodecahedronGeometry(1,0),mat=new T.MeshLambertMaterial({color:0xffffff}),stones=new T.InstancedMesh(geo,mat,n*3),color=new T.Color(),seed=1351;
  let random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -1681,9 +1726,9 @@ if(!pts.some(p=>p.editGap735)){let v=[],ix=[],valid=i=>!inQuarry1260(i)&&!pts[i]
 // Gravity Drift and approach markings
 let gravity=pts[0].gravity1207||[-10,-9],jump=pts[0].jump1207||[-10,-9];for(let side of [-1,1]){strip(side*12.7,side*13.1,.18,0x68c9e6,i=>i>=gravity[0]&&i<gravity[1]);strip(side*10.8,side*11.2,.13,0xe9bb49,i=>i>=jump[0]-5&&i<jump[0]);}
 let banners=[];for(let i=gravity[0];i<=gravity[1];i+=3){if(i<0)continue;banners.push(point(i,-17,1.8));}batch(banners,new T.BoxGeometry(.8,2.5,.8),new T.MeshBasicMaterial({color:0x80eaff}),(p,d)=>d.position.set(...p));
-host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);if(o.isMesh&&/Low flowing mountain river racing surface|Mountain river water surface|Continuous foaming river to sea/.test(o.name))waterMirrorOverlay1326(o.material,host.userData.fujiLake1319.material.uniforms);});meadowStone1351(T,host,field1219,pts);gradeFuji1321(host);return shadow;
+host.traverse(o=>{if(o.isMesh&&/Fuji marina 1243|Driveable wide wooden pier|Continuous wooden water course rail/.test(o.name))host.userData.fujiLake1319.harborMeshes.push(o);if(o.isMesh&&/Low flowing mountain river racing surface|Mountain river water surface|Continuous foaming river to sea/.test(o.name))waterMirrorOverlay1326(o.material,host.userData.fujiLake1319.material.uniforms);});meadowStone1351(T,host,field1219,pts);meadowBoost1360(T,host,field1219);descentSigns1360(T,host,pts);gradeFuji1321(host);return shadow;
 }
-G.FujiDrift1200={meadowStoneHit:meadowStoneHit1351,tickBuoys:tickBuoys1351,flowerDrive:flowerDrive1342,flowerFrame:flowerFrame1342,flowerReset:flowerReset1342,skyEnvironment:pbrSky1329,cullInstances:cullInstances1329,lakeReflection:lakeReflection1319,lakeMaterial:lakeMaterial1319,resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
+G.FujiDrift1200={meadowBoostHit:meadowBoostHit1360,meadowStoneHit:meadowStoneHit1351,tickBuoys:tickBuoys1351,flowerDrive:flowerDrive1342,flowerFrame:flowerFrame1342,flowerReset:flowerReset1342,skyEnvironment:pbrSky1329,cullInstances:cullInstances1329,lakeReflection:lakeReflection1319,lakeMaterial:lakeMaterial1319,resetBoats:resetBoats1318,tickBoats:tickBoats1318,valleyWall:valleyWall1318,valleyRoute:valleyRoute1308,ID,NAME,route,roadMaterial,environment,flightGates:flightGates1214,flightPose:flightPose1214,flightGap:flightGap1214,boostRows:boostRows1216,shortcuts:shortcuts1217,trailProject:trailProject1217,openZones:openZones1218,openInfo:openInfo1218,meadowInfo:meadowInfo1218,terrainSample:terrainSample1218,uphillField:uphillField1219,fieldInfo:fieldInfo1219,sunset:sunset1220,withoutTunnel:withoutTunnel1227,buildTorii:torii1220,widenDescent:widenDescent1232,waterPlan:waterPlan1234,sampleWater:sampleWater1234,gateModel:gateModel1234,roadEdge:roadEdge1237,deckSurface:deckSurface1241,harborLayout:harborLayout1243,mountainFlight:mountainFlight1247,quarryRange:quarryRange1260,quarryRoad:quarryRoad1260,kaijuTick:kaijuTick1261,kaijuAvoid:kaijuAvoid1261,kaijuHit:kaijuHit1261,gravelLanes:gravelLanes1301,waterSurface:waterSurface1303};
 })(window);
 
 </script><script>
