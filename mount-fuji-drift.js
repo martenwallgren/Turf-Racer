@@ -666,23 +666,40 @@ function meadowBoostHit1360(host,c,px,pz,dt){
 }
 function descentSigns1360(T,host,pts){
  let grid=host.userData.fujiOpenTerrain1218;if(!grid||pts.length<320)return;
- let group=new T.Group();group.name='Four marked downhill curves - directional roadside signs';host.add(group);
- let panel=new T.BoxGeometry(7.5,4.0,.38),post=new T.BoxGeometry(.24,1,.24),dark=new T.MeshLambertMaterial({color:0x202a2d}),metal=new T.MeshLambertMaterial({color:0x777e81}),white=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
+ let group=new T.Group();group.name='Continuous chevron boards only on four downhill bends';host.add(group);
+ let dark=new T.MeshLambertMaterial({color:0x202a2d,side:T.DoubleSide}),metal=new T.MeshLambertMaterial({color:0x777e81}),white=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
  let h=i=>Math.atan2(pts[i+1].x-pts[i-1].x,pts[i+1].z-pts[i-1].z),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- for(let [lo,hi] of [[227,243],[257,272],[279,294],[302,314]]){
-  let center=Math.round((lo+hi)/2),turn=wrap(h(hi)-h(lo)),side=turn>=0?1:-1;
-  for(let i=lo;i<=hi;i+=3){
+ let post=new T.BoxGeometry(.24,1,.24);
+ function mesh(v,ix,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();let m=new T.Mesh(g,mat);group.add(m);return m;}
+ // Start and finish where the four marked hairpins actually turn; leave intervening straights bare.
+ for(let [lo,hi] of [[231,244],[256,272],[279,292],[300,314]]){
+  let turn=wrap(h(hi)-h(lo)),side=turn>=0?1:-1,rows=[],dist=0;
+  for(let i=lo;i<=hi;i++){
    let p=pts[i],a=pts[i-1],b=pts[i+1],tx=b.x-a.x,tz=b.z-a.z,L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;
    let offset=(p.w||14)+3.6,x=p.x-tz*side*offset,z=p.z+tx*side*offset;
-   let ground=terrainSample1218(grid,x,z),roadY=p.y+(p.b||0)*side*(p.w||14),y=Math.max(roadY+3.1,ground+3.1);
-   let g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.atan2(tz*side,-tx*side);group.add(g);
-   let board=new T.Mesh(panel,dark);g.add(board);
-   for(let dx of [-2.7,2.7]){let pole=new T.Mesh(post,metal),height=Math.max(2,y-1.6-ground);pole.scale.y=height;pole.position.set(dx,-1.6-height/2,0);g.add(pole);}
-   let v=[],ix=[];for(let c of [-2.25,0,2.25]){let k=v.length/3;for(let [X,Y] of [[-.85,-1.35],[.25,0],[-.85,1.35],[.02,1.35],[1.12,0],[.02,-1.35]])v.push(c-X*side,Y,.205);ix.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);}
-   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix);g.add(new T.Mesh(geo,white));
+   let ground=terrainSample1218(grid,x,z),roadY=p.y+(p.b||0)*side*(p.w||14);
+   let y=Math.max(roadY+3.1,ground+3.1);
+   if(rows.length)dist+=Math.hypot(x-rows.at(-1).x,z-rows.at(-1).z);
+   rows.push({x,y,z,ground,d:dist});
+  }
+  let at=d=>{d=Math.max(0,Math.min(dist,d));let i=0;while(i<rows.length-2&&rows[i+1].d<d)i++;let a=rows[i],b=rows[i+1],f=(d-a.d)/Math.max(.001,b.d-a.d),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;return {x:a.x+dx*f,z:a.z+dz*f,y:a.y+(b.y-a.y)*f,ground:a.ground+(b.ground-a.ground)*f,tx:dx/L,tz:dz/L};};
+  let v=[],ix=[];for(let i=0;i<rows.length;i++){let p=rows[i];v.push(p.x,p.y-2,p.z,p.x,p.y+2,p.z);if(i){let k=i*2;ix.push(k-2,k-1,k,k-1,k+1,k);}}
+  mesh(v,ix,dark).name='Seamless curved dark sign strip';
+  let av=[],ai=[],spacing=4.8;
+  for(let d=2.5;d<dist-2.5;d+=spacing){let k=av.length/3;
+   for(let [x,y] of [[-1.6,-1.35],[.25,0],[-1.6,1.35],[-.50,1.35],[1.35,0],[-.50,-1.35]]){
+    let p=at(d+x);av.push(p.x+p.tz*side*.17,p.y+y,p.z-p.tx*side*.17);
+   }
+   ai.push(k,k+1,k+5,k+1,k+4,k+5,k+1,k+2,k+3,k+1,k+3,k+4);
+  }
+  if(ai.length)mesh(av,ai,white).name='Connected forward directional chevrons';
+  for(let d of [0,...Array.from({length:Math.floor(dist/14)},(_,i)=>(i+1)*14).filter(d=>d<dist-4),dist]){
+   let p=at(d),height=Math.max(1,p.y-1.7-p.ground),pole=new T.Mesh(post,metal);
+   pole.scale.y=height;pole.position.set(p.x,p.y-1.7-height/2,p.z);group.add(pole);
   }
  }
 }
+
 function meadowStone1351(T,host,field,pts){
  let v=field.valley,grid=host.userData.fujiOpenTerrain1218;if(!v?.grass1313||!grid)return;
  let z=v.z0-(v.z0-v.z1)*.47,b=valleyBounds1310(v,0,z),roadX=null;
