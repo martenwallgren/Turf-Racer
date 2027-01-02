@@ -546,14 +546,57 @@ function fujiDeckGround1266(c,plan,dt){
 }
 
 // Swept rectangle in course coordinates, expanded for the car and relative boat motion.
-function fujiBoatSweep1339(plan,run,old,oldLane,limit,dt){let hit=false;for(let pass=0;pass<3;pass++){let best=null;for(let b of plan.boats1312||[]){let hd=b.len*.61+4.4,hl=b.w*.5+3.1,bd0=b.prevD1339??b.d,bl0=b.prevLane1339??b.lane,x0=old-bd0,y0=oldLane-bl0,x1=run.d-b.d,y1=run.lane-b.lane;if(Math.min(x0,x1)>hd||Math.max(x0,x1)<-hd||Math.min(y0,y1)>hl||Math.max(y0,y1)<-hl)continue;
- let enter=0,exit=1,inside=Math.abs(x0)<hd&&Math.abs(y0)<hl;for(let [p,v,h] of [[x0,x1-x0,hd],[y0,y1-y0,hl]]){if(Math.abs(v)<1e-8){if(Math.abs(p)>=h){enter=2;break;}}else{let a=(-h-p)/v,c=(h-p)/v;enter=Math.max(enter,Math.min(a,c));exit=Math.min(exit,Math.max(a,c));}}
- if(enter>exit||enter>1||exit<0)continue;if(!best||enter<best.enter)best={b,hd,hl,enter,inside};}
- if(!best)break;hit=true;let {b,hd,hl,enter,inside}=best,ad=run.d,al=run.lane;if(!inside){let f=Math.max(0,enter-.025);run.d=old+(ad-old)*f;run.lane=oldLane+(al-oldLane)*f;}
- // Resolve against the boat's final pose as well, so moving boats cannot push through a stationary car.
- let dd=run.d-b.d,dl=run.lane-b.lane;if(Math.abs(dd)<hd+.08&&Math.abs(dl)<hl+.08){let left=b.lane-hl-.12,right=b.lane+hl+.12,choices=[left,right].filter(l=>Math.abs(l)<=limit);let target=choices.sort((a,b)=>Math.abs(a-run.lane)-Math.abs(b-run.lane))[0],back=b.d-hd-.12;if(target!==undefined&&(Math.abs(target-run.lane)<Math.abs(run.d-back)||old>b.d+hd)){run.lane=target;}else run.d=Math.max(plan.launch,back);}
- old=run.d;oldLane=run.lane;
- }if(hit){run.speed*=Math.exp(-8*dt);run.speed=Math.min(run.speed,Math.max(7,run.speed*.72));}return hit;}
+function fujiBoatSweep1339(plan,run,old,oldLane,limit,dt){
+ let boats=plan.boats1312||[],assist=run.boatBypass1353;
+ let bounds=b=>({hd:b.len*.61+4.4,hl:b.w*.5+3.1});
+ let sideTarget=(b,hl,side)=>b.lane+side*(hl+1.25);
+ function choose(b,hl,preferred){
+  let choices=[-1,1].map(side=>({side,l:sideTarget(b,hl,side)})).filter(o=>Math.abs(o.l)<=limit+.001);
+  if(!choices.length)return Math.abs(b.lane+limit)>Math.abs(b.lane-limit)?-1:1;
+  if(preferred&&choices.some(o=>o.side===preferred))return preferred;
+  choices.forEach(o=>{o.cost=Math.abs(o.l-run.lane)+boats.reduce((sum,c)=>c!==b&&Math.abs(c.d-b.d)<b.len+c.len+12&&Math.abs(o.l-c.lane)<bounds(c).hl+1?sum+40:sum,0);});
+  return choices.sort((a,b)=>a.cost-b.cost)[0].side;
+ }
+ if(assist){let b=assist.boat,{hd}=bounds(b);if(!boats.includes(b)||old>b.d+hd+5||old<b.d-hd-40){assist=run.boatBypass1353=null;}}
+ if(!assist){
+  let best=null;
+  for(let b of boats){let {hd,hl}=bounds(b),x0=old-(b.prevD1339??b.d),y0=oldLane-(b.prevLane1339??b.lane),x1=run.d-b.d,y1=run.lane-b.lane,enter=0,exit=1;
+   if(Math.min(x0,x1)>hd||Math.max(x0,x1)<-hd||Math.min(y0,y1)>hl||Math.max(y0,y1)<-hl)continue;
+   for(let [p,v,h] of [[x0,x1-x0,hd],[y0,y1-y0,hl]]){if(Math.abs(v)<1e-8){if(Math.abs(p)>=h){enter=2;break;}}else{let a=(-h-p)/v,c=(h-p)/v;enter=Math.max(enter,Math.min(a,c));exit=Math.min(exit,Math.max(a,c));}}
+   if(enter>exit||enter>1||exit<0)continue;
+   if(!best||enter<best.enter)best={b,hd,hl,enter};
+  }
+  if(!best)return false;
+  let {b,hd,hl,enter}=best,impactLane=oldLane+(run.lane-oldLane)*Math.max(0,enter);
+  let preferred=Math.abs(impactLane-b.lane)>.8?Math.sign(impactLane-b.lane):0;
+  assist=run.boatBypass1353={boat:b,side:choose(b,hl,preferred),hit:true};
+  run.speed=Math.min(run.speed,Math.max(20,run.speed*.68));
+ }
+ let b=assist.boat,{hd,hl}=bounds(b);assist.side=choose(b,hl,assist.side);
+ let target=clamp(sideTarget(b,hl,assist.side),-limit,limit),step=(Math.max(32,Math.min(52,run.speed*.65+16)))*Math.max(0,dt);
+ // Guide laterally from the actual previous position, independent of repeated forward impacts.
+ run.lane=clamp(oldLane+clamp(target-oldLane,-step,step),-limit,limit);
+ let clear=Math.abs(run.lane-b.lane)>=hl+.05;
+ let nose=b.d-hd-.16,tail=b.d+hd+.16;
+ if(!clear&&old<=nose+.25){run.d=Math.max(old,Math.min(run.d,nose));}
+ else if(!clear&&old<tail){
+  // If a moving hull has swept over us, escape sideways without rolling race progress backwards.
+  let edge=clamp(b.lane+assist.side*(hl+.16),-limit,limit);
+  if(Math.abs(edge-b.lane)>=hl){run.lane=edge;clear=true;}
+ }
+ if(clear||Math.abs(target-b.lane)<hl+.05){
+  // A positive forward component prevents getting pinned against the hull or course edge.
+  run.d=Math.min(plan.land,Math.max(run.d,old+Math.max(9,run.speed)*dt*.70));
+ }
+ // Resolve any other hull in the chosen corridor, selecting its open side on the next step.
+ for(let o of boats){if(o===b)continue;let {hd:oh,hl:ol}=bounds(o);if(Math.abs(run.d-o.d)<oh&&Math.abs(run.lane-o.lane)<ol){
+   let edge=clamp(o.lane+choose(o,ol,0)*(ol+.16),-limit,limit);
+   if(Math.abs(edge-o.lane)>=ol)run.lane=edge;
+   else if(old<=o.d-oh)run.d=Math.max(old,o.d-oh-.15);
+ }}
+ if(run.d>tail+4)run.boatBypass1353=null;
+ return true;
+}
 function waterStep1234(c,inp,dt,world){
  let plan=scene.userData.fujiWater1234;if(customId!=='mount-fuji-drift-1200'||!plan||c.lap<0)return false;
  let run=c.waterRun1234;
@@ -584,8 +627,8 @@ function waterStep1234(c,inp,dt,world){
   let h=c.h-run.turn*dt;run.surfSlip=(run.surfSlip||0)+((surf?stick*(run.surfDir?.13:surfing&&!c.isBot?-.10:.025):stick*.10)-(run.surfSlip||0))*(1-Math.exp(-(surfing&&!c.isBot?24:12)*dt));let x=c.x+Math.sin(h+run.surfSlip)*run.speed*dt,z=c.z+Math.cos(h+run.surfSlip)*run.speed*dt,proj=waterProject1240(plan,x,z,old,maxD);
   // Keep the soft wooden-pile boundaries and preserve race progress at the exit.
   run.d=clamp(plan.flightClimb&&old>plan.climbStart?Math.max(proj.d,old+run.speed*dt*.22):Math.max(proj.d,returnRamp?old+run.speed*dt*.16:old),old,maxD);let next=FujiDrift1200.sampleWater(plan,run.d),limit=fujiRailLimit1339(next,h,false);
-  run.lane=clamp(proj.lane,-limit,limit);if(Math.abs(proj.lane)>limit){run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading-h)*(1-Math.exp(-6*dt));}if(surfing&&fujiBoatSweep1339(plan,run,old,oldLane1339,limit,dt)){next=FujiDrift1200.sampleWater(plan,run.d);limit=fujiRailLimit1339(next,h,false);h+=wrapA(next.heading-h)*(1-Math.exp(-4*dt));}if(titan)FujiDrift1200.kaijuAvoid(titan,run,old,dt,run.kaijuSide||Math.sign(run.lane)||1);if(plan.mountainWater1303){for(let rock of plan.gravelRocks1302||[]){let gap=run.d-rock.d,r=rock.r+2.6;if(Math.abs(gap)>=r)continue;let edge=Math.sqrt(Math.max(0,r*r-gap*gap)),delta=run.lane-rock.lane;if(Math.abs(delta)<edge){let side=Math.abs(delta)>.25?Math.sign(delta):-Math.sign(rock.lane),safe=rock.lane+side*(edge+.15);if(Math.abs(safe)>limit)safe=rock.lane-side*(edge+.15);run.lane=clamp(safe,-limit,limit);run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading+side*.38-h)*(1-Math.exp(-7*dt));}}}
-  if(align>0)run.lane*=Math.exp(-(returnRamp?.65:2.2)*align*dt);run.lane=clamp(run.lane,-limit,limit);if(surfing)fujiBoatSweep1339(plan,run,run.d,run.lane,limit,dt);
+  run.lane=clamp(proj.lane,-limit,limit);if(Math.abs(proj.lane)>limit){run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading-h)*(1-Math.exp(-6*dt));}if(titan)FujiDrift1200.kaijuAvoid(titan,run,old,dt,run.kaijuSide||Math.sign(run.lane)||1);if(plan.mountainWater1303){for(let rock of plan.gravelRocks1302||[]){let gap=run.d-rock.d,r=rock.r+2.6;if(Math.abs(gap)>=r)continue;let edge=Math.sqrt(Math.max(0,r*r-gap*gap)),delta=run.lane-rock.lane;if(Math.abs(delta)<edge){let side=Math.abs(delta)>.25?Math.sign(delta):-Math.sign(rock.lane),safe=rock.lane+side*(edge+.15);if(Math.abs(safe)>limit)safe=rock.lane-side*(edge+.15);run.lane=clamp(safe,-limit,limit);run.speed*=Math.exp(-5.4*dt);h+=wrapA(next.heading+side*.38-h)*(1-Math.exp(-7*dt));}}}
+  if(align>0)run.lane*=Math.exp(-(returnRamp?.65:2.2)*align*dt);run.lane=clamp(run.lane,-limit,limit);if(surfing&&fujiBoatSweep1339(plan,run,old,oldLane1339,limit,dt)){next=FujiDrift1200.sampleWater(plan,run.d);let lateral=run.lane-oldLane1339,forward=Math.max(.35,run.d-old),angle=clamp(Math.atan2(-lateral,forward),-.68,.68);h+=wrapA(next.heading+angle-h)*(1-Math.exp(-11*dt));run.turn*=Math.exp(-10*dt);run.surfSlip*=Math.exp(-8*dt);}
   run.yaw=wrapA(h-next.heading);
   if(!returnRamp&&run.d>=plan.land-.65){run.d=plan.land;run.lane=clamp(run.lane,-next.w+3,next.w-3);}
   let caveFree=!!titan&&Math.abs(old-titan.d)<280;let vertical=c.isBot?0:clamp(tLift775*(invertFlying926?-1:1),-1,1),floor=plan.waterY+2.6-q.y,goalLift=c.isBot?(plan.gates.find(g=>g.d>old)?.alt||0):vertical*(caveFree?75:plan.flightClimb&&old>plan.climbStart?19:11);
